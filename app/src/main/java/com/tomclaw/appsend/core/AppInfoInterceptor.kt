@@ -1,5 +1,6 @@
 package com.tomclaw.appsend.core
 
+import com.tomclaw.appsend.dto.DeviceInfo
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.io.IOException
@@ -10,17 +11,23 @@ import java.io.IOException
  * locale, theme, and time.
  */
 class AppInfoInterceptor(
-    private val appInfoProvider: AppInfoProvider
+    private val appInfoProvider: AppInfoProvider,
+    private val device: DeviceInfo,
 ) : Interceptor {
+
+    private val deviceAbis = device.abis.joinToString(",")
 
     @Throws(IOException::class)
     override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request().newBuilder()
+        val original = chain.request()
+        // ATV : une requête peut fixer ses propres ABIs (mode 📺 : celles de la TV pilotée).
+        val abis = original.header(HEADER_DEVICE_ABIS) ?: deviceAbis
+        val builder = original.newBuilder()
             .header(HEADER_APP_PACKAGE, appInfoProvider.getPackageName())
             .header(HEADER_APP_VERSION_NAME, appInfoProvider.getVersionName())
             .header(HEADER_APP_VERSION_CODE, appInfoProvider.getVersionCode().toString())
             .header(HEADER_APP_SIGNATURE, appInfoProvider.getSignature())
-            .header(HEADER_ANDROID_VERSION, appInfoProvider.getAndroidVersion().toString())
+            .header(HEADER_ANDROID_VERSION, device.sdk.toString())
             .header(HEADER_ANDROID_RELEASE, appInfoProvider.getAndroidRelease())
             .header(HEADER_DEVICE_MANUFACTURER, appInfoProvider.getDeviceManufacturer())
             .header(HEADER_DEVICE_MODEL, appInfoProvider.getDeviceModel())
@@ -28,7 +35,8 @@ class AppInfoInterceptor(
             .header(HEADER_THEME, appInfoProvider.getTheme())
             .header(HEADER_TIMEZONE, appInfoProvider.getTimezone())
             .header(HEADER_LOCAL_TIME, appInfoProvider.getLocalTime())
-            .build()
+        if (abis.isEmpty()) builder.removeHeader(HEADER_DEVICE_ABIS) else builder.header(HEADER_DEVICE_ABIS, abis)
+        val request = builder.build()
 
         return chain.proceed(request)
     }
@@ -42,6 +50,7 @@ class AppInfoInterceptor(
         const val HEADER_ANDROID_RELEASE = "X-Android-Release"
         const val HEADER_DEVICE_MANUFACTURER = "X-Device-Manufacturer"
         const val HEADER_DEVICE_MODEL = "X-Device-Model"
+        const val HEADER_DEVICE_ABIS = "X-Device-ABIs"
         const val HEADER_LOCALE = "X-Locale"
         const val HEADER_THEME = "X-Theme"
         const val HEADER_TIMEZONE = "X-Timezone"

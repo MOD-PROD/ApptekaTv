@@ -1304,9 +1304,8 @@ class TvWebActivity : AppCompatActivity() {
                             val updates = runCatching {
                                 api.checkUpdates(com.tomclaw.appsend.screen.installed.api.CheckUpdatesRequest(
                                     locale, installed.associate { it.packageName to it.verCode }, certs,
-                                    // Ici, c'est la TV elle-même qui demande : ses propres ABIs.
-                                    com.tomclaw.appsend.dto.DeviceInfo(abis = android.os.Build.SUPPORTED_ABIS.toList(), sdk = android.os.Build.VERSION.SDK_INT)
-                                )).timeout(15, java.util.concurrent.TimeUnit.SECONDS).blockingGet()
+                                    // Ici, c'est la TV elle-même qui demande : ses propres ABIs partent dans les en-têtes.
+                                ), null).timeout(15, java.util.concurrent.TimeUnit.SECONDS).blockingGet()
                                     .result.entries.orEmpty().associateBy { it.packageName }
                             }.getOrDefault(emptyMap())
                             installed.forEach { app ->

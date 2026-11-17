@@ -25,6 +25,14 @@ class InstalledTvBridge(
     private val schedulers: SchedulersFactory,
 ) {
 
+    /**
+     * En-tête X-Device-ABIs de la vérification des MAJ : null en 📱 (celles du téléphone), en 📺
+     * celles de la TV pilotée (apprises par « hello »), ou "" si inconnues : pas d'ABIs du téléphone.
+     */
+    fun remoteAbisHeader(): String? =
+        if (remote == null) null
+        else com.tomclaw.appsend.target.DeviceAbis.current(context)?.joinToString(",").orEmpty()
+
     /** Libellé « Send to … » remplaçant « Share APK via apps », ou null (pas de TV connue). */
     val sendToName: String?
         get() = if (remote != null) TvLink.deviceName() else sendTarget?.tvName

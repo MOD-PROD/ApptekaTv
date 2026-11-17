@@ -64,6 +64,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Headers
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
@@ -414,7 +415,10 @@ interface StoreApi {
 
     @POST("1/app/updates")
     fun checkUpdates(
-        @Body request: CheckUpdatesRequest
+        @Body request: CheckUpdatesRequest,
+        // ATV : null = ABIs de cet appareil (AppInfoInterceptor) ; en mode 📺 = ABIs de la TV
+        // pilotée, ou "" si elles sont encore inconnues (en-tête alors retiré).
+        @Header(AppInfoInterceptor.HEADER_DEVICE_ABIS) deviceAbis: String?,
     ): Single<StoreResponse<CheckUpdatesResponse>>
 
     @FormUrlEncoded
