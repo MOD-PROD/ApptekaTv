@@ -956,7 +956,9 @@ function renderSettings(focusKey) {
     SETTINGS_PANEL.querySelectorAll('[data-act], [data-abi], [data-section], [data-skin], [data-accent], [data-bganim], [data-lang], [data-classic]').forEach(b => b.addEventListener('click', () => onSettingsAction(b)));
     SETTINGS_PANEL.querySelectorAll('form').forEach(f => f.addEventListener('submit', (e) => { e.preventDefault(); onSettingsSubmit(f.dataset.form); }));
 
-    const target = (keep && SETTINGS_PANEL.querySelector(`[data-k="${keep}"]`)) || SETTINGS_PANEL.querySelector('.focusable');
+    const previousTarget = keep && SETTINGS_PANEL.querySelector(`[data-k="${keep}"]`);
+    const target = (previousTarget && !previousTarget.disabled ? previousTarget : null)
+        || SETTINGS_PANEL.querySelector(!IS_MOBILE && expandedSettings !== null ? '.set-grid-back' : '.focusable');
     if (target) target.focus({ preventScroll: true });
 }
 
@@ -1533,7 +1535,7 @@ window.onTvBack = function () {
     if (!PAIR_MODAL.classList.contains('hidden')) { PAIR_MODAL.classList.add('hidden'); moved = true; }
     if (window.TvDetails && window.TvDetails.closeAll && window.TvDetails.closeAll()) moved = true;
     if (endMove()) moved = true;
-    if (!SETTINGS.classList.contains('hidden')) { backFromSettings(); moved = true; }
+    if (!SETTINGS.classList.contains('hidden')) { backFromSettings(); return true; }
     if (!STORE_EDITOR.classList.contains('hidden')) { closeStoreEditor(); moved = true; }
     if (!PICKER.classList.contains('hidden')) { closePicker(); moved = true; }
     if (closeSearch()) moved = true;
