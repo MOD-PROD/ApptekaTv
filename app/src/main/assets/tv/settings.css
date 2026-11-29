@@ -1,1 +1,209 @@
-/* content will be replaced */
+.logo-capsule { display: block; width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; filter: hue-rotate(var(--capsule-hue-rotation, 0deg)); }
+.logo { align-items: center; }
+.green-skin .bg-glow { display: none; }
+
+.set-disclosure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    text-align: left;
+}
+.set-disclosure[aria-expanded="true"] span { transform: rotate(180deg); }
+.set-section-body { padding-top: 12px; }
+.set-spacing { margin-top: 12px; }
+
+.accent-swatch {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #ffffff55;
+    border-radius: 50%;
+    flex: 0 0 12px;
+}
+
+.gravity-running { opacity: 0; pointer-events: none; }
+.gravity-splash {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: 200;
+    pointer-events: none;
+    background: var(--bg);
+}
+.gravity-piece {
+    position: absolute;
+    margin: 0;
+    transition: none;
+}
+.gravity-piece.gravity-focused {
+    border-color: var(--accent);
+    box-shadow: var(--focus-glow);
+}
+
+/* Le damier plein écran évite le flou et les transitions à chaque déplacement. */
+.picker {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.picker .cell {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition: none;
+}
+.picker .cell .icon-svg { transition: none; }
+.picker .cell:focus {
+    transform: none;
+    box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Arabe : texte de droite à gauche, disposition inchangée pour la télécommande */
+.lang-rtl .d-text, .lang-rtl .set-sub, .lang-rtl .empty-hint, .lang-rtl .footer,
+.lang-rtl .d-note, .lang-rtl .modal-text, .lang-rtl .review .txt { direction: rtl; unicode-bidi: plaintext; }
+
+/* ---- Bords : le zoom et le halo de sélection ne sont plus coupés à gauche / en haut ---- */
+.content {
+    padding-left: 16px !important;
+    margin-left: -16px;
+    padding-top: 12px !important;
+    margin-top: -8px;
+}
+
+/* ---- Plus de textes d'aide permanents ---- */
+.picker-hint { display: none !important; }
+.footer {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translate(-50%, 12px);
+    max-width: 80%;
+    padding: 9px 18px !important;
+    border-radius: 999px;
+    font-size: 13px !important;
+    color: #f1ece0 !important;
+    background: rgba(8, 8, 10, 0.82);
+    border: 1px solid rgba(var(--accent-rgb, 212, 175, 55), 0.35);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 300;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.footer.show, .footer.sticky { opacity: 1; transform: translate(-50%, 0); }
+
+/* ATV: télécommande — focus indépendant de la couleur d'accent et de l'état sélectionné. */
+html:not(.mobile) #settings-panel .focusable:focus,
+html:not(.mobile) #settings-panel .focusable:focus-visible,
+html:not(.mobile) #settings-panel button:focus-visible {
+    outline: 3px solid #52dfff !important;
+    outline-offset: 3px !important;
+    box-shadow: 0 0 0 2px rgba(4, 20, 30, .9), 0 0 16px rgba(82, 223, 255, .7) !important;
+    position: relative;
+    z-index: 2;
+}
+html:not(.mobile) #settings-panel .set-section-body:not([hidden]) {
+    overflow: visible;
+}
+
+/* ---- Paramètres : libellé à gauche des puces (« Skins: », « Accent Color: ») ---- */
+.set-inline-label { margin-bottom: 0; min-width: 120px; }
+/* Taille des cartes et Marges de l'écran côte à côte */
+.set-pair { display: flex; gap: 48px; flex-wrap: wrap; }
+.set-pair > div { flex: 0 1 auto; }
+.mobile .set-inline-label { min-width: 0; width: 100%; }
+.mobile .set-pair { gap: 16px; }
+
+/* Bouton d'association : seulement sur la TV */
+.mobile .tv-only { display: none !important; }
+
+/* Un portable est déjà associé : le bouton QR de l'accueil disparaît */
+.hbtn.hidden-paired { display: none !important; }
+
+/* Gélule du logo : bouton « fun » (relance le splash gravité) */
+.logo-fun {
+    display: flex; align-items: center; justify-content: center;
+    padding: 2px; margin: 0; border: 2px solid transparent; border-radius: 50%;
+    background: transparent; cursor: pointer; transition: transform .15s ease;
+}
+.logo-fun:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-glow); transform: scale(1.12) rotate(-12deg); }
+.logo-fun:active { transform: scale(.92); }
+
+/* Gonzo 25/11 : logo « Appteka TV Store » ; ses verts suivent la couleur d'accent
+   (même rotation de teinte que la gélule, blancs et noirs inchangés). */
+.logo-store { display: block; height: 46px; width: auto; flex-shrink: 0; filter: hue-rotate(var(--capsule-hue-rotation, 0deg)); }
+.logo-fun-wide { border-radius: 12px; }
+.logo-fun-wide:focus { transform: scale(1.06); }
+.mobile .logo-store { height: clamp(30px, 9vw, 42px); max-width: 100%; }
+
+/* Gonzo 25/11 : filtres Open source / Exclusive de la recherche, couleur d'accent distincte
+   (bleu clair) pour les distinguer des catégories, quel que soit le thème. */
+.cell.flag { --accent: #4fc3f7; --accent-rgb: 79, 195, 247; --accent-light: #8fdcff; --accent-dark: #0288d1; }
+.cell.flag .cell-name { color: #8fdcff; }
+
+/* Tuile « À propos » (clic sur le logo) : posée au-dessus des éléments tombés. */
+.about-tile {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 210;
+    width: 560px;
+    max-width: calc(100vw - 32px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    text-align: center;
+}
+.about-logo { display: block; height: 54px; max-width: 80%; margin: 0 auto 10px; object-fit: contain; }
+.about-line { font-size: 14px; color: var(--muted); margin: 2px 0; }
+.about-status { font-size: 16px; font-weight: 700; color: var(--text); margin: 14px 0 12px; }
+.about-status.err { color: #fca5a5; }
+.about-progress { height: 8px; border-radius: 4px; background: rgba(127, 127, 127, 0.25); overflow: hidden; margin: 0 0 14px; }
+.about-bar { height: 100%; background: var(--accent); transition: width .2s linear; }
+.about-actions { justify-content: center; flex-wrap: wrap; }
+.about-hint { font-size: 12px; color: var(--muted); margin-top: 12px; }
+.glass-light .about-status.err, .neu-skin .about-status.err { color: #b91c1c; }
+.glass-light .about-bar, .neu-skin .about-bar { background: var(--accent-ink, var(--accent)); }
+
+/* Unification UI — restauration grille 2 colonnes × 4 rangées pour les paramètres TV */
+html:not(.mobile) #settings-panel .set-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+    margin: 12px 0 18px;
+}
+html:not(.mobile) #settings-panel .set-grid-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 72px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(var(--accent-rgb, 212, 175, 55), 0.25);
+    background: rgba(0, 0, 0, 0.25);
+    text-align: left;
+    cursor: pointer;
+}
+html:not(.mobile) #settings-panel .set-grid-tile .tile-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+}
+html:not(.mobile) #settings-panel .set-grid-tile .tile-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+}
+html:not(.mobile) #settings-panel .set-grid-tile:focus,
+html:not(.mobile) #settings-panel .set-grid-tile:focus-visible {
+    outline: 3px solid #52dfff !important;
+    outline-offset: 2px;
+}
+/* Conserver le set-pair existant (taille + marges) en 2 colonnes */
+html:not(.mobile) #settings-panel .set-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 48px;
+}
