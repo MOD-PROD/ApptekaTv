@@ -99,7 +99,7 @@ object LocalLinkTarget : Application.ActivityLifecycleCallbacks {
         s.confirmFiles = { device, answer -> confirm(R.string.tv_files_confirm_title,
             app.getString(R.string.local_target_files_confirm_message, device), answer) }
         // ATV proximité : un appareil du Wi-Fi demande à s'associer → écran du code.
-        s.onPairInvite = { device -> PairInvites.show(app, device, LocalTargetActivity::class.java) }
+        // No legacy invitation: pairing requires explicit foreground approval.
         try {
             s.start()
             server = s
@@ -144,7 +144,7 @@ object LocalLinkTarget : Application.ActivityLifecycleCallbacks {
     override fun onActivityPaused(activity: Activity) {
         if (resumed?.get() === activity) {
             resumed = null
-            server?.confirmPairRequest = null // le téléphone revient alors au code
+            server?.confirmPairRequest = null // aucune acceptation en arrière-plan
         }
     }
 
