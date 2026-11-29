@@ -94,11 +94,11 @@ function call(fn, ...args) {
 
 let categories = [];          // [{id, name, icon}]
 const settings = Object.assign(
-    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'classic', accent: 'gold', archs: null, margin: 20, bgAnim: 'medium' },
+    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'green', accent: 'green', archs: null, margin: 20, bgAnim: 'medium' },
     loadJson('settings', {}) || {}
 );
 // Première installation : thème sombre ; ne pas écraser les choix existants.
-if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'classic'; settings.accent = 'gold'; } settings.skinV = 3; saveSettings(); }
+if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'green'; settings.accent = 'green'; } settings.skinV = 3; saveSettings(); }
 let favorites = loadJson('favorites', []);
 const rowData = {};           // key -> [apps] | null (erreur) | undefined (en cours)
 const rowLoading = {};
