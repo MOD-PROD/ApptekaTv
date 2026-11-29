@@ -52,9 +52,7 @@ object TvLinkKeeper {
                 return null
             }
             // ATV proximité : un appareil du Wi-Fi demande à s'associer → écran du code sur la TV.
-            it.onPairInvite = { device ->
-                com.tomclaw.appsend.screen.linktarget.PairInvites.show(app, device, TvWebActivity::class.java)
-            }
+            // Pairing requires explicit approval on the TV.
             server = it
             // ATV arrière-plan (Gonzo « 1 et 2 ») : la TV reste joignable écran fermé.
             com.tomclaw.appsend.tvlink.LinkTargetService.start(app)
@@ -69,7 +67,7 @@ object TvLinkKeeper {
         if (attached === host) {
             attached = null
             server?.confirmFiles = null
-            server?.confirmPairRequest = null // écran fermé : le téléphone revient au code
+            server?.confirmPairRequest = null // écran fermé : aucune acceptation
         }
     }
 
