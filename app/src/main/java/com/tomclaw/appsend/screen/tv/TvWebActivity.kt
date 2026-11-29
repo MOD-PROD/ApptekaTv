@@ -159,19 +159,6 @@ class TvWebActivity : AppCompatActivity() {
         webView.loadUrl("file:///android_asset/tv/index.html")
         if (isTv) startTvLink()
         if (savedInstanceState == null) updateController.check(channel = com.tomclaw.appsend.update.UpdateChannel.get(this)) // canal choisi dans Paramètres
-        handleInvite(intent)
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleInvite(intent)
-    }
-
-    /** ATV proximité : un appareil du Wi-Fi a demandé l'association → afficher le QR et le code. */
-    private fun handleInvite(intent: Intent?) {
-        if (intent?.getBooleanExtra(com.tomclaw.appsend.screen.linktarget.PairInvites.EXTRA_SHOW_PAIRING, false) != true) return
-        intent.removeExtra(com.tomclaw.appsend.screen.linktarget.PairInvites.EXTRA_SHOW_PAIRING)
-        if (isTv) webView.postDelayed({ if (!isFinishing && !isDestroyed) showPairingQr() }, PENDING_OPEN_DELAY_MS)
     }
 
     // ------------------------------------------- Liaison portable -> TV
@@ -195,41 +182,6 @@ class TvWebActivity : AppCompatActivity() {
         }
     }
 
-    /** Fenêtre du QR d'association ouverte (fermée automatiquement après une association). */
-    private var pairingDialog: androidx.appcompat.app.AlertDialog? = null
-
-    private fun showPairingQr() {
-        val server = tvLink ?: return toast("Association TV indisponible")
-        val pairing = server.pairingQr() ?: return toast("Association TV indisponible")
-        val size = 560
-        val matrix = QRCodeWriter().encode(pairing.payload, BarcodeFormat.QR_CODE, size, size)
-        val pixels = IntArray(size * size) { index ->
-            if (matrix[index % size, index / size]) 0xff000000.toInt() else 0xffffffff.toInt()
-        }
-        val image = ImageView(this).apply {
-            setImageBitmap(Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888))
-            adjustViewBounds = true
-            maxHeight = size
-        }
-        val hostPort = TvLink.Pairing.parse(pairing.payload).let { "${it.host}:${it.port}" }
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.tv_pair_display_code, pairing.code))
-            .setMessage(getString(R.string.tv_pair_display_address, hostPort))
-            .setView(image)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-        pairingDialog = dialog
-        val expireDialog = Runnable { dialog.dismiss() }
-        dialog.setOnDismissListener {
-            if (pairingDialog === dialog) pairingDialog = null
-            handler.removeCallbacks(expireDialog)
-            // ATV: keep the invitation briefly after the QR is closed (a phone may be mid-scan),
-            // at most 60 s instead of the full 5 min TTL (ATV-01 durcissement).
-            server.dismissPairing(pairing.sessionId)
-        }
-        handler.postDelayed(expireDialog, 5 * 60 * 1000L)
-    }
-
     /** Ordres reçus pendant que cet écran est ouvert (voir TvLinkKeeper). */
     private var linkHost: TvLink.Host? = null
 
@@ -237,7 +189,6 @@ class TvWebActivity : AppCompatActivity() {
         val host = object : TvLink.Host {
             override fun onPaired(device: String) {
                 // ATV (vraie TV, 24/11) : la fenêtre du QR / code se ferme dès que l'association réussit.
-                runOnUiThread { pairingDialog?.takeIf { it.isShowing }?.dismiss() }
                 js("onPaired", mapOf("device" to device))
                 // ATV-01 durcissement : une association ne doit jamais passer inaperçue.
                 Toast.makeText(this@TvWebActivity, getString(R.string.tv_link_paired_notice, device), Toast.LENGTH_LONG).show()
@@ -1166,7 +1117,7 @@ class TvWebActivity : AppCompatActivity() {
         fun tvLinkRevokeFiles(id: String): Unit = runOnUiThread { tvLink?.revokeFiles(id) }
 
         @JavascriptInterface
-        fun tvLinkShowQr(): Unit = runOnUiThread { showPairingQr() }
+        fun tvLinkShowQr(): Unit = Unit
 
         @JavascriptInterface
         fun getDeviceAbis(): String = gson.toJson(Build.SUPPORTED_ABIS.toList())
