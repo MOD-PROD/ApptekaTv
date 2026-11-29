@@ -775,8 +775,17 @@ function openSettings() {
 }
 
 function closeSettings() {
+    expandedSettings = null;
     SETTINGS.classList.add('hidden');
     BTN_SETTINGS.focus();
+}
+
+function backFromSettings() {
+    if (!IS_MOBILE && expandedSettings !== null) {
+        const previous = expandedSettings;
+        expandedSettings = null;
+        renderSettings('section-' + previous);
+    } else closeSettings();
 }
 
 function renderSettings(focusKey) {
@@ -889,6 +898,59 @@ function renderSettings(focusKey) {
                 Télécharger la configuration
             </button>
         </div>`;
+
+
+    // TV : huit tuiles racines, puis une seule rubrique détaillée.
+    // Les formulaires et commandes existants restent inchangés.
+    if (!IS_MOBILE) {
+        const compatibility = SETTINGS_PANEL.querySelector('[data-section="compatibility"]')?.closest('.set-section');
+        if (compatibility) compatibility.insertAdjacentHTML('beforebegin',
+            settingsSection('display', 'Affichage TV', '<div class="set-sub">Taille des cartes et marges d’écran.</div>'));
+        const appearanceBody = SETTINGS_PANEL.querySelector('#set-appearance');
+        const displayBody = SETTINGS_PANEL.querySelector('#set-display');
+        if (appearanceBody && displayBody) {
+            const sizing = appearanceBody.querySelector('.set-pair');
+            if (sizing) displayBody.appendChild(sizing);
+            const hint = [...appearanceBody.querySelectorAll('.set-sub')].find(x => x.textContent.includes('Marges :'));
+            if (hint) displayBody.appendChild(hint);
+        }
+        // L'export est disponible sous « Affichage TV » plutôt que perdu en mode grille.
+        const exportButton = SETTINGS_PANEL.querySelector('[data-act="export-config"]');
+        if (exportButton && displayBody) {
+            const exportSection = exportButton.closest('.set-section');
+            if (exportSection) displayBody.appendChild(exportSection);
+        }
+        const sections = [...SETTINGS_PANEL.children].filter(x =>
+            x.classList.contains('set-section') && x.querySelector(':scope > [data-section]'));
+        if (expandedSettings === null) {
+            const grid = document.createElement('div');
+            grid.className = 'set-grid';
+            for (const section of sections) {
+                const button = section.querySelector(':scope > [data-section]');
+                const label = button.textContent.replace('⌄', '').trim();
+                button.classList.remove('set-disclosure');
+                button.classList.add('set-grid-tile');
+                button.innerHTML = '<span class="tile-title">' + escapeHtml(label) + '</span>';
+                grid.appendChild(button);
+                section.remove();
+            }
+            SETTINGS_PANEL.querySelector('.set-hint').after(grid);
+        } else {
+            const selected = sections.find(x => x.querySelector(':scope > [data-section]')?.dataset.section === expandedSettings);
+            sections.forEach(x => { if (x !== selected) x.remove(); });
+            const back = document.createElement('button');
+            back.type = 'button';
+            back.className = 'btn focusable set-grid-back';
+            back.dataset.act = 'settings-back';
+            back.dataset.k = 'settings-back';
+            back.textContent = '← Retour aux paramètres';
+            SETTINGS_PANEL.querySelector('.set-hint').after(back);
+            if (selected) {
+                const heading = selected.querySelector(':scope > [data-section]');
+                if (heading) { heading.classList.add('set-detail-title'); heading.disabled = true; }
+            }
+        }
+    }
 
     SETTINGS_PANEL.querySelectorAll('input[data-k]').forEach(i => { if (values[i.dataset.k] != null) i.value = values[i.dataset.k]; });
     SETTINGS_PANEL.querySelectorAll('[data-act], [data-abi], [data-section], [data-skin], [data-accent], [data-bganim], [data-lang], [data-classic]').forEach(b => b.addEventListener('click', () => onSettingsAction(b)));
@@ -1046,7 +1108,7 @@ function onSettingsAction(b) {
         return;
     }
     if (section) {
-        expandedSettings = expandedSettings === section ? null : section;
+        expandedSettings = IS_MOBILE && expandedSettings === section ? null : section;
         renderSettings();
         return;
     }
@@ -1061,6 +1123,12 @@ function onSettingsAction(b) {
         return;
     }
     const act = b.dataset.act;
+    if (act === 'settings-back') {
+        const previous = expandedSettings;
+        expandedSettings = null;
+        renderSettings('section-' + previous);
+        return;
+    }
     if (b.dataset.abi) {
         const list = TvArch.allowed().slice();
         const i = list.indexOf(b.dataset.abi);
@@ -1315,7 +1383,7 @@ function setupFocusManagement() {
                 if (TvNav.inputKeepsKey(e)) return;
                 e.preventDefault();
                 TvNav.move(SETTINGS_PANEL, dir);
-            } else if (e.key === 'Escape') { e.preventDefault(); closeSettings(); }
+            } else if (e.key === 'Escape') { e.preventDefault(); backFromSettings(); }
             else if (e.key === 'Enter') {
                 const a = document.activeElement;
                 if (a && a.tagName === 'INPUT') {
@@ -1465,7 +1533,7 @@ window.onTvBack = function () {
     if (!PAIR_MODAL.classList.contains('hidden')) { PAIR_MODAL.classList.add('hidden'); moved = true; }
     if (window.TvDetails && window.TvDetails.closeAll && window.TvDetails.closeAll()) moved = true;
     if (endMove()) moved = true;
-    if (!SETTINGS.classList.contains('hidden')) { closeSettings(); moved = true; }
+    if (!SETTINGS.classList.contains('hidden')) { backFromSettings(); moved = true; }
     if (!STORE_EDITOR.classList.contains('hidden')) { closeStoreEditor(); moved = true; }
     if (!PICKER.classList.contains('hidden')) { closePicker(); moved = true; }
     if (closeSearch()) moved = true;
