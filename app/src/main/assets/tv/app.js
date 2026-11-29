@@ -12,11 +12,14 @@ const BTN_ADD = document.getElementById('btn-add');
 const BTN_SETTINGS = document.getElementById('btn-settings');
 const BTN_EXIT = document.getElementById('btn-exit');
 const BTN_PAIR = document.getElementById('btn-pair');
+const BTN_FILES = document.getElementById('btn-files');
+const BTN_DISTRO = document.getElementById('btn-distro');
+const BTN_INSTALLED = document.getElementById('btn-installed');
 // Le logo : clic = gravité puis tuile « À propos » (version + mise à jour), voir about.js
 const BTN_FUN = document.getElementById('btn-fun');
 // Le bouton d'association n'existe que sur la TV (le portable n'affiche pas de QR)
-const HEADER_ITEMS = [BTN_FUN].concat(document.documentElement.classList.contains('mobile') ? [] : [BTN_PAIR])
-    .concat([BTN_SCOPE, SEARCH_BOX, BTN_ADD, BTN_SETTINGS, BTN_EXIT]);
+const HEADER_ITEMS = [BTN_FUN].concat(document.documentElement.classList.contains('mobile') ? [] : [BTN_FILES, BTN_DISTRO, BTN_INSTALLED, BTN_PAIR])
+    .concat([BTN_SCOPE, SEARCH_BOX, BTN_ADD, BTN_SETTINGS, BTN_EXIT]).filter(Boolean);
 const PICKER = document.getElementById('picker');
 const PICKER_GRID = document.getElementById('picker-grid');
 const PICKER_TITLE = document.getElementById('picker-title');
@@ -1217,6 +1220,9 @@ function updatePairButton() {
 function onHeaderEnter(el) {
     if (el === SEARCH_BOX) startEditing();
     else if (el === BTN_FUN) { if (window.TvAbout) window.TvAbout.open(); else if (window.playGravitySplash) window.playGravitySplash(true); }
+    else if (el === BTN_FILES) call('openClassic', 'files', '');
+    else if (el === BTN_DISTRO) call('openClassic', 'distro', '');
+    else if (el === BTN_INSTALLED) call('openClassic', 'installed', '');
     else if (el === BTN_PAIR) call('tvLinkShowQr');
     else if (el === BTN_SCOPE) openPicker('search');
     else if (el === BTN_ADD) openPicker('rows');
