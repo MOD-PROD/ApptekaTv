@@ -637,22 +637,11 @@ object TvLink {
                     val output = it.getOutputStream()
                     val msg = JSONObject(TvFrames.read(input))
                     val response = if (msg.optInt("v") == 2 && msg.optString("type") == "code_start") {
-                        val attempt = synchronized(this) { pairingWindow.peekCode() }
-                        if (attempt == null) error("code_unavailable") else {
-                            val first = com.google.gson.JsonParser.parseString(msg.getJSONObject("payload").toString()).asJsonObject
-                            val exchange = TvCodeExchange(input, output)
-                            // The attempt only counts once the phone's J-PAKE round 1 is valid.
-                            exchange.tv(TvCodeAgreement(TvCodeAgreement.Side.TV, attempt.code, pin), first) {
-                                synchronized(this) { pairingWindow.commitCode(attempt) }
-                            }
-                            val consumed = synchronized(this) { pairingWindow.finishCode(attempt) }
-                            if (consumed) confirmedToken(msg) else error("expired")
-                        }
+                        error("unavailable")
                     } else if (msg.optInt("v") == 2 && msg.optString("type") == "pair_request") {
                         pairRequest(msg)
                     } else if (msg.optInt("v") == 2 && msg.optString("type") == "pair") {
-                        val refused = synchronized(this) { checkSecret(msg) }
-                        refused ?: confirmedToken(msg)
+                        error("unavailable")
                     } else if (msg.optInt("v") == 2 && msg.optString("type") in STREAM_TYPES) {
                         // ATV : un APK peut être long à transférer ; chaque lecture reste bornée par soTimeout.
                         deadline?.cancel(false)
@@ -954,7 +943,7 @@ object TvLink {
             if (type == "hello") return ok().put("name", deviceName()).put("tv", tvId)
                 .put("kind", com.tomclaw.appsend.target.DeviceKinds.current(context, null).id)
                 .put("abis", org.json.JSONArray(Build.SUPPORTED_ABIS.toList()))
-            if (type == "pair_invite") return pairInvite(msg)
+            if (type == "pair_invite") return error("unavailable")
             val from = tokenDevice(msg.optString("token")) ?: return error("unauthorized")
             return when (type) {
                 "ping" -> ok()
