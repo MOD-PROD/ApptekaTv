@@ -405,7 +405,6 @@ class TvWebActivity : AppCompatActivity() {
             "upload" -> com.tomclaw.appsend.screen.upload.createUploadActivityIntent(this, null, null, null)
             "uploads" -> com.tomclaw.appsend.screen.uploads.createUploadsActivityIntent(this, userId)
             "downloads" -> com.tomclaw.appsend.screen.downloads.createDownloadsActivityIntent(this, userId)
-            "installed" -> com.tomclaw.appsend.screen.installed.createInstalledActivityIntent(this)
             "favorites" -> com.tomclaw.appsend.screen.favorite.createFavoriteActivityIntent(this, userId)
             "reviews" -> com.tomclaw.appsend.screen.reviews.createReviewsActivityIntent(this, userId)
             "feed" -> com.tomclaw.appsend.screen.feed.createFeedActivityIntent(this, userId)
@@ -417,6 +416,10 @@ class TvWebActivity : AppCompatActivity() {
                 context = this, appId = param, label = "", moderation = false, finishOnly = false
             )
             "home" -> com.tomclaw.appsend.screen.home.createClassicHomeIntent(this)
+            // ATV header shortcuts (same actions as phone Store icon bar)
+            "files" -> com.tomclaw.appsend.screen.tvfiles.createTvFilesActivityIntent(this)
+            "distro" -> com.tomclaw.appsend.screen.distro.createDistroActivityIntent(this, remote = false)
+            "installed" -> com.tomclaw.appsend.screen.installed.createInstalledActivityIntent(this, remote = false)
             else -> null
         }
         if (intent == null) {
