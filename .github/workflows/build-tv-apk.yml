@@ -2,7 +2,7 @@ name: Build TV APK
 
 on:
   push:
-    branches: [ main, 'atv/**' ]
+    branches: [ main, develop, 'atv/**' ]
   workflow_dispatch:
     inputs:
       publish:
@@ -76,14 +76,14 @@ jobs:
         run: ./gradlew assembleStandardDebug --stacktrace
 
       - name: Enable emulator acceleration
-        if: github.ref == 'refs/heads/atv/files-cut-paste-integration'
+        if: github.ref == 'refs/heads/develop'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: Check atomic moves on Android
-        if: github.ref == 'refs/heads/atv/files-cut-paste-integration'
+        if: github.ref == 'refs/heads/develop'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -176,7 +176,7 @@ jobs:
           retention-days: 30
 
       - name: Publish selected release channel
-        if: (inputs.publish == true || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/atv/test-integration-ota' || github.ref == 'refs/heads/atv/tv-header-shortcuts-fix')) && steps.release.outputs.built == 'true'
+        if: steps.release.outputs.built == 'true' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'push' || (inputs.publish == true && (inputs.channel == 'test' || inputs.channel == 'beta')))) || (github.ref == 'refs/heads/main' && inputs.publish == true && inputs.channel == 'stable'))
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_CODE: ${{ inputs.version_code || steps.release.outputs.version_code }}
