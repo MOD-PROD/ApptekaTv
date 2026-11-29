@@ -2,24 +2,17 @@ package com.tomclaw.appsend.screen.linktarget
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.tvlink.TvLink
 
@@ -29,18 +22,15 @@ import com.tomclaw.appsend.tvlink.TvLink
  */
 class LocalTargetActivity : AppCompatActivity() {
 
-    private val handler = Handler(Looper.getMainLooper())
     private lateinit var enabled: MaterialSwitch
     private lateinit var address: TextView
     private lateinit var pair: MaterialButton
     private lateinit var list: LinearLayout
     private lateinit var forgetAll: MaterialButton
     private lateinit var test: MaterialButton
-    private var pairingDialog: AlertDialog? = null
 
     private val onChanged: () -> Unit = {
         // Une association vient d'être acceptée : la fenêtre du code se ferme, la liste se met à jour.
-        pairingDialog?.takeIf { it.isShowing }?.dismiss()
         render()
     }
 
@@ -61,10 +51,9 @@ class LocalTargetActivity : AppCompatActivity() {
             LocalLinkTarget.setEnabled(this, checked)
             render()
         }
-        pair.setOnClickListener { showPairingQr() }
+        pair.isVisible = false
         test = findViewById(R.id.local_target_test)
         test.setOnClickListener { selfTest() }
-        handleInvite(intent)
         forgetAll.setOnClickListener {
             MaterialAlertDialogBuilder(this)
                 .setMessage(R.string.local_target_forget_all_confirm)
@@ -76,18 +65,6 @@ class LocalTargetActivity : AppCompatActivity() {
                 .show()
         }
         render()
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleInvite(intent)
-    }
-
-    /** ATV proximité : un appareil du Wi-Fi a demandé l'association → afficher le code. */
-    private fun handleInvite(intent: Intent?) {
-        if (intent?.getBooleanExtra(PairInvites.EXTRA_SHOW_PAIRING, false) != true) return
-        intent.removeExtra(PairInvites.EXTRA_SHOW_PAIRING)
-        if (LocalLinkTarget.server != null) pair.post { showPairingQr() }
     }
 
     override fun onStart() {
@@ -141,42 +118,6 @@ class LocalTargetActivity : AppCompatActivity() {
             })
             list.addView(row)
         }
-    }
-
-    private fun showPairingQr() {
-        val server = LocalLinkTarget.server ?: return
-        val pairing = server.pairingQr()
-        if (pairing == null) {
-            MaterialAlertDialogBuilder(this).setMessage(R.string.local_target_no_wifi)
-                .setPositiveButton(android.R.string.ok, null).show()
-            return
-        }
-        val size = 560
-        val matrix = QRCodeWriter().encode(pairing.payload, BarcodeFormat.QR_CODE, size, size)
-        val pixels = IntArray(size * size) { index ->
-            if (matrix[index % size, index / size]) 0xff000000.toInt() else 0xffffffff.toInt()
-        }
-        val image = ImageView(this).apply {
-            setImageBitmap(Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888))
-            adjustViewBounds = true
-            maxHeight = minOf(size, (resources.displayMetrics.heightPixels * 0.45f).toInt())
-        }
-        val hostPort = TvLink.Pairing.parse(pairing.payload).let { "${it.host}:${it.port}" }
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.tv_pair_display_code, pairing.code))
-            .setMessage(getString(R.string.local_target_display_address, hostPort))
-            .setView(image)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-        pairingDialog = dialog
-        val expire = Runnable { dialog.dismiss() }
-        dialog.setOnDismissListener {
-            if (pairingDialog === dialog) pairingDialog = null
-            handler.removeCallbacks(expire)
-            // Comme sur la TV : l'invitation reste valable au plus 60 s après fermeture.
-            server.dismissPairing(pairing.sessionId)
-        }
-        handler.postDelayed(expire, 5 * 60 * 1000L)
     }
 
     /**
