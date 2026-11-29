@@ -165,3 +165,62 @@ html:not(.mobile) #settings-panel .set-section-body:not([hidden]) {
 .about-hint { font-size: 12px; color: var(--muted); margin-top: 12px; }
 .glass-light .about-status.err, .neu-skin .about-status.err { color: #b91c1c; }
 .glass-light .about-bar, .neu-skin .about-bar { background: var(--accent-ink, var(--accent)); }
+
+/* Unification UI — grille paramètres TV 2 colonnes × 4 rangées (fonctionnelle) */
+html:not(.mobile) #settings-panel .set-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+    margin: 12px 0 18px;
+}
+html:not(.mobile) #settings-panel .set-grid-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 72px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(var(--accent-rgb, 212, 175, 55), 0.25);
+    background: rgba(0, 0, 0, 0.25);
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+    font-family: inherit;
+}
+html:not(.mobile) #settings-panel .set-grid-tile .tile-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+}
+html:not(.mobile) #settings-panel .set-grid-tile .tile-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+}
+html:not(.mobile) #settings-panel .set-grid-tile:focus,
+html:not(.mobile) #settings-panel .set-grid-tile:focus-visible {
+    outline: 3px solid #52dfff !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 2px rgba(4, 20, 30, .9), 0 0 16px rgba(82, 223, 255, .7) !important;
+    position: relative;
+    z-index: 2;
+}
+html:not(.mobile) #settings-panel .set-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 48px;
+}
+
+/* Icônes header TV = originaux smartphone (ic_bar_*) */
+.hbtn .hbtn-icon {
+    width: 24px;
+    height: 24px;
+    display: block;
+    object-fit: contain;
+    filter: brightness(0) invert(1) opacity(0.92);
+}
+html:not(.mobile) .hbtn:focus .hbtn-icon,
+html:not(.mobile) .hbtn:focus-visible .hbtn-icon {
+    filter: brightness(0) invert(1) opacity(1) drop-shadow(0 0 4px rgba(82, 223, 255, 0.8));
+}
