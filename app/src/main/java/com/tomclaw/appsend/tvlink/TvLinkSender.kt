@@ -123,7 +123,7 @@ class TvLinkSender(
                     .onFailure {
                         if (cancelled) return@onFailure
                         when {
-                            it.message in listOf("unavailable", "busy", "unauthorized", "unknown") -> fallback()
+                            it.message in listOf("unavailable", "busy", "unauthorized", "unknown") -> toast(R.string.tv_link_failed)
                             it.message == "refused" -> toast(R.string.tv_pair_refused)
                             it is java.net.SocketTimeoutException || it is java.net.ConnectException ||
                                 it is java.net.NoRouteToHostException -> toast(R.string.tv_link_unreachable)
