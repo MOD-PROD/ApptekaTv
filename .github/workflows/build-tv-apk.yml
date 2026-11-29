@@ -1,0 +1,196 @@
+name: Build TV APK
+
+on:
+  push:
+    branches: [ main, 'atv/**' ]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the selected channel (stable from main only)
+        type: boolean
+        default: false
+      channel:
+        description: Release channel
+        type: choice
+        options: [test, beta, stable]
+        default: test
+      version_code:
+        description: Strictly increasing Android version code for release
+        type: string
+        required: false
+
+# One active build per branch: newer commits supersede obsolete runs.
+concurrency:
+  group: tv-apk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Le runner Ubuntu fournit déjà le SDK Android (ANDROID_HOME).
+      # setup-android@v3 échouait en cherchant le paquet obsolète 'tools'.
+      - name: Install Android platform 37
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" || echo "platform 37 indisponible, AGP tentera le téléchargement"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Validate release inputs
+        if: inputs.publish == true
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          if [ "${{ inputs.channel }}" = stable ]; then test "$GITHUB_REF" = refs/heads/main; fi
+          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]
+          test "$VERSION_CODE" -gt 1195
+          test "$VERSION_CODE" -le 2100000000
+
+      - name: Unit tests (self-update + existing)
+        run: ./gradlew testStandardDebugUnitTest --stacktrace
+
+      - name: Build debug APK
+        run: ./gradlew assembleStandardDebug --stacktrace
+
+      - name: Find APK
+        id: apk
+        run: |
+          APK=$(find app/build/outputs/apk/standard/debug -name "*.apk" | head -n 1)
+          echo "path=$APK" >> $GITHUB_OUTPUT
+          echo "Found APK: $APK"
+          ls -la app/build/outputs/apk/standard/debug/ || true
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: appteka-tv-debug
+          path: app/build/outputs/apk/standard/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      # Release compactée (R8) et signée avec la clé ModProd d'apk-factory.
+      # Secrets : ANDROID_KEYSTORE_B64 (.p12 / .keystore en base64), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+      # ANDROID_KEY_PASSWORD (facultatif : seulement si la clé a un mot de passe différent du fichier).
+      - name: Build signed release APK
+        id: release
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_CODE: ${{ inputs.version_code || '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VERSION_CODE" ]; then
+            # Numéro automatique : 2000 + numéro du run, mais toujours au-dessus de la
+            # dernière version Test publiée (une publication manuelle peut être en avance).
+            VERSION_CODE=$((2000 + GITHUB_RUN_NUMBER))
+            LAST_TEST=$(gh release download test-latest --pattern update.json --output - 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])' 2>/dev/null || echo 0)
+            if [ "$LAST_TEST" -ge "$VERSION_CODE" ]; then VERSION_CODE=$((LAST_TEST + 1)); fi
+          fi
+          echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
+          KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          if [ -z "${ANDROID_KEYSTORE_B64:-}" ]; then
+            echo "::warning::Secrets de signature absents : release non construite (ajoute ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS au dépôt)."
+            echo "built=false" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > modprod-release.keystore
+          ./gradlew assembleStandardRelease --stacktrace -PversionCode="$VERSION_CODE" \
+            -PstoreFile=modprod-release.keystore \
+            -PstorePassword="$ANDROID_KEYSTORE_PASSWORD" \
+            -PkeyAlias="$ANDROID_KEY_ALIAS" \
+            -PkeyPassword="$KEY_PASS"
+          rm -f modprod-release.keystore
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for FLAVOR in standard; do
+            APK=$(find app/build/outputs/apk/$FLAVOR/release -name "*.apk" | head -n 1)
+            "$BT/apksigner" verify --print-certs "$APK"
+            unzip -l "$APK" | grep -c "classes.*\\.dex" | xargs echo "Fichiers dex :"
+            ls -la app/build/outputs/apk/$FLAVOR/release/
+          done
+          echo "built=true" >> $GITHUB_OUTPUT
+
+      - name: Verify test release APK identity
+        if: steps.release.outputs.built == 'true'
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for FLAVOR in standard; do
+            APK=$(find app/build/outputs/apk/$FLAVOR/release -name "*.apk" | head -n 1)
+            "$BT/apksigner" verify --print-certs "$APK"
+            "$BT/aapt" dump badging "$APK" | head -n 1
+            test -s "$APK"
+          done
+          STD_INFO=$("$BT/aapt" dump badging app/build/outputs/apk/standard/release/*.apk)
+          grep -q "package: name='app.modprod.apptekatv'" <<< "$STD_INFO"
+
+      - name: Upload release APK
+        if: steps.release.outputs.built == 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: appteka-tv-release
+          path: app/build/outputs/apk/standard/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish selected release channel
+        if: (inputs.publish == true || github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.release.outputs.built == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ inputs.version_code || steps.release.outputs.version_code }}
+          BUILT: ${{ steps.release.outputs.built }}
+          CHANNEL: ${{ inputs.channel || 'test' }}
+        run: |
+          set -euo pipefail
+          test "$BUILT" = true
+          if [ -z "$VERSION_CODE" ]; then VERSION_CODE=$((2000 + GITHUB_RUN_NUMBER)); fi
+          mkdir -p release
+          cp app/build/outputs/apk/standard/release/*.apk release/apptekatv-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          export APK_INFO=$("$BT/aapt" dump badging release/apptekatv-release.apk | head -n 1)
+          if [ "$CHANNEL" = stable ] && gh release view --json tagName >/dev/null 2>&1; then
+            export OLD_CODE=$(gh release download --pattern update.json --output - | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
+          elif [ "$CHANNEL" != stable ] && gh release view "$CHANNEL-latest" >/dev/null 2>&1; then
+            export OLD_CODE=$(gh release download "$CHANNEL-latest" --pattern update.json --output - | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
+          else
+            export OLD_CODE=1195
+          fi
+          test "$VERSION_CODE" -gt "$OLD_CODE"
+          python3 - <<'PY'
+          import hashlib, json, os, re, pathlib
+          p=pathlib.Path("release/apptekatv-release.apk")
+          code=int(os.environ["VERSION_CODE"])
+          info=os.environ["APK_INFO"]
+          assert "name='app.modprod.apptekatv'" in info
+          assert f"versionCode='{code}'" in info
+          name=re.search("versionName='([^']+)'",info).group(1)
+          channel=os.environ["CHANNEL"]
+          tag=f"v{code}" if channel=="stable" else f"v{code}-{channel}"
+          data=dict(packageName="app.modprod.apptekatv",channel=channel,versionCode=code,versionName=name,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),url=f"https://github.com/MOD-PROD/ApptekaTv/releases/download/{tag}/apptekatv-release.apk")
+          pathlib.Path("release/update.json").write_text(json.dumps(data))
+          PY
+          if [ "$CHANNEL" = stable ]; then
+            gh release create "v$VERSION_CODE" release/apptekatv-release.apk release/update.json --target "$GITHUB_SHA" --title "Appteka TV $VERSION_CODE" --generate-notes --latest
+          else
+            gh release create "v$VERSION_CODE-$CHANNEL" release/apptekatv-release.apk release/update.json --target "$GITHUB_SHA" --title "Appteka TV $CHANNEL $VERSION_CODE" --generate-notes --prerelease --latest=false
+            if gh release view "$CHANNEL-latest" >/dev/null 2>&1; then
+              gh release upload "$CHANNEL-latest" release/update.json --clobber
+            else
+              gh release create "$CHANNEL-latest" release/update.json --target "$GITHUB_SHA" --title "Appteka TV $CHANNEL channel" --prerelease --latest=false
+            fi
+          fi
