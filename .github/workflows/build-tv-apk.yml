@@ -176,7 +176,7 @@ jobs:
           retention-days: 30
 
       - name: Publish selected release channel
-        if: (inputs.publish == true || github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/atv/test-integration-ota' || github.ref == 'refs/heads/atv/tv-header-shortcuts-fix')) && steps.release.outputs.built == 'true'
+        if: ${{ false }}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_CODE: ${{ inputs.version_code || steps.release.outputs.version_code }}
