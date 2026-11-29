@@ -12,13 +12,14 @@ const BTN_ADD = document.getElementById('btn-add');
 const BTN_SETTINGS = document.getElementById('btn-settings');
 const BTN_EXIT = document.getElementById('btn-exit');
 const BTN_PAIR = document.getElementById('btn-pair');
+if (BTN_PAIR) BTN_PAIR.remove();
 const BTN_FILES = document.getElementById('btn-files');
 const BTN_DISTRO = document.getElementById('btn-distro');
 const BTN_INSTALLED = document.getElementById('btn-installed');
 // Le logo : clic = gravité puis tuile « À propos » (version + mise à jour), voir about.js
 const BTN_FUN = document.getElementById('btn-fun');
 // Le bouton d'association n'existe que sur la TV (le portable n'affiche pas de QR)
-const HEADER_ITEMS = [BTN_FUN].concat(document.documentElement.classList.contains('mobile') ? [] : [BTN_FILES, BTN_DISTRO, BTN_INSTALLED, BTN_PAIR])
+const HEADER_ITEMS = [BTN_FUN].concat(document.documentElement.classList.contains('mobile') ? [] : [BTN_FILES, BTN_DISTRO, BTN_INSTALLED])
     .concat([BTN_SCOPE, SEARCH_BOX, BTN_ADD, BTN_SETTINGS, BTN_EXIT]).filter(Boolean);
 const PICKER = document.getElementById('picker');
 const PICKER_GRID = document.getElementById('picker-grid');
@@ -863,7 +864,7 @@ function renderSettings(focusKey) {
             <div class="set-sub">Les apps sans architecture compatible sont masquées dans les rangées et dans les versions
                 d'une fiche. Cette TV : ${escapeHtml(deviceAbis.join(', '))}.</div>
         `)}
-        ${IS_MOBILE ? '' : settingsSection('tvlink', 'Portables associés', tvLinkHtml())}
+        ${IS_MOBILE ? '' : settingsSection('tvlink', 'Connexion smartphone', tvLinkHtml())}
         ${settingsSection('update', 'Mise à jour', `
             <div class="set-label">Mise à jour Appteka TV</div>
             <div class="set-sub">Version installée : ${escapeHtml(String(call('installedUpdateVersion') || 'indisponible'))}</div>
@@ -958,7 +959,7 @@ function tvLinkHtml() {
     try { info = JSON.parse((window.Android && window.Android.tvLinkInfo && window.Android.tvLinkInfo()) || '{}'); } catch (e) { /* */ }
     const devices = info.devices || [];
     return `
-        <div class="set-sub">Pour associer un nouveau portable, utilise le bouton QR en haut de l'accueil.</div>
+        <div class="set-row"><button class="btn focusable" type="button" data-k="tvlink-pair" data-act="tvlink-pair">Afficher le QR code et le code de connexion</button></div>
         <div class="set-row" style="margin-top:10px">
             <div class="set-value" data-no-i18n style="min-width:0">${escapeHtml(info.name || '')}</div>
             <div class="set-sub" data-no-i18n style="margin:0">${info.ip ? escapeHtml(info.ip + (info.port && info.port !== 8336 ? ':' + info.port : '')) : ''}</div>
