@@ -24,6 +24,7 @@ import com.tomclaw.appsend.screen.details.api.SECURITY_VERDICT_MALWARE
 import com.tomclaw.appsend.screen.details.api.SECURITY_VERDICT_SUSPICIOUS
 import com.tomclaw.appsend.screen.installed.adapter.ItemListener
 import com.tomclaw.appsend.screen.installed.adapter.app.AppItem
+import com.tomclaw.appsend.screen.installed.adapter.app.isUpdateBusy
 import com.tomclaw.appsend.upload.UploadApk
 import com.tomclaw.appsend.upload.UploadPackage
 import com.tomclaw.appsend.util.FileHelper.escapeFileSymbols
@@ -164,6 +165,10 @@ class InstalledPresenterImpl(
             // Item ids are reissued on every reload; the package is stable.
             val app = items?.find { it.packageName == pair.second.packageName }
                 ?: return@subscribe
+            if (pair.first == MENU_UPDATE) {
+                if (app.update != null && !app.updateState.isUpdateBusy()) onUpdateClick(app)
+                return@subscribe
+            }
             if (isRemote) {
                 onRemoteMenu(pair.first, app)
                 return@subscribe
