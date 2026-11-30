@@ -1828,6 +1828,7 @@ function openHtmlFiles() {
 }
 
 function openHtmlManagement(kind) {
+    if(kind==='apks'){openApkMosaic();return;}
     if(document.getElementById('html-management'))return;
     const panel=document.createElement('section');
     panel.id='html-management';panel.className='settings-panel glass';
@@ -1864,3 +1865,30 @@ function openHtmlManagement(kind) {
     window.onLocalManagementResult=raw=>{let data;try{data=JSON.parse(raw);}catch(e){data={ok:false};}busy=false;if(!data.ok){error='Opération impossible';draw();return;}if(pending===kind){items=(data.items||[]).sort((a,b)=>a.name.localeCompare(b.name));selected=null;}else if(pending==='deleteApk'){refresh();return;}draw();};
     refresh();
 }
+function openApkMosaic(){
+    if(document.getElementById('html-management'))return;
+    const panel=document.createElement('section');panel.id='html-management';panel.className='glass';
+    panel.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;padding:24px;box-sizing:border-box;background:var(--bg,#17191c)';
+    document.body.appendChild(panel);
+    const oldBack=window.onTvBack,oldLong=window.onTvLongPress;
+    let items=[],busy=false,pending='',focusId='',menu=null,error='';
+    function buttons(){return [...(menu||panel).querySelectorAll('button:not(:disabled)')];}
+    function hide(){if(menu){menu.remove();menu=null;buttons().find(b=>b.dataset.id===focusId)?.focus();}}
+    function close(){if(menu){hide();return;}panel.remove();window.onTvBack=oldBack;window.onTvLongPress=oldLong;window.onLocalManagementResult=null;document.removeEventListener('keydown',keys,true);window.removeEventListener('focus',refresh);BTN_DISTRO.focus();}
+    window.onTvBack=()=>{close();return true;};
+    function request(op,id=''){if(busy)return;hide();busy=true;pending=op;error='';draw();call('localManagementRequest',JSON.stringify({op,id}));}
+    function refresh(){request('apks');}
+    function button(host,label,fn){const b=document.createElement('button');b.type='button';b.className='btn focusable';b.textContent=label;b.onclick=fn;host.appendChild(b);return b;}
+    function context(item){if(menu||busy)return;focusId=item.id;menu=document.createElement('div');menu.style.cssText='position:fixed;inset:0;z-index:2;background:#0009;display:grid;place-items:center';const list=document.createElement('div');list.className='glass';list.style.cssText='background:var(--bg,#202328);padding:20px;display:grid;gap:8px;min-width:300px';menu.appendChild(list);panel.appendChild(menu);button(list,'Installer',()=>request('install',item.id));button(list,'Supprimer',()=>{hide();if(confirm('Supprimer cet APK ?'))request('deleteApk',item.id);});buttons()[0]?.focus();}
+    function draw(){panel.textContent='';const h=document.createElement('h2');h.textContent='Gestion des APK';panel.appendChild(h);if(busy||error||!items.length){const p=document.createElement('p');p.textContent=busy?'Chargement…':error||'Aucun APK';panel.appendChild(p);if(busy)return;}
+        const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px';panel.appendChild(grid);
+        items.forEach(item=>{const b=button(grid,'',()=>request('install',item.id));b.dataset.id=item.id;b.apkItem=item;b.style.cssText='min-width:0;height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px';const icon=document.createElement(item.icon?'img':'span');if(item.icon){icon.src=item.icon;icon.alt='';icon.style.cssText='width:64px;height:64px;object-fit:contain';}else{icon.textContent='📦';icon.style.fontSize='40px';}const label=document.createElement('span');label.textContent=item.name;label.style.cssText='max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';b.append(icon,label);b.onfocus=()=>{focusId=item.id;};b.oncontextmenu=e=>{e.preventDefault();context(item);};});
+        (buttons().find(b=>b.dataset.id===focusId)||buttons()[0])?.focus();
+    }
+    window.onTvLongPress=()=>{const item=document.activeElement?.apkItem;if(item&&panel.contains(document.activeElement))context(item);};
+    function keys(e){if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace'].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();if(e.key==='Escape'||e.key==='Backspace'){close();return;}const bs=buttons(),i=bs.indexOf(document.activeElement);if(e.key==='Enter'){bs[i]?.click();return;}if(i<0){bs[0]?.focus();return;}let n=i;if(menu){if(e.key==='ArrowUp')n--;if(e.key==='ArrowDown')n++;}else{if(e.key==='ArrowLeft'&&i%5>0)n--;if(e.key==='ArrowRight'&&i%5<4)n++;if(e.key==='ArrowUp')n-=5;if(e.key==='ArrowDown')n+=5;}if(n>=0&&n<bs.length)bs[n].focus();}
+    document.addEventListener('keydown',keys,true);window.addEventListener('focus',refresh);
+    window.onLocalManagementResult=raw=>{let data;try{data=JSON.parse(raw);}catch(e){data={ok:false};}busy=false;if(!data.ok){error='Opération impossible';draw();return;}if(pending==='apks')items=(data.items||[]).sort((a,b)=>a.name.localeCompare(b.name));else if(pending==='deleteApk'){refresh();return;}draw();};
+    refresh();
+}
+
