@@ -3,101 +3,85 @@
 </p>
 
 <p align="center">
-  <strong>Un magasin d’applications Android adapté au smartphone, à la tablette et à la TV</strong>
+  <strong>Appteka for Android TV — driven from the Appteka on your phone</strong>
 </p>
 
 <p align="center">
-  <a href="LICENSE.txt"><img src="https://img.shields.io/badge/Licence-GPL%20v3-blue.svg" alt="Licence : GPL v3"></a>
+  <img src="https://img.shields.io/badge/Status-Public%20Beta-orange.svg" alt="In development — Public Beta available">
+  <a href="LICENSE.txt"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License: GPL v3"></a>
   <img src="https://img.shields.io/badge/API-23%2B-brightgreen.svg" alt="API 23+">
   <img src="https://img.shields.io/badge/Android%20TV-Leanback-orange.svg" alt="Android TV">
-  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2324-beta"><img src="https://img.shields.io/badge/Beta-2324-orange.svg" alt="Beta 2324"></a>
 </p>
+
+<p align="center">English | <a href="README.fr.md">Français</a></p>
 
 ---
 
-**Appteka TV** est une version modifiée d'[Appteka](https://github.com/solkin/appteka-android), le magasin d'applications Android libre. Un seul APK s'installe sur le téléphone, la tablette et la TV :
+**In development — Public Beta available.** No final stable release has been published yet.
 
-- **Sur le téléphone ou la tablette**, c'est l'Appteka d'origine, avec ses écrans natifs (aucune interface HTML). Une icône d'appareil en haut à gauche permet de choisir l'appareil piloté. En mode 📺, le téléphone agit sur la TV : installer, lancer, désinstaller, parcourir ses fichiers, connecter son compte.
-- **Sur la TV**, une interface simple à la télécommande, utilisable seule : catalogue, recherche, applis installées, téléchargements, réglages et QR code d'association.
+**Appteka TV** is a modified version of [Appteka](https://github.com/solkin/appteka-android), the free and open-source Android app store, built by **ModProd**. It brings Appteka to the big screen and links it to your phone.
 
-> Ce dépôt n'est pas le dépôt officiel d'Appteka. Pour l'application d'origine, voir [solkin/appteka-android](https://github.com/solkin/appteka-android).
+One APK for phones, tablets and Android TV:
 
-## Télécharger Appteka TV
+- **On the TV** — a lightweight interface designed for the remote control (D-pad), usable on its own: installed apps, category rows, search, downloads, app details, settings.
+- **On the phone** — the original Appteka (native screens, no web view), with a target switcher **📱 Phone / 📺 TV**. In TV mode, the phone acts *as if it were the TV*: the catalog shows what suits the TV, **Install** installs the app **on the TV**, **My apps** lists the apps **installed on the TV** (launch, update, uninstall), and your Appteka account is shared with the TV.
 
-| Canal | Public | Téléchargement |
+The catalog, downloads and installation remain Appteka's own. Remote file management and account linking are also available, with validation ongoing.
+
+> This is not the official Appteka repository. For the original app, see [solkin/appteka-android](https://github.com/solkin/appteka-android).
+
+## How it works
+
+1. Install Appteka TV on both your TV and your phone, on the same Wi-Fi network.
+2. On the phone, tap the **📱 / 📺 icon** next to the *Store* title.
+3. The first time, pair the phone with the TV: **scan the QR code** shown on the TV, or **type the code** displayed on the TV.
+4. From then on, the icon switches between the phone and the TV. In TV mode, supported remote actions are carried out on the TV.
+
+The connection between phone and TV is encrypted, each phone gets its own token, and paired phones can be revoked from the TV.
+
+## Downloads
+
+| Channel | Availability |
+|---|---|
+| Beta | [Download public Beta 2324](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2324-beta/apptekatv-release.apk) — preliminary evaluation release |
+| Test | [Development releases](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) — experimental builds |
+| Stable | Coming soon — no final release yet |
+
+The Beta may contain bugs. File access permissions and copy, cut and paste still require validation.
+
+## Design and customization
+
+The TV interface is designed for comfortable use on a large screen, with attention to visual quality, responsiveness and usability. Four themes (Neuro Dark, Neuro Light, Glass Dark and Glass Light) and customizable accent colors are available in the Beta.
+
+## Differences from Appteka
+
+| | Appteka | Appteka TV |
 |---|---|---|
-| Stable | Version officielle | [Releases stables](https://github.com/MOD-PROD/ApptekaTv/releases/latest) |
-| Beta | Versions candidates | [Beta 2324 — APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2324-beta/apptekatv-release.apk) · [Canal Beta](https://github.com/MOD-PROD/ApptekaTv/releases/tag/beta-latest) |
-| Test | Développement et essais | [Canal Test](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
+| Android TV launcher | — | Yes (`LEANBACK_LAUNCHER`, TV banner) |
+| TV home | — | Remote-control interface |
+| Phone home | Native Material UI | The same, plus a 📱/📺 target switcher |
+| Phone → TV | — | Install, launch and uninstall apps on the TV over Wi-Fi |
+| Default content on TV | Whole catalog | **TV** and **Entertainment** categories (customizable) |
+| Package name | `com.tomclaw.appsend` | `app.modprod.apptekatv` (installs alongside the original) |
 
-**Beta 2324 :** première Beta de référence, promue depuis Test sans recompilation. Les trois raccourcis, les huit tuiles de paramètres, le focus cyan, le retour et les quatre thèmes ont été validés sur TV. L’accès aux autorisations de fichiers et le copier/couper/coller restent à valider.
+## Building
 
-Les versions peuvent différer selon le canal. Une version Test plus récente ne peut pas nécessairement être remplacée par une Beta plus ancienne sans désinstallation.
+Development takes place on `develop`, with automatic Test builds and manual promotion to Beta. `main` is reserved for future stable releases. Temporary feature branches start from `develop`.
 
-## Fonctions
-
-| Fonction | Où |
-|---|---|
-| Association téléphone ↔ TV par QR code ou code affiché, confirmée sur la TV, liaison chiffrée (TLS) | téléphone, tablette, TV |
-| Plusieurs appareils associés, choisis par un appui long sur l'icône d'appareil | téléphone, tablette |
-| « Installer sur la TV » depuis les écrans natifs d'Appteka | téléphone, tablette |
-| Applis installées de la TV : liste, lancement, mise à jour, désinstallation | téléphone, TV |
-| Gestionnaire de fichiers à distance (téléphone ↔ TV) | téléphone, tablette |
-| Connexion de la TV au compte Appteka depuis le téléphone | téléphone, TV |
-| Mises à jour intégrées, canaux Stable, Bêta et Test | tous |
-| Thèmes Neuro sombre/clair et Glass sombre/clair, couleur d’accent (Beta 2324) | TV |
-| Interface TV multilingue (16 langues dans le dictionnaire de développement ; traductions à vérifier) | tous |
-
-Le téléphone trouve la TV sur le réseau local par DNS-SD (`_apptekatv._tcp`, port 8336 par défaut). Code de la liaison : `app/src/main/java/com/tomclaw/appsend/tvlink/` et `.../target/`.
-
-## Installer
-
-1. Télécharger l’APK du canal souhaité dans les liens ci-dessus.
-2. L'installer sur le téléphone et sur la TV (clé USB, gestionnaire de fichiers, `adb install`, ou depuis le téléphone une fois associé).
-3. Sur la TV, l'appli apparaît sous le nom **Appteka TV** ; sur le téléphone, sous le nom **Appteka**.
-4. Sur le téléphone, appuyer sur l'icône d'appareil puis scanner le QR code affiché par la TV.
-
-L'identifiant `app.modprod.apptekatv` permet de l'installer à côté de l'Appteka d'origine.
-
-## Organisation du dépôt
-
-- **`main`** : la version de référence. Toute publication stable part de `main`.
-- **`atv/<sujet>`** : une branche courte par sujet, issue de `develop`, avec une pull request. Nettoyage après validation.
-- **`develop`** : intégration, OTA Test automatique et promotion Beta manuelle.
-- Les branches historiques sont conservées jusqu’à vérification de leur contenu.
-
-| Emplacement | Rôle |
-|---|---|
-| `app/src/main/assets/tv/` | Interface de la TV (HTML, télécommande) |
-| `app/src/main/java/com/tomclaw/appsend/screen/tv/` | Activité TV et pont vers le code natif |
-| `app/src/main/java/com/tomclaw/appsend/tvlink/` | Liaison réseau chiffrée téléphone ↔ TV |
-| `app/src/main/java/com/tomclaw/appsend/target/` | Appareil piloté, installation et fichiers à distance |
-| `design/archive/` | Anciennes images (jamais écrasées, archivées) |
-
-## Évolutions en cours
-
-Les trois écrans de gestion TV (explorateur, APK, applications installées) seront adaptés en HTML avec un pont Kotlin vers les fonctions Android. L’association par découverte Wi-Fi et acceptation sur l’appareil distant est également en développement. Ces évolutions ne font pas partie de la Beta 2324.
-
-## Compilation
-
-Le workflow **Build TV APK** (`.github/workflows/build-tv-apk.yml`) se lance à chaque push sur `main`, `develop` et les branches `atv/...` (workflow actuel de développement). Il produit un APK de débogage et un APK de production signé avec la clé ModProd (secrets du dépôt). Sur `develop`, un push réussi publie Test ; la promotion Beta manuelle réutilise le même APK signé et vérifie son SHA-256. Stable est réservé à `main` ; le mécanisme de promotion Beta vers Stable devra y être intégré et validé avant utilisation. Les branches temporaires ne doivent pas publier d’OTA.
-
-En local (JDK 17, SDK Android plateforme 37) :
+Local build (JDK 17, Android SDK with API 37):
 
 ```bash
-git clone https://github.com/MOD-PROD/ApptekaTv.git
+git clone -b develop https://github.com/MOD-PROD/ApptekaTv.git
 cd ApptekaTv
 ./gradlew assembleStandardDebug
 ```
 
-Ne jamais ajouter de fichier de clés au dépôt : `*.keystore` et `*.jks` sont ignorés par `.gitignore`.
+## Security
 
-## Sécurité
+Like Appteka, the catalog is community-driven. Uploaded apps are scanned by Appteka's antivirus, but always check the source, reviews and ratings before installing. Appteka terms: [appteka.store/legal](https://appteka.store/legal).
 
-Comme Appteka, le catalogue est alimenté par les utilisateurs. Les applis publiées sont analysées par l'antivirus d'Appteka, mais vérifiez la source, les avis et les notes avant d'installer. Conditions d'Appteka : [appteka.store/legal](https://appteka.store/legal).
+## License and credits
 
-## Licence et origine
+Appteka TV is derived from **Appteka** © 2016-2026 the Appteka team, released under the **GNU GPL v3**. This repository is distributed under the same license; ModProd's changes (TV interface, TV launcher, phone ↔ TV link) are visible in the Git history.
 
-Appteka TV est dérivé d'**Appteka** © 2016-2026 l'équipe Appteka, publié sous licence **GNU GPL v3**. Ce dépôt est distribué sous la même licence ; les modifications sont signalées dans l'historique Git.
-
-Voir [LICENSE.txt](LICENSE.txt) pour le texte complet.
+See [LICENSE.txt](LICENSE.txt) for the full license text.
