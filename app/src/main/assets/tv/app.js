@@ -1292,8 +1292,8 @@ function onHeaderEnter(el) {
     if (el === SEARCH_BOX) startEditing();
     else if (el === BTN_FUN) { if (window.TvAbout) window.TvAbout.open(); else if (window.playGravitySplash) window.playGravitySplash(true); }
     else if (el === BTN_FILES) openHtmlFiles();
-    else if (el === BTN_DISTRO) call('openClassic', 'distro', '');
-    else if (el === BTN_INSTALLED) call('openClassic', 'installed', '');
+    else if (el === BTN_DISTRO) openHtmlManagement('apks');
+    else if (el === BTN_INSTALLED) openHtmlManagement('apps');
     else if (el === BTN_PAIR) call('tvLinkShowQr');
     else if (el === BTN_SCOPE) openPicker('search');
     else if (el === BTN_ADD) openPicker('rows');
@@ -1788,4 +1788,42 @@ function openHtmlFiles() {
         draw();
     };
     request('access');
+}
+
+function openHtmlManagement(kind) {
+    if(document.getElementById('html-management'))return;
+    const panel=document.createElement('section');
+    panel.id='html-management';panel.className='settings-panel glass';
+    panel.style.cssText='position:fixed;inset:5%;z-index:9999;overflow:auto;padding:24px;';
+    document.body.appendChild(panel);
+    const oldBack=window.onTvBack, origin=kind==='apps'?BTN_INSTALLED:BTN_DISTRO;
+    let items=[],selected=null,busy=false,error='',pending='';
+    const tr=x=>window.TvI18n&&typeof window.TvI18n.t==='function'?window.TvI18n.t(x):x;
+    function close(){panel.remove();window.onTvBack=oldBack;window.onLocalManagementResult=null;document.removeEventListener('keydown',keys,true);window.removeEventListener('focus',refresh);origin.focus();}
+    window.onTvBack=close;
+    function request(op,id=''){if(busy)return;busy=true;pending=op;error='';draw();call('localManagementRequest',JSON.stringify({op,id}));}
+    function refresh(){request(kind);}
+    function button(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.className='btn focusable';b.textContent=tr(label);b.disabled=disabled;b.onclick=fn;b.style.margin='4px';panel.appendChild(b);return b;}
+    function draw(){
+        panel.textContent='';
+        const h=document.createElement('h2');h.textContent=tr(kind==='apps'?'Applications installées':'Gestion des APK');panel.appendChild(h);
+        button('Retour',close);button('Actualiser',refresh,busy);
+        if(busy){const p=document.createElement('p');p.textContent=tr('Chargement…');panel.appendChild(p);return;}
+        if(error){const p=document.createElement('p');p.textContent=tr(error);panel.appendChild(p);}
+        if(kind==='apps'){
+            button('Ouvrir',()=>request('launch',selected.id),!selected);
+            button('Informations',()=>request('details',selected.id),!selected);
+            button('Désinstaller',()=>{if(confirm(tr('Désinstaller cette application ?')))request('uninstall',selected.id);},!selected);
+        }else{
+            button('Installer',()=>request('install',selected.id),!selected);
+            button('Supprimer',()=>{if(confirm(tr('Supprimer cet APK ?')))request('deleteApk',selected.id);},!selected);
+        }
+        items.forEach(item=>{const b=button((selected&&selected.id===item.id?'✓ ':'')+item.name+' — '+item.detail,()=>{selected=item;draw();});b.style.cssText='display:block;width:100%;text-align:start;margin:5px 0;';});
+        if(!items.length){const p=document.createElement('p');p.textContent=tr('Aucun élément');panel.appendChild(p);}
+        const first=panel.querySelector('button:not(:disabled)');if(first)first.focus();
+    }
+    function keys(e){if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace'].includes(e.key))return;e.stopImmediatePropagation();e.preventDefault();if(e.key==='Escape'||e.key==='Backspace'){close();return;}const bs=Array.from(panel.querySelectorAll('button:not(:disabled)'));const i=bs.indexOf(document.activeElement);if(e.key==='Enter'){if(i>=0)bs[i].click();return;}const d=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;if(bs.length)bs[Math.max(0,Math.min(bs.length-1,i+d))].focus();}
+    document.addEventListener('keydown',keys,true);window.addEventListener('focus',refresh);
+    window.onLocalManagementResult=raw=>{let data;try{data=JSON.parse(raw);}catch(e){data={ok:false};}busy=false;if(!data.ok){error='Opération impossible';draw();return;}if(pending===kind){items=(data.items||[]).sort((a,b)=>a.name.localeCompare(b.name));selected=null;}else if(pending==='deleteApk'){refresh();return;}draw();};
+    refresh();
 }
