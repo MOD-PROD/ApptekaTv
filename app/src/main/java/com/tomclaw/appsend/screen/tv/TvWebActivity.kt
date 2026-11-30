@@ -1080,6 +1080,22 @@ class TvWebActivity : AppCompatActivity() {
                         "copy" -> htmlFiles.copy(selected, path)
                         "move" -> htmlFiles.move(selected, path)
                         "delete" -> htmlFiles.delete(selected)
+                        "send" -> {
+                            val file = htmlFiles.file(path)
+                            require(file.isFile)
+                            val client = com.tomclaw.appsend.target.TvAppsClient.last(this@TvWebActivity)
+                                ?: throw IllegalStateException("no_associated_device")
+                            val access = client.fsAccess()
+                            val roots = access.optJSONArray("roots") ?: throw IllegalStateException("remote_storage")
+                            val root = (0 until roots.length()).map { roots.getJSONObject(it) }
+                                .firstOrNull { it.optBoolean("writable") }
+                                ?: throw IllegalStateException("remote_storage")
+                            val dest = root.getString("path")
+                            file.inputStream().use { source ->
+                                client.fsPush(dest, file.name, source, file.length()) { _, _ -> }
+                            }
+                            JSONObject().put("ok", true).put("sentTo", client.tvName)
+                        }
                         "install" -> {
                             val file = htmlFiles.file(path)
                             require(file.name.endsWith(".apk", ignoreCase = true))
@@ -1094,7 +1110,7 @@ class TvWebActivity : AppCompatActivity() {
                         "rename" -> htmlFiles.rename(path, req.getString("name"))
                         else -> throw IllegalArgumentException("unsupported_operation")
                     }
-                }.getOrElse { JSONObject().put("ok", false).put("error", (it as? com.tomclaw.appsend.target.TvRemoteException)?.code ?: "files_error") }
+                }.getOrElse { JSONObject().put("ok", false).put("error", (it as? com.tomclaw.appsend.target.TvRemoteException)?.code ?: it.message?.takeIf { m -> m in setOf("no_associated_device", "remote_storage") } ?: "files_error") }
                 runOnUiThread {
                     if (!isDestroyed && !isFinishing) webView.evaluateJavascript(
                         "window.onLocalFilesResult && window.onLocalFilesResult(" + JSONObject.quote(result.toString()) + ");", null)
