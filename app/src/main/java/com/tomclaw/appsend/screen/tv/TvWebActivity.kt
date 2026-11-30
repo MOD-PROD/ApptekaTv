@@ -1005,7 +1005,48 @@ class TvWebActivity : AppCompatActivity() {
 
     // -------------------------------------------------------- Bridge
 
+    private val htmlFiles by lazy { com.tomclaw.appsend.screen.tvfiles.LocalFilesBackend(this) }
+    private val htmlFilesIo = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     inner class TvJsBridge {
+        @JavascriptInterface
+        fun localFilesRequest(raw: String) {
+            if (raw.length > 65536) return
+            htmlFilesIo.execute {
+                val result = runCatching {
+                    val req = JSONObject(raw)
+                    val op = req.getString("op")
+                    val path = req.optString("path")
+                    val paths = req.optJSONArray("paths")
+                    val selected = (0 until (paths?.length() ?: 0)).map { paths!!.getString(it) }
+                    if (op != "access" && htmlFiles.access().optString("access") != "full")
+                        throw IllegalStateException("storage_permission")
+                    when (op) {
+                        "access" -> htmlFiles.access()
+                        "list" -> htmlFiles.list(path, req.optBoolean("hidden"))
+                        "copy" -> htmlFiles.copy(selected, path)
+                        "move" -> htmlFiles.move(selected, path)
+                        "mkdir" -> htmlFiles.mkdir(path, req.getString("name"))
+                        "rename" -> htmlFiles.rename(path, req.getString("name"))
+                        else -> throw IllegalArgumentException("unsupported_operation")
+                    }
+                }.getOrElse { JSONObject().put("ok", false).put("error", (it as? com.tomclaw.appsend.target.TvRemoteException)?.code ?: "files_error") }
+                runOnUiThread {
+                    if (!isDestroyed && !isFinishing) webView.evaluateJavascript(
+                        "window.onLocalFilesResult && window.onLocalFilesResult(" + JSONObject.quote(result.toString()) + ");", null)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun localFilesPermission(): Unit = runOnUiThread {
+            if (htmlFiles.needsSettingsScreen) {
+                if (!htmlFiles.openAllFilesSettings()) toast(getString(R.string.files_local_storage_needed))
+            } else {
+                storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
+        }
+
         @JavascriptInterface
         fun checkSelfUpdate(channel: String): Unit = runOnUiThread { updateController.check(manual = true, channel = channel.takeIf { it in setOf("stable", "beta", "test") } ?: "stable") }
 
@@ -1271,6 +1312,7 @@ class TvWebActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        htmlFilesIo.shutdownNow()
         linkHost?.let { TvLinkKeeper.detach(it) }
         linkHost = null
         remoteInstalls.dispose()
