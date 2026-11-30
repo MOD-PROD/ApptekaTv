@@ -122,6 +122,8 @@ class InstalledViewImpl(
         recycler.itemAnimator = DefaultItemAnimator()
         recycler.itemAnimator?.changeDuration = DURATION_MEDIUM
 
+        if (context.isTvDevice()) setupTvOptions()
+
         refresher.setOnRefreshListener { refreshRelay.accept(Unit) }
 
         retryButton.clicks(retryRelay)
@@ -129,6 +131,73 @@ class InstalledViewImpl(
         // Insets: the list keeps its last row clear of the
         // navigation bar while still scrolling underneath it.
         recycler.applyBottomInsets()
+    }
+
+
+    private fun setupTvOptions() {
+        val prefs = context.getSharedPreferences(context.packageName + "_preferences", android.content.Context.MODE_PRIVATE)
+        val bar = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val user = android.widget.CheckBox(context).apply {
+            text = "Utilisateur"
+            isChecked = prefs.getBoolean("pref_installed_user", true)
+        }
+        val system = android.widget.CheckBox(context).apply {
+            text = "Système"
+            isChecked = prefs.getBoolean(SHOW_SYSTEM_APPS_PREF_KEY, false)
+        }
+        if (!user.isChecked && !system.isChecked) user.isChecked = true
+        fun saveFilters() {
+            prefs.edit().putBoolean("pref_installed_user", user.isChecked)
+                .putBoolean(SHOW_SYSTEM_APPS_PREF_KEY, system.isChecked).apply()
+            refreshRelay.accept(Unit)
+        }
+        user.setOnCheckedChangeListener { _, checked ->
+            if (!checked && !system.isChecked) user.isChecked = true else saveFilters()
+        }
+        system.setOnCheckedChangeListener { _, checked ->
+            if (!checked && !user.isChecked) system.isChecked = true else saveFilters()
+        }
+        bar.addView(user)
+        bar.addView(system)
+        val keys = arrayOf(SORT_ORDER_ASCENDING, SORT_ORDER_DESCENDING, SORT_ORDER_INSTALL_TIME, SORT_ORDER_UPDATE_TIME, SORT_ORDER_APP_SIZE)
+        val labels = arrayOf("A–Z", "Z–A", "Installation", "Mise à jour", "Taille")
+        val sort = android.widget.Button(context)
+        fun sortLabel() {
+            sort.text = labels[keys.indexOf(prefs.getString(SORT_ORDER_PREF_KEY, SORT_ORDER_ASCENDING)).coerceAtLeast(0)]
+        }
+        sortLabel()
+        sort.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(context).setTitle("Tri")
+                .setItems(labels) { _, index ->
+                    prefs.edit().putString(SORT_ORDER_PREF_KEY, keys[index]).apply()
+                    sortLabel()
+                    refreshRelay.accept(Unit)
+                }.show()
+        }
+        bar.addView(sort)
+        val modes = arrayOf("Mosaïque", "Compact", "Liste", "Détails")
+        val mode = android.widget.Button(context)
+        fun applyMode(index: Int) {
+            mode.text = modes[index]
+            recycler.layoutManager = when (index) {
+                0 -> androidx.recyclerview.widget.GridLayoutManager(context, 3)
+                1 -> androidx.recyclerview.widget.GridLayoutManager(context, 5)
+                else -> LinearLayoutManager(context)
+            }
+        }
+        applyMode(prefs.getInt("pref_installed_display", 2).coerceIn(0, 3))
+        mode.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(context).setTitle("Affichage")
+                .setItems(modes) { _, index ->
+                    prefs.edit().putInt("pref_installed_display", index).apply()
+                    applyMode(index)
+                }.show()
+        }
+        bar.addView(mode)
+        toolbar.addView(bar, Toolbar.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     override fun showProgress() {
