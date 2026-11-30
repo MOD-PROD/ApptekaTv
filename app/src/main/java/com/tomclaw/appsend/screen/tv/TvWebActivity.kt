@@ -466,7 +466,34 @@ class TvWebActivity : AppCompatActivity() {
             }
         }
 
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: android.webkit.JsResult): Boolean {
+                val dialog = MaterialAlertDialogBuilder(this@TvWebActivity)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
+                    .setNegativeButton(android.R.string.cancel) { _, _ -> result.cancel() }
+                    .setOnCancelListener { result.cancel() }
+                    .create()
+                dialog.setOnShowListener {
+                    dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.requestFocus()
+                }
+                dialog.show()
+                return true
+            }
+
+            override fun onJsAlert(view: WebView?, url: String?, message: String?, result: android.webkit.JsResult): Boolean {
+                val dialog = MaterialAlertDialogBuilder(this@TvWebActivity)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
+                    .setOnCancelListener { result.cancel() }
+                    .create()
+                dialog.setOnShowListener {
+                    dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.requestFocus()
+                }
+                dialog.show()
+                return true
+            }
+        }
         webView.addJavascriptInterface(TvJsBridge(), "Android")
     }
 
