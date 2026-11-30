@@ -1738,7 +1738,7 @@ function openHtmlFiles() {
         action('Coller',()=>request(mode,{paths:clipboard,path:file?.dir?full:path}),!clipboard.length||!writable);
         action('Renommer',()=>{const name=prompt(tr('Nouveau nom'),file.name);if(name?.trim())request('rename',{path:full,name:name.trim()});},!file||!writable);
         action('Supprimer',()=>{if(confirm(tr('Supprimer définitivement cet élément ?')))request('delete',{paths:[full]});},!file||!writable);
-        action('Envoyer vers appareil connecté',()=>{},true);
+        action('Envoyer vers appareil connecté',()=>{if(confirm(tr('Envoyer ce fichier vers le dernier appareil associé ?')))request('send',{path:full});},!file||file.dir);
         action('Nouveau dossier',()=>{const name=prompt(tr('Nom du dossier'));if(name?.trim())request('mkdir',{path,name:name.trim()});},!path||!writable);
         if(file&&!file.dir&&full.toLowerCase().endsWith('.apk'))action('Installer APK',()=>request('install',{path:full}));
         list.querySelector('button:not(:disabled)')?.focus();
@@ -1780,7 +1780,8 @@ function openHtmlFiles() {
         else if(pending==='list'&&data.ok){path=data.path;parent=data.parent||null;entries=data.entries||[];writable=!!data.writable;}
         else if(pending==='copy'||pending==='move'){if(data.ok)clipboard=[];else if(Array.isArray(data.failedPaths))clipboard=data.failedPaths;if(data.ok){request('list',{path});return;}}
         if(['mkdir','rename','delete'].includes(pending)&&data.ok){request('list',{path});return;}
-        if(data.ok===false)error=String(data.error||'files_error');draw();
+        if(pending==='send'&&data.ok)error=tr('Fichier envoyé')+' : '+data.sentTo;
+        if(data.ok===false)error=data.error==='no_associated_device'?tr('Aucun appareil associé'):data.error==='remote_storage'?tr('Stockage distant indisponible'):String(data.error||'files_error');draw();
     };
     request('access');
 }
