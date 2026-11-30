@@ -152,7 +152,8 @@ class TvAppsClient(private val context: Context, val connection: TvLinkSender.Co
         if (response.optBoolean("ok")) return response
         val error = response.optString("error", "refused").take(32)
         // Le jeton a été révoqué sur la TV (« Oublier ») : retour à « Ce téléphone ».
-        if (error == "unauthorized") TvTarget.forget(context)
+        // Gonzo 30/11 : avec plusieurs appareils, oublier celui qui a refusé (et pas le dernier choisi).
+        if (error == "unauthorized") TvTarget.forget(context, connection)
         throw TvRemoteException(error)
     }
 

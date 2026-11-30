@@ -51,6 +51,21 @@ object TvTarget {
         }
     }
 
+    /**
+     * Gonzo 30/11 : appareil associé depuis le gestionnaire de fichiers de la TV. Il rejoint la
+     * liste des appareils (et devient le dernier, pour « Envoyer vers ») sans changer la cible
+     * actuelle : la TV reste « cet appareil ».
+     */
+    @Synchronized
+    fun remember(context: Context, connection: TvLinkSender.Connection) {
+        runCatching {
+            preferences(context).edit()
+                .putString(KEY_LAST, encode(connection))
+                .putString(KEY_KNOWN, encodeAll(knownList(context).filter { it.address.tv != connection.address.tv } + connection))
+                .apply()
+        }
+    }
+
     /** TV associée la plus récente (même revenu sur « Ce téléphone »), ou null. */
     fun last(context: Context): TvLinkSender.Connection? =
         current(context) ?: runCatching { read(context, KEY_LAST) }.getOrNull()
