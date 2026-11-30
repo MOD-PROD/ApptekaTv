@@ -1717,24 +1717,26 @@ function openHtmlFiles() {
     panel.className = 'settings-panel glass';
     panel.style.cssText = 'position:fixed;inset:5%;z-index:9999;overflow:auto;padding:24px;';
     document.body.appendChild(panel);
-    let path = '', parent = null, roots = [], entries = [], selected = new Set(), clipboard = [], mode = 'copy', busy = false, pending = '', writable = false, error = '';
+    let focusKey = '', returnPath = '', path = '', parent = null, roots = [], entries = [], selected = new Set(), clipboard = [], mode = 'copy', busy = false, pending = '', writable = false, error = '';
     const tr = x => window.TvI18n && typeof window.TvI18n.t === 'function' ? window.TvI18n.t(x) : x;
     function close() { panel.remove(); BTN_FILES.focus(); window.onTvBack = oldBack; window.onLocalFilesResult = null; document.removeEventListener('keydown', keys, true); window.removeEventListener('focus', refresh); }
     const oldBack = window.onTvBack;
-    function back() { if (busy) return; if (selected.size) { selected.clear(); draw(); } else if (parent) request('list', {path:parent}); else close(); }
+    function back() { if (busy) return; if (selected.size) { selected.clear(); draw(); } else if (parent && !roots.some(r=>r.path===path)) { returnPath=path; request('list', {path:parent}); } else close(); }
     window.onTvBack = function () { back(); return true; };
     function request(op, args = {}) { if (busy) return; busy = true; pending = op; error = ''; draw(); call('localFilesRequest', JSON.stringify(Object.assign({op},args))); }
     function refresh() { if (!busy && !path) request('access'); }
     window.addEventListener('focus', refresh);
-    function button(label, fn, disabled = false) { const b = document.createElement('button'); b.type='button'; b.className='btn focusable'; b.textContent=tr(label); b.disabled=disabled; b.onclick=fn; b.style.margin='4px'; panel.appendChild(b); return b; }
+    function button(label, fn, disabled = false) { const b = document.createElement('button'); b.type='button'; b.className='btn focusable'; b.textContent=tr(label); b.dataset.fileKey='action:'+label; b.disabled=disabled; b.onclick=fn; b.style.margin='4px'; panel.appendChild(b); return b; }
     function draw() {
+        const active=panel.contains(document.activeElement)?document.activeElement:null;
+        if(active && active.dataset.fileKey)focusKey=active.dataset.fileKey;
         panel.textContent = '';
         const title=document.createElement('h2'); title.textContent=tr('Fichiers'); panel.appendChild(title);
         if (busy) { const p=document.createElement('p'); p.textContent=tr('Chargement…'); panel.appendChild(p); return; }
         if(error) { const p=document.createElement('p'); p.textContent=error; panel.appendChild(p); }
         if(!roots.length) { button('Autoriser',()=>call('localFilesPermission')); button('Actualiser',()=>request('access')); }
         else {
-            roots.forEach(root=>button(root.label,()=>request('list',{path:root.path})));
+            roots.forEach(root=>button(root.label,()=>{focusKey='';request('list',{path:root.path});}));
             const p=document.createElement('p'); p.textContent=path; panel.appendChild(p);
             button('Actualiser',()=>request('list',{path}),!path);
             button('Copier',()=>{clipboard=Array.from(selected);mode='copy';selected.clear();draw();},!selected.size);
@@ -1748,12 +1750,15 @@ function openHtmlFiles() {
             entries.forEach(e=>{
                 const full=path.replace(/\/$/,'')+'/'+e.name;
                 const row=document.createElement('div'); row.style.cssText='display:flex;gap:8px;align-items:center;';
-                const b=button((e.dir?'📁 ':'📄 ')+e.name,()=>{if(e.dir)request('list',{path:full});else{selected.has(full)?selected.delete(full):selected.add(full);draw();}});
+                const b=button((e.dir?'📁 ':'📄 ')+e.name,()=>{if(e.dir){focusKey='';request('list',{path:full});}else{selected.has(full)?selected.delete(full):selected.add(full);draw();}});
                 const check=button(selected.has(full)?'✓':'○',()=>{selected.has(full)?selected.delete(full):selected.add(full);draw();});
+                b.dataset.fileKey='entry:'+full; check.dataset.fileKey='select:'+full;
                 b.style.flex='1'; b.style.textAlign='start'; row.append(b,check);panel.appendChild(row);
             });
         }
-        const first=panel.querySelector('button:not(:disabled)'); if(first) first.focus();
+        const bs=Array.from(panel.querySelectorAll('button:not(:disabled)'));
+        const target=bs.find(b=>b.dataset.fileKey===(returnPath?'entry:'+returnPath:focusKey))||bs.find(b=>b.dataset.fileKey.startsWith('entry:'))||bs[0];
+        returnPath='';if(target)target.focus();
     }
     function keys(e) {
         if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace'].includes(e.key))return;
@@ -1762,8 +1767,14 @@ function openHtmlFiles() {
         const buttons=Array.from(panel.querySelectorAll('button:not(:disabled)'));
         const i=buttons.indexOf(document.activeElement);
         if(e.key==='Enter'){if(i>=0)buttons[i].click();return;}
-        const delta=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;
-        if(buttons.length)buttons[Math.max(0,Math.min(buttons.length-1,i+delta))].focus();
+        if(i<0){if(buttons.length)buttons[0].focus();return;}
+        const rect=buttons[i].getBoundingClientRect(), x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+        const horizontal=e.key==='ArrowLeft'||e.key==='ArrowRight', sign=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
+        let best=null,score=Infinity;
+        buttons.forEach(b=>{if(b===buttons[i])return;const r=b.getBoundingClientRect(),dx=r.left+r.width/2-x,dy=r.top+r.height/2-y;
+            const forward=(horizontal?dx:dy)*sign, cross=Math.abs(horizontal?dy:dx);
+            if(forward<2)return;const cost=forward+cross*4;if(cost<score){score=cost;best=b;}});
+        if(best)best.focus();
     }
     document.addEventListener('keydown',keys,true);
     window.onLocalFilesResult = raw => {
