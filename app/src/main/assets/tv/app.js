@@ -1291,7 +1291,7 @@ function updatePairButton() {
 function onHeaderEnter(el) {
     if (el === SEARCH_BOX) startEditing();
     else if (el === BTN_FUN) { if (window.TvAbout) window.TvAbout.open(); else if (window.playGravitySplash) window.playGravitySplash(true); }
-    else if (el === BTN_FILES) call('openClassic', 'files', '');
+    else if (el === BTN_FILES) openHtmlFiles();
     else if (el === BTN_DISTRO) call('openClassic', 'distro', '');
     else if (el === BTN_INSTALLED) call('openClassic', 'installed', '');
     else if (el === BTN_PAIR) call('tvLinkShowQr');
@@ -1715,3 +1715,72 @@ else start();
         dropTimer = setTimeout(() => { if (!isField(document.activeElement)) drop(); }, 250);
     });
 })();
+
+/* Local TV file manager. Native backend validates all paths. */
+function openHtmlFiles() {
+    if (document.getElementById('html-files')) return;
+    const panel = document.createElement('section');
+    panel.id = 'html-files';
+    panel.className = 'settings-panel glass';
+    panel.style.cssText = 'position:fixed;inset:5%;z-index:9999;overflow:auto;padding:24px;';
+    document.body.appendChild(panel);
+    let path = '', parent = null, roots = [], entries = [], selected = new Set(), clipboard = [], mode = 'copy', busy = false, pending = '', writable = false, error = '';
+    const tr = x => window.TvI18n ? window.TvI18n.t(x) : x;
+    function close() { panel.remove(); BTN_FILES.focus(); window.onTvBack = oldBack; window.onLocalFilesResult = null; document.removeEventListener('keydown', keys, true); window.removeEventListener('focus', refresh); }
+    const oldBack = window.onTvBack;
+    function back() { if (busy) return; if (selected.size) { selected.clear(); draw(); } else if (parent) request('list', {path:parent}); else close(); }
+    window.onTvBack = back;
+    function request(op, args = {}) { if (busy) return; busy = true; pending = op; error = ''; draw(); call('localFilesRequest', JSON.stringify(Object.assign({op},args))); }
+    function refresh() { if (!busy && !path) request('access'); }
+    window.addEventListener('focus', refresh);
+    function button(label, fn, disabled = false) { const b = document.createElement('button'); b.type='button'; b.className='btn focusable'; b.textContent=tr(label); b.disabled=disabled; b.onclick=fn; b.style.margin='4px'; panel.appendChild(b); return b; }
+    function draw() {
+        panel.replaceChildren();
+        const title=document.createElement('h2'); title.textContent=tr('Fichiers'); panel.appendChild(title);
+        button('Retour',back,busy);
+        if (busy) { const p=document.createElement('p'); p.textContent=tr('Chargement…'); panel.appendChild(p); return; }
+        if(error) { const p=document.createElement('p'); p.textContent=error; panel.appendChild(p); }
+        if(!roots.length) { button('Autoriser',()=>call('localFilesPermission')); button('Actualiser',()=>request('access')); }
+        else {
+            roots.forEach(root=>button(root.label,()=>request('list',{path:root.path})));
+            const p=document.createElement('p'); p.textContent=path; panel.appendChild(p);
+            button('Actualiser',()=>request('list',{path}),!path);
+            button('Copier',()=>{clipboard=Array.from(selected);mode='copy';selected.clear();draw();},!selected.size);
+            button('Couper',()=>{clipboard=Array.from(selected);mode='move';selected.clear();draw();},!selected.size);
+            button('Coller',()=>request(mode,{paths:clipboard,path}),!clipboard.length||!writable);
+            button('Annuler',()=>{clipboard=[];selected.clear();draw();},!clipboard.length&&!selected.size);
+            entries.forEach(e=>{
+                const full=path.replace(/\/$/,'')+'/'+e.name;
+                const row=document.createElement('div'); row.style.cssText='display:flex;gap:8px;align-items:center;';
+                const b=button((e.dir?'📁 ':'📄 ')+e.name,()=>{if(e.dir)request('list',{path:full});else{selected.has(full)?selected.delete(full):selected.add(full);draw();}});
+                const check=button(selected.has(full)?'✓':'○',()=>{selected.has(full)?selected.delete(full):selected.add(full);draw();});
+                b.style.flex='1'; b.style.textAlign='start'; row.append(b,check);panel.appendChild(row);
+            });
+        }
+        const first=panel.querySelector('button:not(:disabled)'); if(first) first.focus();
+    }
+    function keys(e) {
+        if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace'].includes(e.key))return;
+        e.stopImmediatePropagation();e.preventDefault();
+        if(e.key==='Escape'||e.key==='Backspace'){back();return;}
+        const buttons=Array.from(panel.querySelectorAll('button:not(:disabled)'));
+        const i=buttons.indexOf(document.activeElement);
+        if(e.key==='Enter'){if(i>=0)buttons[i].click();return;}
+        const delta=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;
+        if(buttons.length)buttons[Math.max(0,Math.min(buttons.length-1,i+delta))].focus();
+    }
+    document.addEventListener('keydown',keys,true);
+    window.onLocalFilesResult = raw => {
+        let data;try{data=JSON.parse(raw);}catch(e){data={ok:false,error:'files_error'};}
+        busy=false;
+        if(pending==='access'){roots=data.access==='full'?(data.roots||[]):[];if(roots.length){request('list',{path:roots[0].path});return;}}
+        else if(pending==='list'&&data.ok){path=data.path;parent=data.parent||null;entries=data.entries||[];writable=!!data.writable;selected.clear();}
+        else if(pending==='copy'||pending==='move'){
+            if(data.ok)clipboard=[];else if(Array.isArray(data.failedPaths))clipboard=data.failedPaths;
+            if(data.ok){request('list',{path});return;}
+        }
+        if(data.ok===false)error=String(data.error||'files_error');
+        draw();
+    };
+    request('access');
+}
