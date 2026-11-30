@@ -1026,6 +1026,17 @@ class TvWebActivity : AppCompatActivity() {
                         "list" -> htmlFiles.list(path, req.optBoolean("hidden"))
                         "copy" -> htmlFiles.copy(selected, path)
                         "move" -> htmlFiles.move(selected, path)
+                        "delete" -> htmlFiles.delete(selected)
+                        "install" -> {
+                            val file = htmlFiles.file(path)
+                            require(file.name.endsWith(".apk", ignoreCase = true))
+                            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.provider", file)
+                            runOnUiThread {
+                                runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+                                    .onFailure { toast(getString(R.string.files_cannot_open, file.name)) }
+                            }
+                            JSONObject().put("ok", true)
+                        }
                         "mkdir" -> htmlFiles.mkdir(path, req.getString("name"))
                         "rename" -> htmlFiles.rename(path, req.getString("name"))
                         else -> throw IllegalArgumentException("unsupported_operation")
