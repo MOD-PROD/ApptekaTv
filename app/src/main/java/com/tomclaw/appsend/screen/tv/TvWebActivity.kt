@@ -1010,6 +1010,59 @@ class TvWebActivity : AppCompatActivity() {
 
     inner class TvJsBridge {
         @JavascriptInterface
+        fun localManagementRequest(raw: String) {
+            if (raw.length > 8192) return
+            htmlFilesIo.execute {
+                val result = runCatching {
+                    val req = JSONObject(raw)
+                    val op = req.getString("op")
+                    val id = req.optString("id")
+                    val items = org.json.JSONArray()
+                    when (op) {
+                        "apks" -> {
+                            apkStorage.listApkFiles().forEach {
+                                items.put(JSONObject().put("id", it.fileName).put("name", it.fileName).put("detail", it.size.toString() + " B"))
+                            }
+                        }
+                        "apps" -> {
+                            packageManager.getInstalledPackages(0).forEach {
+                                val info = it.applicationInfo
+                                val label = info?.loadLabel(packageManager)?.toString() ?: it.packageName
+                                items.put(JSONObject().put("id", it.packageName).put("name", label).put("detail", it.versionName ?: ""))
+                            }
+                        }
+                        "install", "deleteApk" -> {
+                            val apk = apkStorage.listApkFiles().firstOrNull { it.fileName == id } ?: error("not_found")
+                            if (op == "deleteApk") {
+                                check(apkStorage.delete(apk.fileName.removeSuffix(".apk")))
+                            } else {
+                                val request = com.tomclaw.appsend.install.InstallRequest(key = apk.fileName, label = apk.fileName, uri = apk.uri)
+                                runOnUiThread { startActivity(com.tomclaw.appsend.install.createInstallActivityIntent(this, request)) }
+                            }
+                        }
+                        "launch", "uninstall", "details" -> {
+                            require(id != packageName || op != "uninstall")
+                            packageManager.getPackageInfo(id, 0)
+                            val uri = android.net.Uri.parse("package:" + id)
+                            val intent = when (op) {
+                                "launch" -> packageManager.getLeanbackLaunchIntentForPackage(id) ?: packageManager.getLaunchIntentForPackage(id) ?: error("not_launchable")
+                                "uninstall" -> Intent(Intent.ACTION_DELETE, uri)
+                                else -> Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
+                            }
+                            runOnUiThread { runCatching { startActivity(intent) }.onFailure { toast(it.message ?: "Unavailable") } }
+                        }
+                        else -> error("unsupported_operation")
+                    }
+                    JSONObject().put("ok", true).put("items", items)
+                }.getOrElse { JSONObject().put("ok", false).put("error", "operation_failed") }
+                runOnUiThread {
+                    if (!isDestroyed && !isFinishing) webView.evaluateJavascript(
+                        "window.onLocalManagementResult && window.onLocalManagementResult(" + JSONObject.quote(result.toString()) + ");", null)
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun localFilesRequest(raw: String) {
             if (raw.length > 65536) return
             htmlFilesIo.execute {
