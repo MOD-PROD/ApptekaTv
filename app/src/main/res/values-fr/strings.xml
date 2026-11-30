@@ -648,4 +648,12 @@
     <string name="tv_files_move_failed">L’élément n’a pas pu être déplacé en toute sécurité. Actualisez le dossier pour vérifier le résultat.</string>
     <string name="tv_files_copy">Copier</string>
     <string name="tv_files_paste">Coller ici</string>
+    <string name="installed_filter_user">Utilisateur</string>
+    <string name="installed_filter_system">Système</string>
+    <string name="installed_sort">Tri</string>
+    <string name="installed_display">Affichage</string>
+    <string name="installed_display_mosaic">Mosaïque</string>
+    <string name="installed_display_compact">Compact</string>
+    <string name="installed_display_list">Liste</string>
+    <string name="installed_display_details">Détails</string>
 </resources>

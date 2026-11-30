@@ -1794,7 +1794,8 @@ function openHtmlFiles() {
 }
 
 function openHtmlManagement(kind) {
-    if(kind==='apks'||kind==='apps'){openApkMosaic(kind);return;}
+    if(kind==='apps'){openInstalledApps();return;}
+    if(kind==='apks'){openApkMosaic(kind);return;}
     if(document.getElementById('html-management'))return;
     const panel=document.createElement('section');
     panel.id='html-management';panel.className='settings-panel glass';
@@ -1831,6 +1832,187 @@ function openHtmlManagement(kind) {
     window.onLocalManagementResult=raw=>{let data;try{data=JSON.parse(raw);}catch(e){data={ok:false};}busy=false;if(!data.ok){error='Opération impossible';draw();return;}if(pending===kind){items=(data.items||[]).sort((a,b)=>a.name.localeCompare(b.name));selected=null;}else if(pending==='deleteApk'){refresh();return;}draw();};
     refresh();
 }
+// ------------------------------------------------------------ TV : applications installées
+// Barre unique : ☑ Utilisateur ☐ Système [Tri ▼] [Affichage ▼] ; OK sur une application = menu
+// contextuel (jamais de lancement direct) ; Retour = niveau précédent avec retour du focus.
+const INSTALLED_UPDATE_BADGE = `<svg viewBox="0 0 100 100" width="26" height="26" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M51.2 41.1L54 43.5V59L59.7 53.8L63.1 56.1L62.7 57.9L51.5 68.2L39.6 57L42.4 53.7L48.7 59V43.2Z M30.7 38.1V68.1Q31 72 38.6 72.3V82Q39 86 43 86Q47.5 86 47.5 82V72.3H53.8V82Q54 86 58 86Q63 86 63 82V72.3Q71 72 71 68V38.1Z M76.9 37.4Q72.5 37.4 72.5 42V61Q72.5 65 76.9 65Q81.3 65 81.3 61V42Q81.3 37.4 76.9 37.4Z M24.5 37.4Q20.1 37.4 20.1 42V61Q20.1 65 24.5 65Q29 65 29 61V42Q29 37.4 24.5 37.4Z M60 26A1.8 1.8 0 1 0 60 29.6A1.8 1.8 0 1 0 60 26Z M41.6 26A1.8 1.8 0 1 0 41.6 29.6A1.8 1.8 0 1 0 41.6 26Z M30.7 36.4H70.8Q70 26 60.7 20.5L63.8 14.9L62.6 14.4L59.4 19.9Q50 16 42 19.9L38.8 14.3L37.7 15.1L40.8 20.4Q32 26 30.7 36.4Z M97 15.8L80.6 13.8Q77 14 77.7 18L78.5 32.3Q81 36 85.1 31.5V27.6A42 42 0 0 1 34 88.6Q28 90 32 95A49 49 0 0 0 90.9 22.3H95.8Q101 20 97 15.8Z M68.1 4.2A49 49 0 0 0 9.4 77H4.5Q-1 80 4 84L19.8 85.6Q23 85 22.5 81L22 67.3Q18 62 15.4 67.2L15.2 71.5A42 42 0 0 1 67 10.6Q72 8 68.1 4.2Z"/></svg>`;
+const INSTALLED_SORTS = [['az', 'Nom A–Z'], ['za', 'Nom Z–A'], ['install', 'Date d’installation'], ['update', 'Date de mise à jour'], ['size', 'Taille']];
+const INSTALLED_VIEWS = [['mosaic', 'Mosaïque', 4], ['compact', 'Compact', 6], ['list', 'Liste', 1], ['details', 'Détails', 1]];
+function openInstalledApps() {
+    if (document.getElementById('html-management')) return;
+    const tr = x => window.TvI18n && typeof window.TvI18n.t === 'function' ? window.TvI18n.t(x) : x;
+    let showUser = getPref('installedUser') !== 'false';
+    let showSystem = getPref('showSystemApps') === 'true';
+    if (!showUser && !showSystem) showUser = true;
+    let sort = INSTALLED_SORTS.some(s => s[0] === getPref('installedSort')) ? getPref('installedSort') : 'az';
+    let view = INSTALLED_VIEWS.some(v => v[0] === getPref('installedView')) ? getPref('installedView') : 'mosaic';
+    let items = [], target = '', busy = false, pending = '', error = '', notice = '', focusId = '', menu = null, menuOrigin = '';
+    const panel = document.createElement('section');
+    panel.id = 'html-management';
+    panel.className = 'glass installed-panel';
+    document.body.appendChild(panel);
+    const oldBack = window.onTvBack, oldLong = window.onTvLongPress;
+    const cols = () => INSTALLED_VIEWS.find(v => v[0] === view)[2];
+    const barButtons = () => [...panel.querySelectorAll('.inst-bar button')];
+    const gridButtons = () => [...panel.querySelectorAll('.inst-grid button')];
+    const menuButtons = () => menu ? [...menu.querySelectorAll('button')] : [];
+    const focusById = id => { const b = panel.querySelector(`[data-id="${CSS.escape(id)}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); return true; } return false; };
+    function hideMenu() { if (!menu) return; menu.remove(); menu = null; focusById(menuOrigin); }
+    function close() {
+        if (menu) { hideMenu(); return; }
+        panel.remove(); window.onTvBack = oldBack; window.onTvLongPress = oldLong; window.onLocalManagementResult = null;
+        document.removeEventListener('keydown', keys, true); window.removeEventListener('focus', onWindowFocus);
+        BTN_INSTALLED.focus();
+    }
+    window.onTvBack = () => { close(); return true; };
+    function request(op, id = '') { if (busy) return; hideMenu(); busy = true; pending = op; error = ''; notice = ''; if (op === 'apps') draw(); call('localManagementRequest', JSON.stringify({ op, id })); }
+    function refresh() { request('apps'); }
+    let lastFocusRefresh = 0;
+    function onWindowFocus() { if (!busy && Date.now() - lastFocusRefresh > 2000) { lastFocusRefresh = Date.now(); refresh(); } }
+    function btn(host, label, fn, cls = '') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn focusable ' + cls; b.textContent = label; b.onclick = fn; host.appendChild(b); return b; }
+    const lang = (window.TvI18n && window.TvI18n.lang) || 'fr';
+    const units = lang === 'fr' ? ['o', 'Ko', 'Mo', 'Go'] : ['B', 'KB', 'MB', 'GB'];
+    function fmtSize(n) { n = Number(n) || 0; if (n < 1024) return n + ' ' + units[0]; if (n < 1048576) return (n / 1024).toFixed(0) + ' ' + units[1]; if (n < 1073741824) return (n / 1048576).toFixed(1) + ' ' + units[2]; return (n / 1073741824).toFixed(2) + ' ' + units[3]; }
+    function fmtDate(ms) { ms = Number(ms); if (!ms) return '—'; try { return new Date(ms).toLocaleDateString(lang); } catch (e) { return new Date(ms).toLocaleDateString(); } }
+    function visible() {
+        const list = items.filter(it => it.system ? showSystem : showUser);
+        const byName = (a, b) => String(a.name).localeCompare(String(b.name));
+        const cmp = { az: byName, za: (a, b) => byName(b, a), install: (a, b) => (b.installed || 0) - (a.installed || 0) || byName(a, b),
+            update: (a, b) => (b.updated || 0) - (a.updated || 0) || byName(a, b), size: (a, b) => (b.size || 0) - (a.size || 0) || byName(a, b) }[sort];
+        return list.sort(cmp);
+    }
+    function openMenu(kind, originId) {
+        if (menu || busy) return;
+        menuOrigin = originId;
+        menu = document.createElement('div');
+        menu.className = 'inst-menu';
+        const list = document.createElement('div');
+        list.className = 'inst-menu-list glass';
+        menu.appendChild(list);
+        panel.appendChild(menu);
+        if (kind === 'sort' || kind === 'view') {
+            const opts = kind === 'sort' ? INSTALLED_SORTS : INSTALLED_VIEWS;
+            const cur = kind === 'sort' ? sort : view;
+            const h = document.createElement('div'); h.className = 'inst-menu-title'; h.textContent = kind === 'sort' ? 'Tri' : 'Affichage'; list.appendChild(h);
+            opts.forEach(([id, label]) => {
+                const b = btn(list, (id === cur ? '✓ ' : ' ') + label, () => {
+                    if (kind === 'sort') { sort = id; setPref('installedSort', id); } else { view = id; setPref('installedView', id); }
+                    menu.remove(); menu = null; draw(); focusById(menuOrigin);
+                });
+                if (id === cur) setTimeout(() => b.focus(), 0);
+            });
+        } else {
+            const item = kind;
+            const h = document.createElement('div'); h.className = 'inst-menu-title'; h.textContent = item.name; h.setAttribute('data-no-i18n', ''); list.appendChild(h);
+            btn(list, 'Ouvrir', () => request('launch', item.id));
+            if (item.updateId) btn(list, 'Mettre à jour', () => { const id = item.updateId; menu.remove(); menu = null; close(); window.TvDetails.open(id); });
+            btn(list, 'Partager', () => request('share', item.id));
+            btn(list, 'Extraire l’APK', () => request('extract', item.id));
+            if (target && item.id !== 'app.modprod.apptekatv') btn(list, 'Envoyer vers ' + target, () => request('send', item.id));
+            btn(list, 'Informations', () => request('details', item.id));
+            btn(list, 'Permissions', () => request('permissions', item.id));
+            if (!item.system && item.id !== 'app.modprod.apptekatv') btn(list, 'Désinstaller', () => { const id = item.id; hideMenu(); request('uninstall', id); });
+            menuButtons()[0]?.focus();
+        }
+    }
+    function toggle(which) {
+        if (which === 'user') { if (showUser && !showSystem) { notice = 'Au moins une catégorie doit rester cochée'; draw(); return; } showUser = !showUser; setPref('installedUser', String(showUser)); }
+        else { if (showSystem && !showUser) { notice = 'Au moins une catégorie doit rester cochée'; draw(); return; } showSystem = !showSystem; setPref('showSystemApps', String(showSystem)); }
+        notice = ''; draw();
+    }
+    function draw() {
+        const active = document.activeElement && panel.contains(document.activeElement) ? document.activeElement.dataset.id : '';
+        panel.textContent = '';
+        panel.dataset.view = view;
+        const top = document.createElement('div'); top.className = 'inst-top'; panel.appendChild(top);
+        const h = document.createElement('h2'); h.textContent = 'Applications installées'; top.appendChild(h);
+        const bar = document.createElement('div'); bar.className = 'inst-bar'; bar.setAttribute('role', 'toolbar'); top.appendChild(bar);
+        const check = (id, label, on, fn) => { const b = btn(bar, '', fn, 'chip-toggle inst-check'); b.dataset.id = id; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on);
+            const box = document.createElement('span'); box.className = 'inst-box'; box.textContent = on ? '☑' : '☐'; box.setAttribute('aria-hidden', 'true'); const t = document.createElement('span'); t.textContent = label; b.append(box, t); };
+        check('f-user', 'Utilisateur', showUser, () => toggle('user'));
+        check('f-system', 'Système', showSystem, () => toggle('system'));
+        const drop = (id, label, kind) => { const b = btn(bar, '', () => openMenu(kind, id), 'inst-drop'); b.dataset.id = id; const t = document.createElement('span'); t.textContent = label; const a = document.createElement('span'); a.textContent = ' ▼'; a.setAttribute('aria-hidden', 'true'); b.append(t, a); };
+        drop('d-sort', 'Tri', 'sort');
+        drop('d-view', 'Affichage', 'view');
+        if (notice || error) { const p = document.createElement('p'); p.className = 'inst-msg' + (error ? ' err' : ''); p.textContent = error || notice; panel.appendChild(p); }
+        if (busy && pending === 'apps') { const p = document.createElement('p'); p.textContent = 'Chargement…'; panel.appendChild(p); }
+        const list = busy && pending === 'apps' ? [] : visible();
+        if (!busy && !list.length && !error) { const p = document.createElement('p'); p.textContent = 'Aucune application'; panel.appendChild(p); }
+        const grid = document.createElement('div'); grid.className = 'inst-grid inst-' + view;
+        grid.style.gridTemplateColumns = `repeat(${cols()}, minmax(0, 1fr))`;
+        panel.appendChild(grid);
+        list.forEach(item => {
+            const b = btn(grid, '', () => openMenu(item, item.id), 'inst-item');
+            b.dataset.id = item.id; b.apkItem = item;
+            const icon = document.createElement(item.icon ? 'img' : 'span'); icon.className = 'inst-icon';
+            if (item.icon) { icon.src = item.icon; icon.alt = ''; } else icon.textContent = '📦';
+            const text = document.createElement('span'); text.className = 'inst-text'; text.setAttribute('data-no-i18n', '');
+            const name = document.createElement('span'); name.className = 'inst-name'; name.textContent = item.name; text.appendChild(name);
+            if (view === 'details') {
+                const sub = document.createElement('span'); sub.className = 'inst-sub'; sub.textContent = (item.version || item.detail || '') + (item.system ? ' · ' + tr('Système') : ''); text.appendChild(sub);
+            }
+            b.append(icon, text);
+            if (view === 'details') {
+                [['Taille', fmtSize(item.size)], ['Installée', fmtDate(item.installed)], ['Mise à jour', fmtDate(item.updated)]].forEach(([k, v]) => {
+                    const c = document.createElement('span'); c.className = 'inst-col'; const kk = document.createElement('span'); kk.className = 'inst-k'; kk.textContent = k; const vv = document.createElement('span'); vv.textContent = v; vv.setAttribute('data-no-i18n', ''); c.append(kk, vv); b.appendChild(c);
+                });
+            }
+            if (item.update) { const badge = document.createElement('span'); badge.className = 'inst-badge'; badge.innerHTML = INSTALLED_UPDATE_BADGE; badge.setAttribute('aria-label', 'Mise à jour disponible'); b.appendChild(badge); }
+            b.onfocus = () => { focusId = item.id; };
+            b.oncontextmenu = e => { e.preventDefault(); openMenu(item, item.id); };
+        });
+        if (!menu) {
+            const want = active || focusId;
+            if (!(want && focusById(want))) (gridButtons()[0] || barButtons()[0])?.focus({ preventScroll: true });
+        }
+    }
+    window.onTvLongPress = () => { const item = document.activeElement?.apkItem; if (item && panel.contains(document.activeElement)) openMenu(item, item.id); };
+    let lastBar = 'f-user', firstLoad = true;
+    function keys(e) {
+        if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Backspace'].includes(e.key)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.key === 'Escape' || e.key === 'Backspace') { close(); return; }
+        const a = document.activeElement;
+        if (e.key === 'Enter') { if (a && panel.contains(a) && a.tagName === 'BUTTON') a.click(); return; }
+        if (menu) {
+            const bs = menuButtons(), i = bs.indexOf(a);
+            if (e.key === 'ArrowUp') bs[Math.max(0, i - 1)]?.focus();
+            if (e.key === 'ArrowDown') bs[Math.min(bs.length - 1, i + 1)]?.focus();
+            return;
+        }
+        const bar = barButtons(), grid = gridButtons();
+        let i = bar.indexOf(a);
+        if (i >= 0) {
+            lastBar = a.dataset.id;
+            if (e.key === 'ArrowLeft' && i > 0) bar[i - 1].focus();
+            if (e.key === 'ArrowRight' && i < bar.length - 1) bar[i + 1].focus();
+            if (e.key === 'ArrowDown' && grid.length) { const g = grid.find(b => b.dataset.id === focusId) || grid[0]; g.focus({ preventScroll: true }); g.scrollIntoView({ block: 'nearest' }); }
+            return;
+        }
+        i = grid.indexOf(a);
+        if (i < 0) { (grid[0] || bar[0])?.focus(); return; }
+        const c = cols(); let n = i;
+        if (e.key === 'ArrowLeft' && i % c > 0) n = i - 1;
+        if (e.key === 'ArrowRight' && i % c < c - 1 && i + 1 < grid.length) n = i + 1;
+        if (e.key === 'ArrowDown') { if (i + c < grid.length) n = i + c; else if (Math.floor(i / c) < Math.floor((grid.length - 1) / c)) n = grid.length - 1; }
+        if (e.key === 'ArrowUp') { if (i - c >= 0) n = i - c; else { (bar.find(b => b.dataset.id === lastBar) || bar[0])?.focus(); panel.scrollTop = 0; return; } }
+        if (n !== i) { grid[n].focus({ preventScroll: true }); grid[n].scrollIntoView({ block: 'nearest' }); }
+    }
+    document.addEventListener('keydown', keys, true); window.addEventListener('focus', onWindowFocus);
+    const ERRORS = { no_associated_device: 'Aucun appareil associé', storage_permission: 'Autorise l’accès au stockage puis réessaie', not_launchable: 'Cette application ne peut pas être ouverte' };
+    window.onLocalManagementResult = raw => {
+        let data; try { data = JSON.parse(raw); } catch (e) { data = { ok: false }; }
+        busy = false;
+        const op = pending;
+        if (!data.ok) { error = ERRORS[data.error] || (String(data.error || '').startsWith('remote_') ? 'Appareil associé injoignable' : 'Opération impossible'); draw(); return; }
+        if (op === 'apps') { items = data.items || []; target = data.target || ''; if (firstLoad) { firstLoad = false; focusId = ''; draw(); (gridButtons()[0] || barButtons()[0])?.focus(); return; } }
+        else if (op === 'extract') notice = 'APK extrait : ' + (data.savedAs || '');
+        else if (op === 'send') notice = 'Envoyé à ' + (data.sentTo || target);
+        draw();
+    };
+    refresh();
+}
+
 function openApkMosaic(kind='apks'){
     const installed=kind==='apps';
     let showSystem=getPref('showSystemApps')==='true';

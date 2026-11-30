@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- TV / box : fond sombre du thème par défaut (Neuro sombre) dès la première image -->
     <color name="splash_background">#050507</color>
+    <!-- Téléphone / tablette : fond de lancement d'origine, inchangé -->
+    <color name="splash_background_phone">#E0E5EC</color>
 
-    <!-- Thème de lancement : fond uni (couleur du skin par défaut), sans pilule -->
+    <!-- Thème de lancement du téléphone : fond uni, sans pilule -->
     <style name="AppTheme.Splash">
-        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:windowBackground">@color/splash_background_phone</item>
     </style>
     <style name="AppTheme.TvStartup" parent="AppTheme">
         <item name="android:windowBackground">@color/splash_background</item>

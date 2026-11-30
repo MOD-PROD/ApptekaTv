@@ -7,6 +7,8 @@
 // donne prefers-reduced-motion: reduce dans la WebView, et l'intro était sautée.
 // Sur la TV, l'intro joue quand même (3 s, n'importe quelle touche la coupe).
 window.playGravitySplash = function (force, options) {
+    // Fin du masquage de démarrage (index.html) : si l'intro part, gravity-running prend le relais.
+    requestAnimationFrame(() => document.documentElement.classList.remove('tv-booting'));
     const stay = !!(options && options.stay);
     if (force !== true && !stay) {
         try {

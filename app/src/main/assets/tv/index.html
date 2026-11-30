@@ -14,6 +14,17 @@
                 document.querySelector('meta[name=viewport]').setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
                 document.documentElement.classList.add('mobile');
             }
+            // TV : l'interface reste masquée (fond sombre) jusqu'au départ de l'intro Gravity,
+            // pour ne pas apparaître une première fois avant l'animation. Sécurité : 2,5 s.
+            var splash = true;
+            try {
+                var raw = window.Android && typeof window.Android.getPref === 'function' ? window.Android.getPref('settings') : localStorage.getItem('tv_settings');
+                splash = !raw || JSON.parse(raw).splashEnabled !== false;
+            } catch (e) { /* intro activée par défaut */ }
+            if (tv && splash) {
+                document.documentElement.classList.add('tv-booting');
+                setTimeout(function () { document.documentElement.classList.remove('tv-booting'); }, 2500);
+            }
         })();
     </script>
     <link rel="stylesheet" href="style.css" class="skin-classic">
@@ -34,13 +45,13 @@
             <div class="header-right">
                 <!-- ATV: raccourcis header (mêmes actions que la barre icônes Store téléphone) - icônes originales smartphone -->
                 <button class="hbtn glass tv-only" id="btn-files" type="button" title="Explorateur de fichiers">
-                    <img class="hbtn-icon" src="file:///android_res/drawable/ic_bar_files.png" alt="" width="24" height="24">
+                    <span class="hbtn-icon i-files" aria-hidden="true"></span>
                 </button>
                 <button class="hbtn glass tv-only" id="btn-distro" type="button" title="Gestion et installation des APK">
-                    <img class="hbtn-icon" src="file:///android_res/drawable/ic_bar_downloaded.png" alt="" width="24" height="24">
+                    <span class="hbtn-icon i-downloaded" aria-hidden="true"></span>
                 </button>
                 <button class="hbtn glass tv-only" id="btn-installed" type="button" title="Gestion des applications">
-                    <img class="hbtn-icon" src="file:///android_res/drawable/ic_bar_installed.png" alt="" width="24" height="24">
+                    <span class="hbtn-icon i-installed" aria-hidden="true"></span>
                 </button>
                 <!-- TV : QR / code d'association du portable (remplace « Liaison portable » des Paramètres) -->
                 <button class="hbtn glass tv-only" id="btn-pair" type="button" title="Associer un portable">

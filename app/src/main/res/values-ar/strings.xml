@@ -668,4 +668,12 @@
     <string name="install_failed_android_too_old">يحتاج هذا التطبيق إلى إصدار أحدث من Android.</string>
     <string name="install_failed_app_too_old">هذا التطبيق قديم جدًا بالنسبة إلى إصدار Android لديك.</string>
     <string name="install_action_free_space">تحرير مساحة</string>
+    <string name="installed_filter_user">المستخدم</string>
+    <string name="installed_filter_system">النظام</string>
+    <string name="installed_sort">الترتيب</string>
+    <string name="installed_display">العرض</string>
+    <string name="installed_display_mosaic">فسيفساء</string>
+    <string name="installed_display_compact">مضغوط</string>
+    <string name="installed_display_list">قائمة</string>
+    <string name="installed_display_details">التفاصيل</string>
 </resources>

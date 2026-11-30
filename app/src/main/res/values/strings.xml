@@ -661,4 +661,12 @@
     <string name="tv_files_move_failed">The item could not be moved safely. Refresh the folder to check the result.</string>
     <string name="tv_files_copy">Copy</string>
     <string name="tv_files_paste">Paste here</string>
+    <string name="installed_filter_user">User</string>
+    <string name="installed_filter_system">System</string>
+    <string name="installed_sort">Sort</string>
+    <string name="installed_display">Display</string>
+    <string name="installed_display_mosaic">Grid</string>
+    <string name="installed_display_compact">Compact</string>
+    <string name="installed_display_list">List</string>
+    <string name="installed_display_details">Details</string>
 </resources>

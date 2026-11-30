@@ -181,7 +181,13 @@ class InstalledPresenterImpl(
                 MENU_SHARE -> {
                     app.path ?: return@subscribe
                     // ATV: « Send to <TV> » when a TV is paired, else Android's share sheet.
-                    if (tv?.sendTarget != null) sendToTv(app) else copyAndShareApk(app, bluetooth = false)
+                    if (tv?.sendTarget != null && !preferencesProvider.isTvLayout()) sendToTv(app)
+                    else copyAndShareApk(app, bluetooth = false)
+                }
+
+                MENU_SEND_TO -> {
+                    app.path ?: return@subscribe
+                    sendToTv(app)
                 }
 
                 MENU_EXTRACT -> {
@@ -342,7 +348,9 @@ class InstalledPresenterImpl(
                     SortOrder.UPDATE_TIME -> rhs.updateTime.compareTo(lhs.updateTime)
                 }
             }
-            
+            // Téléphone : les applications à mettre à jour restent en tête (comportement d'origine).
+            // TV : le tri choisi dans la barre détermine seul l'ordre.
+            .let { sorted -> if (preferencesProvider.isTvLayout()) sorted else sorted.sortedBy { it.update == null } }
             .toList()
         // Rows of an update in progress keep their state until its relays answer.
         newItems.forEach { item ->

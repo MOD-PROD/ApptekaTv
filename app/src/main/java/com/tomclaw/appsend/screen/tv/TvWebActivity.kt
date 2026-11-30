@@ -1045,6 +1045,7 @@ class TvWebActivity : AppCompatActivity() {
                     val op = req.getString("op")
                     val id = req.optString("id")
                     val items = org.json.JSONArray()
+                    val result = JSONObject().put("ok", true)
                     when (op) {
                         "apks" -> {
                             apkStorage.listApkFiles().forEach {
@@ -1082,6 +1083,8 @@ class TvWebActivity : AppCompatActivity() {
                                 val item = JSONObject().put("id", app.packageName).put("name", app.label)
                                     .put("detail", app.verName).put("system", !app.isUserApp)
                                     .put("update", update != null).put("updateId", update?.appId ?: "")
+                                    .put("version", app.verName).put("size", app.size)
+                                    .put("installed", app.firstInstallTime).put("updated", app.lastUpdateTime)
                                 runCatching {
                                     val drawable = packageManager.getApplicationIcon(app.packageName)
                                     val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
@@ -1105,6 +1108,45 @@ class TvWebActivity : AppCompatActivity() {
                                 runOnUiThread { startActivity(com.tomclaw.appsend.install.createInstallActivityIntent(this@TvWebActivity, request)) }
                             }
                         }
+                        // TV : menu contextuel des applications installées (mêmes actions que le menu natif).
+                        "share", "extract", "send" -> {
+                            val info = packageManager.getPackageInfo(id, 0)
+                            val source = java.io.File(info.applicationInfo?.publicSourceDir ?: error("no_apk"))
+                            val label = info.applicationInfo?.loadLabel(packageManager)?.toString().orEmpty().ifEmpty { id }
+                            if (op == "send") {
+                                val client = com.tomclaw.appsend.target.TvAppsClient.last(this@TvWebActivity)
+                                    ?: throw IllegalStateException("no_associated_device")
+                                client.pushApk(source) { _, _ -> }
+                                result.put("sentTo", client.tvName)
+                            } else {
+                                if (apkStorage.isPermissionRequired() && ContextCompat.checkSelfPermission(
+                                        this@TvWebActivity, Manifest.permission.WRITE_EXTERNAL_STORAGE
+                                    ) != PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    runOnUiThread { withStoragePermission { toast(getString(R.string.tv_files_storage_granted)) } }
+                                    throw IllegalStateException("storage_permission")
+                                }
+                                val fileName = com.tomclaw.appsend.util.FileHelper.escapeFileSymbols("$label-${info.versionName.orEmpty()}-$id")
+                                val uri = source.inputStream().use { apkStorage.copyToStorage(it, fileName) } ?: error("copy_failed")
+                                if (op == "share") runOnUiThread {
+                                    val intent = Intent(Intent.ACTION_SEND)
+                                        .putExtra(Intent.EXTRA_TEXT, "$fileName.apk")
+                                        .putExtra(Intent.EXTRA_STREAM, uri)
+                                        .setType("application/vnd.android.package-archive")
+                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    runCatching { startActivity(Intent.createChooser(intent, getText(R.string.send_to))) }
+                                        .onFailure { toast(it.message ?: "Unavailable") }
+                                } else result.put("savedAs", "$fileName.apk")
+                            }
+                        }
+                        "permissions" -> {
+                            val permissions = com.tomclaw.appsend.screen.installed.InstalledInfoProviderImpl(packageManager)
+                                .getPackagePermissions(id)
+                            runOnUiThread {
+                                runCatching { startActivity(com.tomclaw.appsend.screen.permissions.createPermissionsActivityIntent(this@TvWebActivity, permissions)) }
+                                    .onFailure { toast(it.message ?: "Unavailable") }
+                            }
+                        }
                         "launch", "uninstall", "details" -> {
                             require(id != packageName || op != "uninstall")
                             packageManager.getPackageInfo(id, 0)
@@ -1118,8 +1160,14 @@ class TvWebActivity : AppCompatActivity() {
                         }
                         else -> error("unsupported_operation")
                     }
-                    JSONObject().put("ok", true).put("items", items)
-                }.getOrElse { JSONObject().put("ok", false).put("error", "operation_failed") }
+                    if (op == "apps") result.put("target", com.tomclaw.appsend.target.TvAppsClient.last(this@TvWebActivity)?.tvName ?: "")
+                    result.put("items", items)
+                }.getOrElse {
+                    val code = it.message?.takeIf { m -> m in setOf("no_associated_device", "storage_permission", "not_launchable") }
+                        ?: (it as? com.tomclaw.appsend.target.TvRemoteException)?.code?.let { "remote_" + it }
+                        ?: "operation_failed"
+                    JSONObject().put("ok", false).put("error", code)
+                }
                 runOnUiThread {
                     if (!isDestroyed && !isFinishing) webView.evaluateJavascript(
                         "window.onLocalManagementResult && window.onLocalManagementResult(" + JSONObject.quote(result.toString()) + ");", null)
