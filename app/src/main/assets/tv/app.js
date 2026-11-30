@@ -94,7 +94,7 @@ function call(fn, ...args) {
 
 let categories = [];          // [{id, name, icon}]
 const settings = Object.assign(
-    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'green', accent: 'green', archs: null, margin: 20, bgAnim: 'medium' },
+    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'green', accent: 'green', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: true },
     loadJson('settings', {}) || {}
 );
 // Première installation : thème sombre ; ne pas écraser les choix existants.
@@ -908,6 +908,7 @@ function renderSettings(focusKey) {
             settingsSection('display', 'Affichage TV', '<div class="set-sub">Taille des cartes et marges d’écran.</div>'));
         const appearanceBody = SETTINGS_PANEL.querySelector('#set-appearance');
         const displayBody = SETTINGS_PANEL.querySelector('#set-display');
+        if (displayBody) displayBody.insertAdjacentHTML('beforeend', `<div class="set-row set-spacing"><button type="button" class="chip-toggle focusable ${settings.splashEnabled !== false ? 'on' : ''}" data-k="splash-toggle" data-act="splash-toggle" role="switch" aria-checked="${settings.splashEnabled !== false}"><span class="dot" aria-hidden="true"></span>Splashscreen au démarrage</button></div>`);
         if (appearanceBody && displayBody) {
             const sizing = appearanceBody.querySelector('.set-pair');
             if (sizing) displayBody.appendChild(sizing);
@@ -1080,6 +1081,12 @@ function classicHtml() {
 }
 
 function onSettingsAction(b) {
+    if (b.dataset.act === 'splash-toggle') {
+        settings.splashEnabled = settings.splashEnabled === false;
+        saveSettings();
+        renderSettings('splash-toggle');
+        return;
+    }
     if (b.dataset.act === 'exit-tv-display') {
         call('exitTvDisplay');
         return;
