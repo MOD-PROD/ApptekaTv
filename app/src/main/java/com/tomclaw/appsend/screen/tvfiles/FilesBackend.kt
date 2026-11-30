@@ -108,6 +108,28 @@ class LocalFilesBackend(context: Context) : FilesBackend {
         return checked(TvFiles.complete(part, target)).optString("name", name)
     }
 
+    /**
+     * Gonzo 30/11 (gestionnaire TV multi-appareils) : reçoit dans le dossier [dir] de cet appareil
+     * un fichier écrit par [write] (copie depuis un autre appareil). Renvoie le nom retenu.
+     */
+    fun receive(dir: String, name: String, size: Long, write: (java.io.OutputStream) -> Unit): String {
+        val (pair, problem) = TvFiles.incoming(roots(), dir, name, maxOf(size, 0))
+        val (part, target) = pair ?: run {
+            checked(problem ?: JSONObject().put("ok", false).put("error", "bad_request"))
+            error("unreachable")
+        }
+        try {
+            java.io.FileOutputStream(part).use { sink ->
+                write(sink)
+                sink.fd.sync()
+            }
+        } catch (e: Exception) {
+            part.delete()
+            throw e
+        }
+        return checked(TvFiles.complete(part, target)).optString("name", name)
+    }
+
     private fun checked(response: JSONObject): JSONObject {
         if (response.optBoolean("ok")) return response
         throw TvRemoteException(response.optString("error", "refused").take(32))

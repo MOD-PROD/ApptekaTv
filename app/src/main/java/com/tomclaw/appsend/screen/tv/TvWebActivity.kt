@@ -1034,6 +1034,13 @@ class TvWebActivity : AppCompatActivity() {
 
     private val htmlFiles by lazy { com.tomclaw.appsend.screen.tvfiles.LocalFilesBackend(this) }
     private val htmlFilesIo = java.util.concurrent.Executors.newSingleThreadExecutor()
+    /** Gonzo 30/11 : explorateur TV sur plusieurs appareils (ligne d'appareils, recherche Wi-Fi). */
+    private val htmlFilesDevices by lazy { TvFilesDevices(this, htmlFiles) }
+
+    private fun filesJs(function: String, result: JSONObject) = runOnUiThread {
+        if (!isDestroyed && !isFinishing) webView.evaluateJavascript(
+            "window.$function && window.$function(" + JSONObject.quote(result.toString()) + ");", null)
+    }
 
     inner class TvJsBridge {
         @JavascriptInterface
@@ -1114,7 +1121,10 @@ class TvWebActivity : AppCompatActivity() {
                             val source = java.io.File(info.applicationInfo?.publicSourceDir ?: error("no_apk"))
                             val label = info.applicationInfo?.loadLabel(packageManager)?.toString().orEmpty().ifEmpty { id }
                             if (op == "send") {
-                                val client = com.tomclaw.appsend.target.TvAppsClient.last(this@TvWebActivity)
+                                // Gonzo 30/11 : appareil choisi dans « Envoyer vers… » (sinon le dernier associé).
+                                val to = req.optString("to")
+                                val client = (if (to.isNotEmpty()) htmlFilesDevices.client(to)
+                                    else com.tomclaw.appsend.target.TvAppsClient.last(this@TvWebActivity))
                                     ?: throw IllegalStateException("no_associated_device")
                                 client.pushApk(source) { _, _ -> }
                                 result.put("sentTo", client.tvName)
@@ -1185,6 +1195,20 @@ class TvWebActivity : AppCompatActivity() {
                     val path = req.optString("path")
                     val paths = req.optJSONArray("paths")
                     val selected = (0 until (paths?.length() ?: 0)).map { paths!!.getString(it) }
+                    // Gonzo 30/11 : un autre appareil (ligne du haut), un transfert entre appareils ou
+                    // « Envoyer vers » un appareil choisi. Sans ces champs : explorateur local inchangé.
+                    val device = req.optString("device")
+                    if (device.isNotEmpty() || op == "transfer" || (op == "send" && req.has("to"))) {
+                        return@runCatching when (op) {
+                            "transfer" -> {
+                                val sizes = req.optJSONArray("sizes")
+                                htmlFilesDevices.transfer(req.optString("from"), req.optString("to"), selected,
+                                    (0 until (sizes?.length() ?: 0)).map { sizes!!.optLong(it) }, path, req.optBoolean("move"))
+                            }
+                            "send" -> htmlFilesDevices.send(device, req.optString("to"), path, req.optLong("size"))
+                            else -> htmlFilesDevices.remote(device, req)
+                        }
+                    }
                     if (op != "access" && htmlFiles.access().optString("access") != "full")
                         throw IllegalStateException("storage_permission")
                     when (op) {
@@ -1227,6 +1251,44 @@ class TvWebActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (!isDestroyed && !isFinishing) webView.evaluateJavascript(
                         "window.onLocalFilesResult && window.onLocalFilesResult(" + JSONObject.quote(result.toString()) + ");", null)
+                }
+            }
+        }
+
+        /** Gonzo 30/11 : cette TV + appareils associés (ligne du haut, « Envoyer vers »). */
+        @JavascriptInterface
+        fun filesDevices(): String = runCatching { htmlFilesDevices.devices().toString() }.getOrDefault("{}")
+
+        /** Recherche des appareils Appteka du Wi-Fi (~5 s) → window.onFilesScanResult. */
+        @JavascriptInterface
+        fun filesScan() {
+            kotlin.concurrent.thread(name = "files-scan", isDaemon = true) {
+                filesJs("onFilesScanResult", htmlFilesDevices.scan())
+            }
+        }
+
+        /**
+         * Associe un appareil trouvé : OK sur l'appareil, sinon son code (comme « À proximité »
+         * du téléphone). Réussite → window.onFilesDeviceAdded ; l'échec est affiché en toast.
+         */
+        @JavascriptInterface
+        fun filesConnect(host: String, port: String) {
+            val p = port.toIntOrNull()?.takeIf { it in 1..65535 } ?: return
+            runOnUiThread {
+                val sender = TvLinkSender(this@TvWebActivity, onAssociated = { connection ->
+                    kotlin.concurrent.thread(name = "files-adopt", isDaemon = true) {
+                        filesJs("onFilesDeviceAdded", htmlFilesDevices.adopt(connection))
+                    }
+                })
+                sender.pairNearby(host, p) {
+                    kotlin.concurrent.thread(name = "files-invite", isDaemon = true) {
+                        val invited = runCatching { TvLink.pairInvite(host, p) }
+                        runOnUiThread {
+                            if (isDestroyed || isFinishing) return@runOnUiThread
+                            if (invited.isSuccess || invited.exceptionOrNull()?.message == "busy") sender.showCodeEntry(host, p)
+                            else toast(getString(R.string.pair_invite_failed))
+                        }
+                    }
                 }
             }
         }
