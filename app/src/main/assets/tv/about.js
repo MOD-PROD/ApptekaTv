@@ -96,6 +96,15 @@ window.TvAbout = (function () {
             status = state.phase === 'download' ? `Téléchargement impossible (${state.code})` : `Vérification impossible (${state.code})`;
             buttons = [[state.phase === 'download' ? 'install' : 'check', 'Réessayer']];
         }
+        if (s === 'downloading' && renderedState === s && tile.querySelector('.about-bar')) {
+            const pct = Math.max(0, Math.min(100, state.progress || 0));
+            const statusEl = tile.querySelector('.about-status');
+            const percentEl = tile.querySelector('[data-act="cancel"] span');
+            if (statusEl && statusEl.textContent !== status) statusEl.textContent = status;
+            tile.querySelector('.about-bar').style.width = pct + '%';
+            if (percentEl && percentEl.textContent !== pct + '%') percentEl.textContent = pct + '%';
+            return;
+        }
         // Fermeture par Retour sur la télécommande.
         // Même état (progression) : le focus reste sur le même bouton ; nouvel état : bouton principal.
         const focusedAct = s === renderedState && tile.contains(document.activeElement) ? document.activeElement.dataset.act : null;
