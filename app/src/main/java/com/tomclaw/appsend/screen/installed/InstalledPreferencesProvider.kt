@@ -10,6 +10,8 @@ interface InstalledPreferencesProvider {
 
     fun isShowSystemApps(): Boolean
 
+    fun isShowUserApps(): Boolean = true
+
     fun getSortOrder(): SortOrder
 
 }
@@ -29,6 +31,8 @@ class InstalledPreferencesProviderImpl(
     override fun isShowSystemApps(): Boolean {
         return preferences.getBoolean(SHOW_SYSTEM_APPS_PREF_KEY, false)
     }
+
+    override fun isShowUserApps(): Boolean = preferences.getBoolean("pref_installed_user", true)
 
     override fun getSortOrder(): SortOrder {
         val order = preferences.getString(SORT_ORDER_PREF_KEY, SORT_ORDER_ASCENDING)
