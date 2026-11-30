@@ -1069,10 +1069,31 @@ class TvWebActivity : AppCompatActivity() {
                             }
                         }
                         "apps" -> {
-                            packageManager.getInstalledPackages(0).forEach {
-                                val info = it.applicationInfo
-                                val label = info?.loadLabel(packageManager)?.toString() ?: it.packageName
-                                items.put(JSONObject().put("id", it.packageName).put("name", label).put("detail", it.versionName ?: ""))
+                            val installed = com.tomclaw.appsend.screen.installed.InstalledInfoProviderImpl(packageManager).getInstalledApps()
+                            val certs = installed.mapNotNull { app -> app.editionKey?.let { app.packageName to it } }.toMap()
+                            val updates = runCatching {
+                                api.checkUpdates(com.tomclaw.appsend.screen.installed.api.CheckUpdatesRequest(
+                                    locale, installed.associate { it.packageName to it.verCode }, certs
+                                )).timeout(15, java.util.concurrent.TimeUnit.SECONDS).blockingGet()
+                                    .result.entries.orEmpty().associateBy { it.packageName }
+                            }.getOrDefault(emptyMap())
+                            installed.forEach { app ->
+                                val update = updates[app.packageName]?.takeIf { it.verCode.toLong() > app.verCode && certs.containsKey(app.packageName) }
+                                val item = JSONObject().put("id", app.packageName).put("name", app.label)
+                                    .put("detail", app.verName).put("system", !app.isUserApp)
+                                    .put("update", update != null).put("updateId", update?.appId ?: "")
+                                runCatching {
+                                    val drawable = packageManager.getApplicationIcon(app.packageName)
+                                    val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+                                    try {
+                                        drawable.setBounds(0, 0, 96, 96)
+                                        drawable.draw(android.graphics.Canvas(bitmap))
+                                        val bytes = java.io.ByteArrayOutputStream()
+                                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+                                        item.put("icon", "data:image/png;base64," + android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP))
+                                    } finally { bitmap.recycle() }
+                                }
+                                items.put(item)
                             }
                         }
                         "install", "deleteApk" -> {
