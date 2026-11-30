@@ -296,7 +296,8 @@ class InstalledPresenterImpl(
         // lands on top of it.
         appsRequest?.let { subscriptions.remove(it) }
         val request = interactor.listInstalledApps(preferencesProvider.isShowSystemApps())
-            .flatMap { installed ->
+            .flatMap { allInstalled ->
+                val installed = allInstalled.filter { preferencesProvider.isShowUserApps() || !it.isUserApp }
                 val installedMap = installed.associate { it.packageName to it.verCode }
                 val certsMap = installed
                     .mapNotNull { app -> app.editionKey?.let { app.packageName to it } }
@@ -341,7 +342,7 @@ class InstalledPresenterImpl(
                     SortOrder.UPDATE_TIME -> rhs.updateTime.compareTo(lhs.updateTime)
                 }
             }
-            .sortedBy { it.update == null }
+            
             .toList()
         // Rows of an update in progress keep their state until its relays answer.
         newItems.forEach { item ->
