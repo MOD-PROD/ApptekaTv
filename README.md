@@ -3,14 +3,14 @@
 </p>
 
 <p align="center">
-  <strong>Appteka sur Android TV, pilotée depuis l'Appteka de votre téléphone</strong>
+  <strong>Un magasin d’applications Android adapté au smartphone, à la tablette et à la TV</strong>
 </p>
 
 <p align="center">
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/Licence-GPL%20v3-blue.svg" alt="Licence : GPL v3"></a>
   <img src="https://img.shields.io/badge/API-23%2B-brightgreen.svg" alt="API 23+">
   <img src="https://img.shields.io/badge/Android%20TV-Leanback-orange.svg" alt="Android TV">
-  <img src="https://img.shields.io/badge/%C3%A9tat-en%20d%C3%A9veloppement-yellow.svg" alt="En développement">
+  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2324-beta"><img src="https://img.shields.io/badge/Beta-2324-orange.svg" alt="Beta 2324"></a>
 </p>
 
 ---
@@ -22,7 +22,17 @@
 
 > Ce dépôt n'est pas le dépôt officiel d'Appteka. Pour l'application d'origine, voir [solkin/appteka-android](https://github.com/solkin/appteka-android).
 
-🚧 **En développement.** Les fonctions ci-dessous compilent (CI verte), mais toutes n'ont pas encore été vérifiées sur une vraie TV et un vrai téléphone.
+## Télécharger Appteka TV
+
+| Canal | Public | Téléchargement |
+|---|---|---|
+| Stable | Version officielle | [Releases stables](https://github.com/MOD-PROD/ApptekaTv/releases/latest) |
+| Beta | Versions candidates | [Beta 2324 — APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2324-beta/apptekatv-release.apk) · [Canal Beta](https://github.com/MOD-PROD/ApptekaTv/releases/tag/beta-latest) |
+| Test | Développement et essais | [Canal Test](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
+
+**Beta 2324 :** première Beta de référence, promue depuis Test sans recompilation. Les trois raccourcis, les huit tuiles de paramètres, le focus cyan, le retour et les quatre thèmes ont été validés sur TV. L’accès aux autorisations de fichiers et le copier/couper/coller restent à valider.
+
+Les versions peuvent différer selon le canal. Une version Test plus récente ne peut pas nécessairement être remplacée par une Beta plus ancienne sans désinstallation.
 
 ## Fonctions
 
@@ -35,14 +45,14 @@
 | Gestionnaire de fichiers à distance (téléphone ↔ TV) | téléphone, tablette |
 | Connexion de la TV au compte Appteka depuis le téléphone | téléphone, TV |
 | Mises à jour intégrées, canaux Stable, Bêta et Test | tous |
-| Thèmes, couleur d'accent, logo Appteka TV Store | TV |
-| Téléphone en 13 langues, interface TV en 9 langues (traductions des ajouts ATV pas encore relues par des natifs) | tous |
+| Thèmes Neuro sombre/clair et Glass sombre/clair, couleur d’accent (Beta 2324) | TV |
+| Interface TV multilingue (16 langues dans le dictionnaire de développement ; traductions à vérifier) | tous |
 
 Le téléphone trouve la TV sur le réseau local par DNS-SD (`_apptekatv._tcp`, port 8336 par défaut). Code de la liaison : `app/src/main/java/com/tomclaw/appsend/tvlink/` et `.../target/`.
 
 ## Installer
 
-1. Télécharger le dernier APK dans les [Releases](https://github.com/MOD-PROD/ApptekaTv/releases) (stable) ou la [version Test](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest).
+1. Télécharger l’APK du canal souhaité dans les liens ci-dessus.
 2. L'installer sur le téléphone et sur la TV (clé USB, gestionnaire de fichiers, `adb install`, ou depuis le téléphone une fois associé).
 3. Sur la TV, l'appli apparaît sous le nom **Appteka TV** ; sur le téléphone, sous le nom **Appteka**.
 4. Sur le téléphone, appuyer sur l'icône d'appareil puis scanner le QR code affiché par la TV.
@@ -52,8 +62,9 @@ L'identifiant `app.modprod.apptekatv` permet de l'installer à côté de l'Appte
 ## Organisation du dépôt
 
 - **`main`** : la version de référence. Toute publication stable part de `main`.
-- **`atv/<sujet>`** : une branche courte par sujet, partie de `main`, avec une pull request. Elle est supprimée une fois fusionnée.
-- Les anciennes branches (prototype HTML, simulateur ATKsimulTv…) sont conservées sous `archive/...`.
+- **`atv/<sujet>`** : une branche courte par sujet, issue de `develop`, avec une pull request. Nettoyage après validation.
+- **`develop`** : intégration, OTA Test automatique et promotion Beta manuelle.
+- Les branches historiques sont conservées jusqu’à vérification de leur contenu.
 
 | Emplacement | Rôle |
 |---|---|
@@ -63,9 +74,13 @@ L'identifiant `app.modprod.apptekatv` permet de l'installer à côté de l'Appte
 | `app/src/main/java/com/tomclaw/appsend/target/` | Appareil piloté, installation et fichiers à distance |
 | `design/archive/` | Anciennes images (jamais écrasées, archivées) |
 
+## Évolutions en cours
+
+Les trois écrans de gestion TV (explorateur, APK, applications installées) seront adaptés en HTML avec un pont Kotlin vers les fonctions Android. L’association par découverte Wi-Fi et acceptation sur l’appareil distant est également en développement. Ces évolutions ne font pas partie de la Beta 2324.
+
 ## Compilation
 
-Le workflow **Build TV APK** (`.github/workflows/build-tv-apk.yml`) se lance à chaque push sur `main` et sur les branches `atv/...`. Il produit un APK de débogage et un APK de production signé avec la clé ModProd (secrets du dépôt). Un push sur `main` publie la version Test ; Bêta et Stable se publient à la main (*Run workflow*), Stable uniquement depuis `main`.
+Le workflow **Build TV APK** (`.github/workflows/build-tv-apk.yml`) se lance à chaque push sur `main`, `develop` et les branches `atv/...` (workflow actuel de développement). Il produit un APK de débogage et un APK de production signé avec la clé ModProd (secrets du dépôt). Sur `develop`, un push réussi publie Test ; la promotion Beta manuelle réutilise le même APK signé et vérifie son SHA-256. Stable est réservé à `main` ; le mécanisme de promotion Beta vers Stable devra y être intégré et validé avant utilisation. Les branches temporaires ne doivent pas publier d’OTA.
 
 En local (JDK 17, SDK Android plateforme 37) :
 
