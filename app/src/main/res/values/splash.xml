@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_background">#E0E5EC</color>
+    <color name="splash_background">#050507</color>
 
     <!-- Thème de lancement : fond uni (couleur du skin par défaut), sans pilule -->
     <style name="AppTheme.Splash">
