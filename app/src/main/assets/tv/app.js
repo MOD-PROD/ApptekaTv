@@ -2021,7 +2021,7 @@ function openInstalledApps() {
         BTN_INSTALLED.focus();
     }
     window.onTvBack = () => { close(); return true; };
-    function request(op, id = '') { if (busy) return; hideMenu(); busy = true; pending = op; error = ''; notice = ''; if (op === 'apps') draw(); call('localManagementRequest', JSON.stringify({ op, id })); }
+    function request(op, id = '', to) { if (busy) return; hideMenu(); busy = true; pending = op; error = ''; notice = ''; if (op === 'apps') draw(); call('localManagementRequest', JSON.stringify(to === undefined ? { op, id } : { op, id, to })); }
     function refresh() { request('apps'); }
     let lastFocusRefresh = 0;
     function onWindowFocus() { if (!busy && Date.now() - lastFocusRefresh > 2000) { lastFocusRefresh = Date.now(); refresh(); } }
@@ -2064,7 +2064,8 @@ function openInstalledApps() {
             if (item.updateId) btn(list, 'Mettre à jour', () => { const id = item.updateId; menu.remove(); menu = null; close(); window.TvDetails.open(id); });
             btn(list, 'Partager', () => request('share', item.id));
             btn(list, 'Extraire l’APK', () => request('extract', item.id));
-            if (target && item.id !== 'app.modprod.apptekatv') btn(list, 'Envoyer vers ' + target, () => request('send', item.id));
+            // Gonzo 30/11 : choisir l'appareil (associés + recherche sur le Wi-Fi) au lieu du dernier associé.
+            if (item.id !== 'app.modprod.apptekatv') btn(list, 'Envoyer vers…', () => { const id = item.id; hideMenu(); openDevicePicker('', d => { target = d.name; request('send', id, d.id); }, () => focusById(id)); });
             btn(list, 'Informations', () => request('details', item.id));
             btn(list, 'Permissions', () => request('permissions', item.id));
             if (!item.system && item.id !== 'app.modprod.apptekatv') btn(list, 'Désinstaller', () => { const id = item.id; hideMenu(); request('uninstall', id); });
