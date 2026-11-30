@@ -1725,7 +1725,7 @@ function openHtmlFiles() {
     panel.style.cssText = 'position:fixed;inset:5%;z-index:9999;overflow:auto;padding:24px;';
     document.body.appendChild(panel);
     let path = '', parent = null, roots = [], entries = [], selected = new Set(), clipboard = [], mode = 'copy', busy = false, pending = '', writable = false, error = '';
-    const tr = x => window.TvI18n ? window.TvI18n.t(x) : x;
+    const tr = x => window.TvI18n && typeof window.TvI18n.t === 'function' ? window.TvI18n.t(x) : x;
     function close() { panel.remove(); BTN_FILES.focus(); window.onTvBack = oldBack; window.onLocalFilesResult = null; document.removeEventListener('keydown', keys, true); window.removeEventListener('focus', refresh); }
     const oldBack = window.onTvBack;
     function back() { if (busy) return; if (selected.size) { selected.clear(); draw(); } else if (parent) request('list', {path:parent}); else close(); }
@@ -1735,7 +1735,7 @@ function openHtmlFiles() {
     window.addEventListener('focus', refresh);
     function button(label, fn, disabled = false) { const b = document.createElement('button'); b.type='button'; b.className='btn focusable'; b.textContent=tr(label); b.disabled=disabled; b.onclick=fn; b.style.margin='4px'; panel.appendChild(b); return b; }
     function draw() {
-        panel.replaceChildren();
+        panel.textContent = '';
         const title=document.createElement('h2'); title.textContent=tr('Fichiers'); panel.appendChild(title);
         button('Retour',back,busy);
         if (busy) { const p=document.createElement('p'); p.textContent=tr('Chargement…'); panel.appendChild(p); return; }
@@ -1749,6 +1749,10 @@ function openHtmlFiles() {
             button('Couper',()=>{clipboard=Array.from(selected);mode='move';selected.clear();draw();},!selected.size);
             button('Coller',()=>request(mode,{paths:clipboard,path}),!clipboard.length||!writable);
             button('Annuler',()=>{clipboard=[];selected.clear();draw();},!clipboard.length&&!selected.size);
+            button('Nouveau dossier',()=>{const name=prompt(tr('Nom du dossier'));if(name&&name.trim())request('mkdir',{path,name:name.trim()});},!writable);
+            button('Renommer',()=>{const target=Array.from(selected)[0];const name=prompt(tr('Nouveau nom'),target.split('/').pop());if(name&&name.trim())request('rename',{path:target,name:name.trim()});},selected.size!==1||!writable);
+            button('Supprimer',()=>{if(confirm(tr('Supprimer définitivement les éléments sélectionnés, y compris le contenu des dossiers ?')))request('delete',{paths:Array.from(selected)});},!selected.size||!writable);
+            button('Installer APK',()=>request('install',{path:Array.from(selected)[0]}),selected.size!==1||!Array.from(selected)[0]?.toLowerCase().endsWith('.apk'));
             entries.forEach(e=>{
                 const full=path.replace(/\/$/,'')+'/'+e.name;
                 const row=document.createElement('div'); row.style.cssText='display:flex;gap:8px;align-items:center;';
@@ -1779,6 +1783,7 @@ function openHtmlFiles() {
             if(data.ok)clipboard=[];else if(Array.isArray(data.failedPaths))clipboard=data.failedPaths;
             if(data.ok){request('list',{path});return;}
         }
+        if(['mkdir','rename','delete'].includes(pending)&&data.ok){request('list',{path});return;}
         if(data.ok===false)error=String(data.error||'files_error');
         draw();
     };
