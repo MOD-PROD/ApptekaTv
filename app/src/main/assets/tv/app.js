@@ -938,13 +938,6 @@ function renderSettings(focusKey) {
         } else {
             const selected = sections.find(x => x.querySelector(':scope > [data-section]')?.dataset.section === expandedSettings);
             sections.forEach(x => { if (x !== selected) x.remove(); });
-            const back = document.createElement('button');
-            back.type = 'button';
-            back.className = 'btn focusable set-grid-back';
-            back.dataset.act = 'settings-back';
-            back.dataset.k = 'settings-back';
-            back.textContent = '← Retour aux paramètres';
-            SETTINGS_PANEL.querySelector('.set-hint').after(back);
             if (selected) {
                 const heading = selected.querySelector(':scope > [data-section]');
                 if (heading) { heading.classList.add('set-detail-title'); heading.disabled = true; }
@@ -958,7 +951,7 @@ function renderSettings(focusKey) {
 
     const previousTarget = keep && SETTINGS_PANEL.querySelector(`[data-k="${keep}"]`);
     const target = (previousTarget && !previousTarget.disabled ? previousTarget : null)
-        || SETTINGS_PANEL.querySelector(!IS_MOBILE && expandedSettings !== null ? '.set-grid-back' : '.focusable');
+        || SETTINGS_PANEL.querySelector('.focusable:not(:disabled)');
     if (target) target.focus({ preventScroll: true });
 }
 
@@ -1729,7 +1722,7 @@ function openHtmlFiles() {
     function close() { panel.remove(); BTN_FILES.focus(); window.onTvBack = oldBack; window.onLocalFilesResult = null; document.removeEventListener('keydown', keys, true); window.removeEventListener('focus', refresh); }
     const oldBack = window.onTvBack;
     function back() { if (busy) return; if (selected.size) { selected.clear(); draw(); } else if (parent) request('list', {path:parent}); else close(); }
-    window.onTvBack = back;
+    window.onTvBack = function () { back(); return true; };
     function request(op, args = {}) { if (busy) return; busy = true; pending = op; error = ''; draw(); call('localFilesRequest', JSON.stringify(Object.assign({op},args))); }
     function refresh() { if (!busy && !path) request('access'); }
     window.addEventListener('focus', refresh);
@@ -1737,7 +1730,6 @@ function openHtmlFiles() {
     function draw() {
         panel.textContent = '';
         const title=document.createElement('h2'); title.textContent=tr('Fichiers'); panel.appendChild(title);
-        button('Retour',back,busy);
         if (busy) { const p=document.createElement('p'); p.textContent=tr('Chargement…'); panel.appendChild(p); return; }
         if(error) { const p=document.createElement('p'); p.textContent=error; panel.appendChild(p); }
         if(!roots.length) { button('Autoriser',()=>call('localFilesPermission')); button('Actualiser',()=>request('access')); }
@@ -1800,14 +1792,14 @@ function openHtmlManagement(kind) {
     let items=[],selected=null,busy=false,error='',pending='';
     const tr=x=>window.TvI18n&&typeof window.TvI18n.t==='function'?window.TvI18n.t(x):x;
     function close(){panel.remove();window.onTvBack=oldBack;window.onLocalManagementResult=null;document.removeEventListener('keydown',keys,true);window.removeEventListener('focus',refresh);origin.focus();}
-    window.onTvBack=close;
+    window.onTvBack=function(){close();return true;};
     function request(op,id=''){if(busy)return;busy=true;pending=op;error='';draw();call('localManagementRequest',JSON.stringify({op,id}));}
     function refresh(){request(kind);}
     function button(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.className='btn focusable';b.textContent=tr(label);b.disabled=disabled;b.onclick=fn;b.style.margin='4px';panel.appendChild(b);return b;}
     function draw(){
         panel.textContent='';
         const h=document.createElement('h2');h.textContent=tr(kind==='apps'?'Applications installées':'Gestion des APK');panel.appendChild(h);
-        button('Retour',close);button('Actualiser',refresh,busy);
+        button('Actualiser',refresh,busy);
         if(busy){const p=document.createElement('p');p.textContent=tr('Chargement…');panel.appendChild(p);return;}
         if(error){const p=document.createElement('p');p.textContent=tr(error);panel.appendChild(p);}
         if(kind==='apps'){
