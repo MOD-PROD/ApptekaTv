@@ -1716,6 +1716,116 @@ else start();
     });
 })();
 
+/* Gonzo 30/11 : appareils du réseau domestique, partagés par le gestionnaire de fichiers
+   et « Envoyer vers… ». '' = cette TV (ou box) ; les autres sont les appareils associés. */
+const TV_DEVICE_ICONS = { tv: '📺', box: '🎛️', phone: '📱', tablet: '📲' };
+function tvDeviceIcon(kind) { return TV_DEVICE_ICONS[kind] || '📺'; }
+function tvDeviceList() {
+    let d = {}; try { d = JSON.parse(call('filesDevices') || '{}'); } catch (e) { d = {}; }
+    const local = Object.assign({ id: '', name: 'TV', kind: 'tv' }, d.local || {}, { id: '' });
+    return [local].concat(Array.isArray(d.devices) ? d.devices.filter(x => x && x.id) : []);
+}
+const tvOverlays = [];
+// Fenêtre modale à la télécommande, au-dessus de tout panneau (touches captées sur window).
+function tvOverlay(title, onclose) {
+    const tr = x => typeof window.TvI18n?.t === 'function' ? window.TvI18n.t(x) : x;
+    const ov = document.createElement('div');
+    ov.className = 'tv-ov';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10050;background:#000a;display:grid;place-items:center;';
+    const box = document.createElement('div');
+    box.className = 'glass';
+    box.style.cssText = 'background:var(--bg,#202328);padding:20px;display:grid;gap:8px;min-width:380px;max-width:80vw;max-height:80vh;overflow:auto;box-sizing:border-box;';
+    ov.appendChild(box); document.body.appendChild(ov);
+    const before = document.activeElement, oldBack = window.onTvBack, oldLong = window.onTvLongPress;
+    const api = {
+        closed: false,
+        clear() { box.textContent = ''; const h = document.createElement('h3'); h.textContent = tr(title); h.style.margin = '0 0 8px'; box.appendChild(h); },
+        note(text) { const p = document.createElement('p'); p.textContent = tr(text); p.style.margin = '4px 0'; box.appendChild(p); return p; },
+        button(label, fn, disabled = false) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn focusable'; b.textContent = label; b.disabled = disabled; b.style.textAlign = 'left'; b.onclick = fn; box.appendChild(b); return b; },
+        buttons() { return Array.from(box.querySelectorAll('button:not(:disabled)')); },
+        focus(b) { (b || api.buttons()[0])?.focus(); },
+        close() {
+            if (api.closed) return; api.closed = true;
+            ov.remove(); window.removeEventListener('keydown', keys, true);
+            const i = tvOverlays.indexOf(api); if (i >= 0) tvOverlays.splice(i, 1);
+            window.onTvBack = oldBack; window.onTvLongPress = oldLong;
+            if (before && document.contains(before)) before.focus();
+            if (onclose) onclose();
+        },
+    };
+    function keys(e) {
+        if (tvOverlays[tvOverlays.length - 1] !== api) return;
+        if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Backspace'].includes(e.key)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.key === 'Escape' || e.key === 'Backspace') { api.close(); return; }
+        const bs = api.buttons(), i = bs.indexOf(document.activeElement);
+        if (e.key === 'Enter') { if (i >= 0) bs[i].click(); return; }
+        if (i < 0) { bs[0]?.focus(); return; }
+        if (e.key === 'ArrowUp' && i > 0) bs[i - 1].focus();
+        if (e.key === 'ArrowDown' && i < bs.length - 1) bs[i + 1].focus();
+    }
+    tvOverlays.push(api);
+    window.addEventListener('keydown', keys, true);
+    window.onTvBack = () => { if (tvOverlays[tvOverlays.length - 1] === api) api.close(); return true; };
+    window.onTvLongPress = () => {};
+    api.clear();
+    return api;
+}
+// « Rechercher des appareils » : scan du Wi-Fi, un appui = associer (OK ou code sur l'autre appareil).
+// On peut en associer plusieurs à la suite ; onAdded(appareil) à chaque réussite.
+function openDeviceScan(onAdded, onclose) {
+    const ov = tvOverlay('Rechercher des appareils', () => { window.onFilesScanResult = null; window.onFilesDeviceAdded = () => { if (typeof window.tvDevicesChanged === 'function') window.tvDevicesChanged(); }; if (onclose) onclose(); });
+    let waiting = null;
+    function scan() {
+        ov.clear(); ov.note('Recherche sur le Wi-Fi…');
+        ov.button('Annuler', () => ov.close()); ov.focus();
+        call('filesScan');
+    }
+    window.onFilesScanResult = raw => {
+        if (ov.closed) return;
+        let data; try { data = JSON.parse(raw); } catch (e) { data = { ok: false }; }
+        ov.clear();
+        const found = data.ok ? (data.found || []) : [];
+        if (!found.length) ov.note(data.ok ? 'Aucun appareil trouvé. Appteka doit être ouvert sur l’autre appareil, avec « Piloter cet appareil à distance » activé.' : 'Recherche impossible');
+        else ov.note('Choisis un ou plusieurs appareils à connecter :');
+        found.forEach(d => {
+            const b = ov.button((d.id ? '✓ ' : '＋ ') + d.name, () => {
+                waiting = b; b.textContent = '⏳ ' + d.name; b.dataset.name = d.name;
+                call('filesConnect', d.host, String(d.port));
+            });
+            b.setAttribute('data-no-i18n', '');
+        });
+        ov.button('Rechercher à nouveau', scan);
+        ov.button('Terminé', () => ov.close());
+        ov.focus();
+    };
+    window.onFilesDeviceAdded = raw => {
+        let d; try { d = JSON.parse(raw); } catch (e) { return; }
+        if (!d || !d.ok) return;
+        if (waiting && !ov.closed) { waiting.textContent = '✓ ' + (d.name || waiting.dataset.name || ''); waiting.focus(); }
+        waiting = null;
+        if (onAdded) onAdded(d);
+    };
+    scan();
+    return ov;
+}
+// « Envoyer vers… » : choisir l'appareil destinataire, ou en chercher d'autres sur le Wi-Fi.
+function openDevicePicker(exclude, onPick, onclose) {
+    let picked = null;
+    const ov = tvOverlay('Envoyer vers…', () => { if (picked) onPick(picked); else if (onclose) onclose(); });
+    function fill() {
+        ov.clear();
+        const list = tvDeviceList().filter(d => d.id !== exclude);
+        if (!list.length) ov.note('Aucun appareil associé');
+        list.forEach(d => { const b = ov.button(tvDeviceIcon(d.kind) + ' ' + d.name, () => { picked = d; ov.close(); }); b.setAttribute('data-no-i18n', ''); });
+        ov.button('🔍 ' + (window.TvI18n?.t ? window.TvI18n.t('Rechercher des appareils') : 'Rechercher des appareils'), () => openDeviceScan(null, () => { if (!ov.closed) { fill(); } }));
+        ov.button('Annuler', () => ov.close());
+        ov.focus();
+    }
+    fill();
+    return ov;
+}
+
 /* Local TV file manager. Native backend validates all paths. */
 function openHtmlFiles() {
     if(document.getElementById('html-files'))return;
@@ -1724,28 +1834,44 @@ function openHtmlFiles() {
     document.body.appendChild(panel);
     const oldBack=window.onTvBack,oldLong=window.onTvLongPress;
     let path='',parent=null,roots=[],entries=[],clipboard=[],mode='copy',busy=false,pending='',writable=false,error='',focusKey='',menu=null;
+    // Gonzo 30/11 : appareil exploré ('' = cette TV) et appareil d'où vient le presse-papiers.
+    let device='',devices=tvDeviceList(),clipDevice='',clipSizes=[],access='';
     const tr=x=>typeof window.TvI18n?.t==='function'?window.TvI18n.t(x):x;
-    function close(){panel.remove();window.onTvBack=oldBack;window.onTvLongPress=oldLong;window.onLocalFilesResult=null;document.removeEventListener('keydown',keys,true);window.removeEventListener('focus',refresh);BTN_FILES.focus();}
+    function close(){panel.remove();window.onTvBack=oldBack;window.onTvLongPress=oldLong;window.onLocalFilesResult=null;window.tvDevicesChanged=null;document.removeEventListener('keydown',keys,true);window.removeEventListener('focus',refresh);BTN_FILES.focus();}
     function hideMenu(){if(menu){menu.remove();menu=null;const b=tiles().find(b=>b.dataset.key===focusKey);if(b)b.focus();}}
     function back(){if(menu){hideMenu();return;}if(busy)return;if(path){focusKey=path;if(parent&&!roots.some(r=>r.path===path))request('list',{path:parent});else{path='';entries=[];draw();}}else close();}
     window.onTvBack=()=>{back();return true;};
-    function request(op,args={}){if(busy)return;hideMenu();busy=true;pending=op;error='';draw();call('localFilesRequest',JSON.stringify(Object.assign({op},args)));}
+    // Cette TV : ordres identiques à avant ; autre appareil : champ `device` en plus.
+    function request(op,args={}){if(busy)return;hideMenu();busy=true;pending=op;error='';draw();call('localFilesRequest',JSON.stringify(Object.assign({op},device?{device}:{},args)));}
     function refresh(){if(!busy&&!roots.length)request('access');}
     window.addEventListener('focus',refresh);
+    function deviceName(id){return (devices.find(d=>d.id===id)||{}).name||'';}
+    function selectDevice(id){if(busy)return;if(id===device&&roots.length){focusKey='';const b=tiles()[0];if(b)b.focus();return;}device=id;path='';parent=null;roots=[];entries=[];writable=false;access='';focusKey='dev:'+id;request('access');}
+    window.tvDevicesChanged=()=>{devices=tvDeviceList();if(!busy&&!menu)draw();};
+    function scanDevices(){if(busy||menu)return;focusKey='dev:scan';openDeviceScan(()=>window.tvDevicesChanged&&window.tvDevicesChanged(),()=>{devices=tvDeviceList();if(!busy)draw();});}
+    function paste(dest){
+        if(clipDevice===device)request(mode,{paths:clipboard,path:dest});
+        else request('transfer',{from:clipDevice,to:device,paths:clipboard,sizes:clipSizes,path:dest,move:mode==='move'});
+    }
+    function sendTo(full,file){
+        if(busy||menu)return;
+        openDevicePicker(device,d=>request('send',{path:full,to:d.id,size:file.size||0}),()=>{const b=tiles().find(b=>b.dataset.key===focusKey);if(b)b.focus();});
+    }
     function button(label,fn,host,disabled=false){const b=document.createElement('button');b.type='button';b.className='btn focusable';b.textContent=tr(label);b.disabled=disabled;b.onclick=fn;host.appendChild(b);return b;}
     function tiles(){return Array.from(panel.querySelectorAll('.file-tile:not(:disabled)'));}
+    function chips(){return Array.from(panel.querySelectorAll('.dev-chip:not(:disabled)'));}
     function context(item){
         if(busy||menu)return;
         focusKey=item.key;menu=document.createElement('div');menu.style.cssText='position:fixed;inset:0;z-index:2;background:#0009;display:grid;place-items:center;';
         const list=document.createElement('div');list.className='glass';list.style.cssText='background:var(--bg,#202328);padding:20px;display:grid;gap:8px;min-width:300px;';menu.appendChild(list);panel.appendChild(menu);
         const action=(label,fn,disabled=false)=>button(label,()=>{hideMenu();fn();},list,disabled);
         const file=item.entry,full=item.key;
-        action('Copier',()=>{clipboard=[full];mode='copy';draw();},!file);
-        action('Couper',()=>{clipboard=[full];mode='move';draw();},!file||!writable);
-        action('Coller',()=>request(mode,{paths:clipboard,path:file?.dir?full:path}),!clipboard.length||!writable);
+        action('Copier',()=>{clipboard=[full];clipDevice=device;clipSizes=[file.size||0];mode='copy';draw();},!file);
+        action('Couper',()=>{clipboard=[full];clipDevice=device;clipSizes=[file.size||0];mode='move';draw();},!file||!writable);
+        action('Coller',()=>paste(file?.dir?full:path),!clipboard.length||!writable);
         action('Renommer',()=>{const name=prompt(tr('Nouveau nom'),file.name);if(name?.trim())request('rename',{path:full,name:name.trim()});},!file||!writable);
         action('Supprimer',()=>{if(confirm(tr('Supprimer définitivement cet élément ?')))request('delete',{paths:[full]});},!file||!writable);
-        action('Envoyer vers appareil connecté',()=>{if(confirm(tr('Envoyer ce fichier vers le dernier appareil associé ?')))request('send',{path:full});},!file||file.dir);
+        action('Envoyer vers…',()=>sendTo(full,file),!file||file.dir);
         action('Nouveau dossier',()=>{const name=prompt(tr('Nom du dossier'));if(name?.trim())request('mkdir',{path,name:name.trim()});},!path||!writable);
         if(file&&!file.dir&&full.toLowerCase().endsWith('.apk'))action('Installer APK',()=>request('install',{path:full}));
         list.querySelector('button:not(:disabled)')?.focus();
@@ -1753,42 +1879,72 @@ function openHtmlFiles() {
     function draw(){
         panel.textContent='';
         const h=document.createElement('h2');h.textContent=tr('Fichiers');panel.appendChild(h);
+        // Première ligne : cette TV (par défaut), les appareils associés, puis la recherche Wi-Fi.
+        const row=document.createElement('div');row.className='dev-row';row.style.cssText='display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px;';panel.appendChild(row);
+        devices.forEach(d=>{const b=button('',()=>selectDevice(d.id),row,busy);b.classList.add('dev-chip');b.dataset.key='dev:'+d.id;b.setAttribute('data-no-i18n','');
+            b.textContent=(d.id===device?'✓ ':'')+tvDeviceIcon(d.kind)+' '+d.name;if(d.id===device){b.classList.add('on');b.setAttribute('aria-current','true');}b.onfocus=()=>{focusKey='dev:'+d.id;};});
+        const sb=button('🔍 '+tr('Rechercher des appareils'),scanDevices,row,busy);sb.classList.add('dev-chip');sb.dataset.key='dev:scan';sb.onfocus=()=>{focusKey='dev:scan';};
         const p=document.createElement('p');p.textContent=path||tr('Stockages');panel.appendChild(p);
-        if(clipboard.length){const c=document.createElement('p');c.textContent=tr(mode==='move'?'Couper':'Copier')+' : '+clipboard[0].split('/').pop();panel.appendChild(c);}
+        if(clipboard.length){const c=document.createElement('p');c.textContent=tr(mode==='move'?'Couper':'Copier')+' : '+clipboard[0].split('/').pop()+(clipDevice!==device?' ('+deviceName(clipDevice)+')':'');panel.appendChild(c);}
         if(error){const e=document.createElement('p');e.textContent=error;panel.appendChild(e);}
-        if(busy){p.textContent=tr('Chargement…');return;}
+        if(busy){p.textContent=tr(pending==='transfer'||pending==='send'?'Transfert…':'Chargement…');return;}
         const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;';panel.appendChild(grid);
         function tile(label,key,icon,fn,item){const b=button('',fn,grid);b.classList.add('file-tile');b.dataset.key=key;b.style.cssText='min-width:0;height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;';const symbol=document.createElement('span');symbol.textContent=icon;symbol.style.fontSize='32px';const name=document.createElement('span');name.textContent=label;name.style.cssText='max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';b.append(symbol,name);b.onfocus=()=>{focusKey=key;};b.oncontextmenu=e=>{e.preventDefault();context(item);};b.fileItem=item;}
-        if(!roots.length){tile(tr('Autoriser'),'permission','🔐',()=>call('localFilesPermission'),{key:'permission'});tile(tr('Actualiser'),'refresh','↻',()=>request('access'),{key:'refresh'});}
+        if(!roots.length){
+            if(device){tile(tr('Réessayer'),'refresh','↻',()=>request('access'),{key:'refresh'});}
+            else{tile(tr('Autoriser'),'permission','🔐',()=>call('localFilesPermission'),{key:'permission'});tile(tr('Actualiser'),'refresh','↻',()=>request('access'),{key:'refresh'});}
+        }
         else if(!path){roots.forEach(root=>tile(root.label,root.path,'💾',()=>{focusKey='';request('list',{path:root.path});},{key:root.path}));}
         else {
             const sorted=entries.slice().sort((a,b)=>Number(b.dir)-Number(a.dir)||a.name.localeCompare(b.name));
             sorted.forEach(e=>{const full=path.replace(/\/$/,'')+'/'+e.name;const item={key:full,entry:e};tile(e.name,full,e.dir?'📁':'📄',()=>{if(e.dir){focusKey='';request('list',{path:full});}else if(full.toLowerCase().endsWith('.apk'))request('install',{path:full});else context(item);},item);});
             if(!sorted.length)tile(tr('Dossier vide'),path,'📁',()=>context({key:path}),{key:path});
         }
-        const bs=tiles();(bs.find(b=>b.dataset.key===focusKey)||bs[0])?.focus();
+        if(focusKey.startsWith('dev:')){const c=chips().find(b=>b.dataset.key===focusKey);if(c){c.focus();return;}}
+        const bs=tiles();(bs.find(b=>b.dataset.key===focusKey)||bs[0]||chips()[0])?.focus();
     }
     window.onTvLongPress=()=>{const b=document.activeElement;if(panel.contains(b)&&b.fileItem)context(b.fileItem);};
     function keys(e){
         if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace'].includes(e.key))return;
         e.preventDefault();e.stopImmediatePropagation();
         if(e.key==='Escape'||e.key==='Backspace'){back();return;}
+        if(!menu){
+            const cs=chips(),c=cs.indexOf(document.activeElement);
+            if(c>=0){
+                if(e.key==='Enter'){cs[c].click();return;}
+                if(e.key==='ArrowLeft'&&c>0)cs[c-1].focus();
+                if(e.key==='ArrowRight'&&c<cs.length-1)cs[c+1].focus();
+                if(e.key==='ArrowDown'){const t=tiles()[0];if(t){t.focus();panel.scrollTop=0;}}
+                return;
+            }
+        }
         const bs=menu?Array.from(menu.querySelectorAll('button:not(:disabled)')):tiles(),i=bs.indexOf(document.activeElement);
         if(e.key==='Enter'){if(i>=0)bs[i].click();return;}
-        if(i<0){bs[0]?.focus();return;}
+        if(i<0){(bs[0]||(!menu&&chips()[0]))?.focus();return;}
         let n=i;
         if(menu){if(e.key==='ArrowUp')n=i-1;if(e.key==='ArrowDown')n=i+1;}
-        else{if(e.key==='ArrowLeft'&&i%5>0)n=i-1;if(e.key==='ArrowRight'&&i%5<4)n=i+1;if(e.key==='ArrowUp')n=i-5;if(e.key==='ArrowDown')n=i+5;}
+        else{
+            if(e.key==='ArrowLeft'&&i%5>0)n=i-1;if(e.key==='ArrowRight'&&i%5<4)n=i+1;if(e.key==='ArrowDown')n=i+5;
+            if(e.key==='ArrowUp'){if(i<5){const cs=chips();(cs.find(b=>b.dataset.key==='dev:'+device)||cs[0])?.focus();panel.scrollTop=0;return;}n=i-5;}
+        }
         if(n>=0&&n<bs.length)bs[n].focus();
     }
     document.addEventListener('keydown',keys,true);
+    const FILE_ERRORS={no_associated_device:'Aucun appareil associé',remote_storage:'Stockage distant indisponible',unreachable:'Appareil injoignable : Appteka doit être ouvert dessus, sur le même Wi-Fi',
+        fs_refused:'Accès aux fichiers refusé sur l’appareil',fs_forbidden:'Accès aux fichiers refusé sur l’appareil',fs_storage:'Autorise l’accès au stockage sur l’appareil puis réessaie',
+        unauthorized:'Cet appareil a oublié la TV : reconnecte-le avec « Rechercher des appareils »',dir_transfer:'Les dossiers ne passent pas d’un appareil à l’autre : copie les fichiers',
+        storage:'Espace insuffisant',read_only:'Dossier en lecture seule',too_big:'Fichier trop volumineux'};
     window.onLocalFilesResult=raw=>{let data;try{data=JSON.parse(raw);}catch(e){data={ok:false,error:'files_error'};}busy=false;
-        if(pending==='access'){roots=data.access==='full'?(data.roots||[]):[];const primary=roots.find(r=>String(r.path).replace(/\/$/,'')==='/storage/emulated/0');if(primary&&!path){focusKey='';request('list',{path:primary.path});return;}}
+        if(pending==='access'){access=data.access||'';roots=data.access==='full'?(data.roots||[]):[];const primary=roots.find(r=>String(r.path).replace(/\/$/,'')==='/storage/emulated/0');if(primary&&!path){if(!focusKey.startsWith('dev:'))focusKey='';request('list',{path:primary.path});return;}}
         else if(pending==='list'&&data.ok){path=data.path;parent=data.parent||null;entries=data.entries||[];writable=!!data.writable;}
-        else if(pending==='copy'||pending==='move'){if(data.ok)clipboard=[];else if(Array.isArray(data.failedPaths))clipboard=data.failedPaths;if(data.ok){request('list',{path});return;}}
+        else if(pending==='copy'||pending==='move'||pending==='transfer'){if(data.ok)clipboard=[];else if(Array.isArray(data.failedPaths)){const keep=data.failedPaths;clipSizes=clipboard.map((c,i)=>keep.includes(c)?clipSizes[i]:null).filter(x=>x!==null);clipboard=clipboard.filter(c=>keep.includes(c));}if(data.ok){request('list',{path});return;}}
         if(['mkdir','rename','delete'].includes(pending)&&data.ok){request('list',{path});return;}
         if(pending==='send'&&data.ok)error=tr('Fichier envoyé')+' : '+data.sentTo;
-        if(data.ok===false)error=data.error==='no_associated_device'?tr('Aucun appareil associé'):data.error==='remote_storage'?tr('Stockage distant indisponible'):String(data.error||'files_error');draw();
+        if(pending==='access'&&data.ok!==false&&device&&!roots.length)error=tr(FILE_ERRORS.fs_storage);
+        if(data.ok===false)error=FILE_ERRORS[data.error]?tr(FILE_ERRORS[data.error]):String(data.error||'files_error');
+        // Transfert partiel : relister la destination pour voir ce qui est arrivé.
+        if(pending==='transfer'&&data.ok===false&&data.count>0&&path){const msg=error;request('list',{path});error=msg;return;}
+        draw();
     };
     request('access');
 }
