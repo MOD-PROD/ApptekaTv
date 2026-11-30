@@ -1817,7 +1817,7 @@ function openHtmlFiles() {
     }
     document.addEventListener('keydown',keys,true);
     window.onLocalFilesResult=raw=>{let data;try{data=JSON.parse(raw);}catch(e){data={ok:false,error:'files_error'};}busy=false;
-        if(pending==='access'){roots=data.access==='full'?(data.roots||[]):[];}
+        if(pending==='access'){roots=data.access==='full'?(data.roots||[]):[];const primary=roots.find(r=>String(r.path).replace(/\/$/,'')==='/storage/emulated/0');if(primary&&!path){focusKey='';request('list',{path:primary.path});return;}}
         else if(pending==='list'&&data.ok){path=data.path;parent=data.parent||null;entries=data.entries||[];writable=!!data.writable;}
         else if(pending==='copy'||pending==='move'){if(data.ok)clipboard=[];else if(Array.isArray(data.failedPaths))clipboard=data.failedPaths;if(data.ok){request('list',{path});return;}}
         if(['mkdir','rename','delete'].includes(pending)&&data.ok){request('list',{path});return;}
