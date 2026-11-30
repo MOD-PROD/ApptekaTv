@@ -256,10 +256,43 @@ function onDownload(app) {
     call('install', app.id);
 }
 
+// TV: mask incomplete cards and align scrolling to complete card boundaries.
+function updateWholeCards(box) {
+    if (IS_MOBILE || !box) return;
+    const bounds = box.getBoundingClientRect();
+    const css = getComputedStyle(box);
+    const left = bounds.left + parseFloat(css.paddingLeft || 0);
+    const right = bounds.right - parseFloat(css.paddingRight || 0);
+    for (const card of box.querySelectorAll('.app-card')) {
+        const rect = card.getBoundingClientRect();
+        const width = card.offsetWidth;
+        const center = (rect.left + rect.right) / 2;
+        card.style.opacity = center - width / 2 >= left - 1 && center + width / 2 <= right + 1 ? '' : '0';
+    }
+}
+function alignWholeCard(card) {
+    const box = card.closest('.apps-row');
+    if (!box || IS_MOBILE) return false;
+    const css = getComputedStyle(box);
+    const rect = box.getBoundingClientRect();
+    const left = rect.left + parseFloat(css.paddingLeft || 0);
+    const right = rect.right - parseFloat(css.paddingRight || 0);
+    const cards = [...box.querySelectorAll('.app-card')];
+    const index = cards.indexOf(card);
+    const step = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : card.offsetWidth;
+    const count = Math.max(1, Math.floor((right - left + step - card.offsetWidth + 1) / Math.max(1, step)));
+    const first = Math.max(0, Math.round(box.scrollLeft / Math.max(1, step)));
+    const target = index < first ? index : index >= first + count ? index - count + 1 : first;
+    box.scrollTo({left: Math.max(0, target * step), behavior: 'instant'});
+    updateWholeCards(box);
+    return true;
+}
+window.addEventListener('resize', () => document.querySelectorAll('.apps-row').forEach(updateWholeCards));
+document.addEventListener('scroll', e => { if (e.target.classList?.contains('apps-row')) updateWholeCards(e.target); }, true);
 function focusCard(card) {
     if (!card) return;
     card.focus({ preventScroll: true });
-    card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    if (alignWholeCard(card)) { card.closest('.row')?.scrollIntoView({behavior:'instant',block:'nearest'}); } else card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
 }
 
 // ------------------------------------------------------------ rangées
@@ -351,6 +384,7 @@ function fillRow(key) {
         apps.forEach(app => box.appendChild(createAppCard(app)));
     }
     box.scrollLeft = scroll;
+    if (!IS_MOBILE) requestAnimationFrame(() => updateWholeCards(box));
     const hidden = raw && apps ? raw.length - apps.length : 0;
     row.querySelector('.row-count').textContent = apps && apps.length ? apps.length : '';
     const lbl = row.querySelector('.row-label'); if (lbl) lbl.textContent = iconFor(key).name;
