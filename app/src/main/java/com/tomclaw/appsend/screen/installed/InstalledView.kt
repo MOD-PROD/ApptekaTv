@@ -18,6 +18,7 @@ import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.installed.adapter.app.AppItem
 import com.tomclaw.appsend.screen.installed.adapter.app.isUpdateBusy
+import com.tomclaw.appsend.util.isTvDevice
 import com.tomclaw.appsend.util.applyBottomInsets
 import com.tomclaw.appsend.util.ActionItem
 import com.tomclaw.appsend.util.ActionsAdapter
@@ -175,7 +176,7 @@ class InstalledViewImpl(
         ).takeIf { item.otherEdition != null }
         val actions = listOfNotNull(
             ActionItem(MENU_UPDATE, context.getString(R.string.update), R.drawable.ic_system_update)
-                .takeIf { item.update != null && !item.updateState.isUpdateBusy() },
+                .takeIf { context.isTvDevice() && item.update != null && !item.updateState.isUpdateBusy() },
             otherEdition,
             ActionItem(MENU_RUN, context.getString(R.string.run_app), R.drawable.ic_run),
             sendTarget?.let { ActionItem(MENU_SHARE, context.getString(R.string.tv_send_to, it), R.drawable.ic_share) }
