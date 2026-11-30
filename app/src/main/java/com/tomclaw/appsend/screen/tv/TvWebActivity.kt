@@ -1037,7 +1037,7 @@ class TvWebActivity : AppCompatActivity() {
                                 check(apkStorage.delete(apk.fileName.removeSuffix(".apk")))
                             } else {
                                 val request = com.tomclaw.appsend.install.InstallRequest(key = apk.fileName, label = apk.fileName, uri = apk.uri)
-                                runOnUiThread { startActivity(com.tomclaw.appsend.install.createInstallActivityIntent(this, request)) }
+                                runOnUiThread { startActivity(com.tomclaw.appsend.install.createInstallActivityIntent(this@TvWebActivity, request)) }
                             }
                         }
                         "launch", "uninstall", "details" -> {
@@ -1083,7 +1083,7 @@ class TvWebActivity : AppCompatActivity() {
                         "install" -> {
                             val file = htmlFiles.file(path)
                             require(file.name.endsWith(".apk", ignoreCase = true))
-                            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.provider", file)
+                            val uri = androidx.core.content.FileProvider.getUriForFile(this@TvWebActivity, "$packageName.provider", file)
                             runOnUiThread {
                                 runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
                                     .onFailure { toast(getString(R.string.files_cannot_open, file.name)) }
