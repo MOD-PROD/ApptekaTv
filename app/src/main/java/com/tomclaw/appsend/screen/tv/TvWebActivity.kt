@@ -1048,7 +1048,24 @@ class TvWebActivity : AppCompatActivity() {
                     when (op) {
                         "apks" -> {
                             apkStorage.listApkFiles().forEach {
-                                items.put(JSONObject().put("id", it.fileName).put("name", it.fileName).put("detail", it.size.toString() + " B"))
+                                val item = JSONObject().put("id", it.fileName).put("name", it.fileName).put("detail", it.size.toString() + " B")
+                                runCatching {
+                                    val path = apkStorage.getFilePath(it.fileName.removeSuffix(".apk")) ?: error("no_path")
+                                    val info = packageManager.getPackageArchiveInfo(path, 0)?.applicationInfo ?: error("no_info")
+                                    info.sourceDir = path
+                                    info.publicSourceDir = path
+                                    item.put("name", info.loadLabel(packageManager).toString())
+                                    val drawable = info.loadIcon(packageManager)
+                                    val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+                                    try {
+                                        drawable.setBounds(0, 0, 96, 96)
+                                        drawable.draw(android.graphics.Canvas(bitmap))
+                                        val bytes = java.io.ByteArrayOutputStream()
+                                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+                                        item.put("icon", "data:image/png;base64," + android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP))
+                                    } finally { bitmap.recycle() }
+                                }
+                                items.put(item)
                             }
                         }
                         "apps" -> {
