@@ -151,7 +151,7 @@ class TvWebActivity : AppCompatActivity() {
         pendingPairLabel = savedInstanceState?.getString("pendingPairLabel")
 
         webView = WebView(this)
-        webView.setBackgroundColor(0xffe0e5ec.toInt())
+        webView.setBackgroundColor(0xff050507.toInt())
         setContentView(webView)
         webView.requestFocus()
 
@@ -461,8 +461,8 @@ class TvWebActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                handler.postDelayed({ playStartupAnimation() }, GRAVITY_FALLBACK_MS)
-                handler.postDelayed({ replayPendingOpen() }, GRAVITY_FALLBACK_MS + PENDING_OPEN_DELAY_MS)
+                playStartupAnimation()
+                handler.postDelayed({ replayPendingOpen() }, PENDING_OPEN_DELAY_MS)
             }
         }
 
