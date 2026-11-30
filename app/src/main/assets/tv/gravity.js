@@ -8,6 +8,13 @@
 // Sur la TV, l'intro joue quand même (3 s, n'importe quelle touche la coupe).
 window.playGravitySplash = function (force, options) {
     const stay = !!(options && options.stay);
+    if (force !== true && !stay) {
+        try {
+            const raw = window.Android && typeof window.Android.getPref === 'function'
+                ? window.Android.getPref('settings') : localStorage.getItem('tv_settings');
+            if (JSON.parse(raw || '{}')?.splashEnabled === false) return;
+        } catch (e) { /* default: enabled */ }
+    }
     if (!Element.prototype.animate) { console.log('[gravity] Web Animations indisponible'); return; }
     const tv = !document.documentElement.classList.contains('mobile');
     if (!force && !tv && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
