@@ -1272,7 +1272,8 @@ class TvWebActivity : AppCompatActivity() {
                             else -> htmlFilesDevices.remote(device, req)
                         }
                     }
-                    if (op != "access" && htmlFiles.access().optString("access") != "full")
+                    // Gonzo 01/12 (lenteur) : simple test de permission, au lieu de relire tous les stockages à chaque ordre.
+                    if (op != "access" && htmlFiles.accessMode() != "full")
                         throw IllegalStateException("storage_permission")
                     when (op) {
                         "access" -> htmlFiles.access()

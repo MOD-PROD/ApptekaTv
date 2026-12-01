@@ -51,6 +51,9 @@ class LocalFilesBackend(context: Context) : FilesBackend {
     override val local = true
 
     val needsSettingsScreen: Boolean get() = storage.needsSettingsScreen
+
+    /** Gonzo 01/12 : vérification rapide de la permission (sans relire les stockages). */
+    fun accessMode(): String = storage.accessMode()
     fun openAllFilesSettings(): Boolean = storage.openAllFilesSettings()
 
     private fun roots(): List<File> = storage.roots().map { it.file }
