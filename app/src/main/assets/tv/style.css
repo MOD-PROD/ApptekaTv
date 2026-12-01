@@ -207,6 +207,19 @@ html, body {
 }
 .apps-row::-webkit-scrollbar { height: 0; }
 
+/* Mosaïque : une seule rubrique affichée -> grille verticale de 6 tuiles, sans icône de catégorie. */
+.content.single .row { display: block !important; margin-bottom: 0; }
+.content.single .row-icon { display: none !important; }
+.content.single .row-label { display: none !important; }
+.content.single .apps-row {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+    overflow: visible;
+    padding: 18px var(--sx) 22px 16px;
+}
+.content.single .app-card { width: auto !important; flex: none; min-width: 0; }
+
 /* ---------------- Cartes ---------------- */
 .app-card {
     flex: 0 0 calc(132px * var(--cs, 1));

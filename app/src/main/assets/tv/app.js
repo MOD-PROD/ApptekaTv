@@ -41,7 +41,7 @@ if (IS_MOBILE) {
     }, 0), true);
 }
 const PAIR_MODAL = document.getElementById('pair-modal');
-const DEFAULT_SOURCES = ['cat:37', 'cat:27']; // TV, Entertainment
+const DEFAULT_SOURCES = ['cat:37']; // TV seulement (Gonzo 01/12) : une seule rubrique = affichage mosaïque
 const LONG_PRESS_MS = 600;
 const ALL_ABIS = [
     ['arm64-v8a', 'ARM 64 bits'],
@@ -98,6 +98,13 @@ const settings = Object.assign(
     loadJson('settings', {}) || {}
 );
 // Première installation : thème sombre ; ne pas écraser les choix existants.
+// Gonzo 01/12 : l'accueil n'affiche que la rubrique TV par défaut. Une seule fois, on remplace
+// l'ancien réglage par défaut (TV + Entertainment) ; un choix personnalisé n'est pas touché.
+if (settings.homeV !== 1) {
+    const old = settings.sources;
+    if (Array.isArray(old) && old.length === 2 && old[0] === 'cat:37' && old[1] === 'cat:27') settings.sources = ['cat:37'];
+    settings.homeV = 1; saveSettings();
+}
 if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'green'; settings.accent = 'green'; } settings.skinV = 3; saveSettings(); }
 let favorites = loadJson('favorites', []);
 const rowData = {};           // key -> [apps] | null (erreur) | undefined (en cours)
@@ -285,6 +292,8 @@ function buildRows() {
     const iconFocused = a && a.classList.contains('row-icon');
 
     ROWS.innerHTML = '';
+    // Une seule rubrique : mosaïque verticale (6 tuiles par ligne), sans icône de catégorie.
+    ROWS.classList.toggle('single', keys.length === 1);
     if (!keys.length) {
         ROWS.innerHTML = '<div class="empty-hint">Aucune catégorie affichée. Sélectionne + en haut à droite pour en choisir.</div>';
     }
@@ -1460,6 +1469,25 @@ function setupFocusManagement() {
         const box = focused.parentElement;
         const cards = Array.from(box.querySelectorAll('.app-card'));
         const idx = cards.indexOf(focused);
+
+        // Mosaïque (une seule rubrique) : flèches haut/bas = ligne précédente/suivante, même colonne.
+        if (ROWS.classList.contains('single') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            const r = focused.getBoundingClientRect();
+            const down = e.key === 'ArrowDown';
+            let best = null, bestD = Infinity;
+            cards.forEach(c => {
+                if (c === focused) return;
+                const b = c.getBoundingClientRect();
+                if (down ? b.top <= r.top + 8 : b.top >= r.top - 8) return;
+                const d = Math.abs(b.top - r.top) * 1000 + Math.abs(b.left - r.left);
+                if (d < bestD) { bestD = d; best = c; }
+            });
+            if (best) { focusCard(best); best.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+            else if (!down) focusSearchBox();
+            return;
+        }
+        if (ROWS.classList.contains('single') && e.key === 'ArrowLeft' && idx === 0) { e.preventDefault(); return; }
 
         if (e.key === 'ArrowRight') { e.preventDefault(); focusCard(cards[idx + 1]); }
         else if (e.key === 'ArrowLeft') {

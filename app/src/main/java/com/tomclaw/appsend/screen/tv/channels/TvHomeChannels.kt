@@ -33,6 +33,7 @@ object TvHomeChannels {
     private const val TAG = "TvHomeChannels"
     const val CHANNEL_NEW = "atv_new_apps"
     const val CHANNEL_UPDATES = "atv_updates"
+    private const val TV_CATEGORY_ID = 37
     private const val MAX_PROGRAMS = 20
     private const val CALL_TIMEOUT_S = 30L
     private const val PREFS = "tv_channels"
@@ -56,7 +57,8 @@ object TvHomeChannels {
 
         // 1) Nouvelles applications (chaîne par défaut, affichée d'office par le lanceur).
         runCatching {
-            val apps = api.getTopList(appId = null, locale = locale)
+            // Rubrique TV seulement (comme l'accueil d'Appteka TV).
+            val apps = api.getTopList(appId = null, locale = locale, categoryId = TV_CATEGORY_ID)
                 .timeout(CALL_TIMEOUT_S, TimeUnit.SECONDS).blockingGet()
                 .result.files.orEmpty().take(MAX_PROGRAMS)
             val tiles = apps.map { Tile(it.appId, it.title, it.verName, it.icon) }
