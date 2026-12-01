@@ -72,7 +72,7 @@ object TvHomeChannels {
             val certs = installed.mapNotNull { app -> app.editionKey?.let { app.packageName to it } }.toMap()
             val byPackage = installed.associateBy { it.packageName }
             val entries = api.checkUpdates(
-                CheckUpdatesRequest(locale, installed.associate { it.packageName to it.verCode }, certs)
+                CheckUpdatesRequest(locale, installed.associate { it.packageName to it.verCode }, certs, com.tomclaw.appsend.dto.DeviceInfo(abis = android.os.Build.SUPPORTED_ABIS.toList(), sdk = android.os.Build.VERSION.SDK_INT))
             ).timeout(CALL_TIMEOUT_S, TimeUnit.SECONDS).blockingGet().result.entries.orEmpty()
             val tiles = entries
                 .filter { e ->
