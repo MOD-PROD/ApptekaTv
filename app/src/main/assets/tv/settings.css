@@ -291,3 +291,20 @@ html:not(.mobile) #html-management button:focus-visible {
 .installed-panel .inst-menu-list { background: var(--bg, #202328); padding: 20px; display: grid; gap: 8px; min-width: 320px; max-height: 88vh; overflow: auto; }
 .installed-panel .inst-menu-list button { margin: 0; text-align: start; }
 .installed-panel .inst-menu-title { font-weight: 700; margin-bottom: 6px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Gonzo 01/12 : « la navigation est lente dans Fichiers » (box MIBOX4). Chaque tuile était un
+   .btn avec flou d'arrière-plan + zoom animé : des centaines de couches floues à recalculer à
+   chaque déplacement. Dans le gestionnaire de fichiers et ses fenêtres : pas de flou, pas
+   d'animation, focus par simple bordure ; les tuiles hors écran ne sont pas dessinées. */
+#html-files, #html-files .glass, #html-files .btn, .tv-ov, .tv-ov .glass, .tv-ov .btn {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+#html-files .btn, .tv-ov .btn { transition: none !important; }
+#html-files .btn:focus, .tv-ov .btn:focus {
+    transform: none !important;
+    box-shadow: 0 0 0 3px var(--accent-light, #8be28b) !important;
+    border-color: var(--accent-light, #8be28b) !important;
+    background: rgba(255, 255, 255, 0.16);
+}
+#html-files .file-tile { content-visibility: auto; contain-intrinsic-size: 110px; contain: layout paint; }
