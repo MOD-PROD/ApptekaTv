@@ -293,7 +293,10 @@ jobs:
               gh release create beta-latest release/update.json --target "$SOURCE_SHA" --title "Appteka TV beta channel" --prerelease --latest=false
             fi
           else
-            OLD=$(gh release download --pattern update.json --output - | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
-            test "$VERSION_CODE" -gt "$OLD"
+            # First Stable: no "latest" (non-prerelease) release exists yet.
+            if gh release view --json tagName >/dev/null 2>&1; then
+              OLD=$(gh release download --pattern update.json --output - | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
+              test "$VERSION_CODE" -gt "$OLD"
+            fi
             gh release create "$DEST" release/apptekatv-release.apk release/update.json --target "$SOURCE_SHA" --title "Appteka TV $VERSION_CODE" --generate-notes --latest
           fi
