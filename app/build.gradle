@@ -133,6 +133,9 @@ dependencies {
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
     implementation 'androidx.annotation:annotation:1.10.0'
     implementation 'androidx.exifinterface:exifinterface:1.4.2'
+    // ATV : chaînes de l'écran d'accueil Android TV + rafraîchissement périodique
+    implementation 'androidx.tvprovider:tvprovider:1.0.0'
+    implementation 'androidx.work:work-runtime-ktx:2.10.1'
 
     ksp 'androidx.annotation:annotation:1.10.0'
     implementation 'com.google.android.material:material:1.14.0'

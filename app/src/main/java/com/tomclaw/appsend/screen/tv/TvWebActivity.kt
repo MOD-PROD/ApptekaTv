@@ -160,11 +160,60 @@ class TvWebActivity : AppCompatActivity() {
         if (isTv) startTvLink()
         if (savedInstanceState == null) updateController.check(channel = com.tomclaw.appsend.update.UpdateChannel.get(this)) // canal choisi dans Paramètres
         handleInvite(intent)
+        if (savedInstanceState == null) handleChannelOpen(intent)
+        setupHomeChannels()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleInvite(intent)
+        handleChannelOpen(intent)
+    }
+
+    // ------------------------------------------- Chaînes de l'écran d'accueil Android TV
+
+    /** Fiche demandée par une tuile de l'écran d'accueil, ouverte dès que la page est prête. */
+    private var pendingChannelApp: String? = null
+    private var pageReady = false
+
+    private val channelBrowsableLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+
+    /** Rafraîchissement horaire des chaînes + proposition (une seule fois) d'afficher « Mises à jour ». */
+    private fun setupHomeChannels() {
+        if (!com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.isSupported(this)) return
+        com.tomclaw.appsend.screen.tv.channels.TvChannelsWorker.schedule(this)
+        // Laisse le temps au premier rafraîchissement de créer la chaîne avant de proposer de l'afficher.
+        disposables.add(
+            Single.fromCallable {
+                com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.pendingBrowsableRequest(this) ?: -1L
+            }
+                .delaySubscription(CHANNEL_BROWSABLE_DELAY_S, TimeUnit.SECONDS)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ id ->
+                    if (id < 0 || isFinishing || isDestroyed) return@subscribe
+                    runCatching {
+                        channelBrowsableLauncher.launch(
+                            Intent(androidx.tvprovider.media.tv.TvContractCompat.ACTION_REQUEST_CHANNEL_BROWSABLE)
+                                .putExtra(androidx.tvprovider.media.tv.TvContractCompat.EXTRA_CHANNEL_ID, id)
+                        )
+                    }.onFailure { Log.w(TAG, "Demande d'affichage de la chaîne impossible", it) }
+                }, { Log.w(TAG, "Chaînes d'accueil", it) })
+        )
+    }
+
+    private fun handleChannelOpen(intent: Intent?) {
+        if (intent?.action != com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.ACTION_OPEN_APP) return
+        val appId = intent.getStringExtra(com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.EXTRA_APP_ID) ?: return
+        intent.removeExtra(com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.EXTRA_APP_ID)
+        if (pageReady) js("onChannelOpen", mapOf("id" to appId)) else pendingChannelApp = appId
+    }
+
+    private fun replayChannelOpen() {
+        val appId = pendingChannelApp ?: return
+        pendingChannelApp = null
+        js("onChannelOpen", mapOf("id" to appId))
     }
 
     /** ATV proximité : un appareil du Wi-Fi a demandé l'association → afficher le QR et le code. */
@@ -463,6 +512,7 @@ class TvWebActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 playStartupAnimation()
                 handler.postDelayed({ replayPendingOpen() }, PENDING_OPEN_DELAY_MS)
+                handler.postDelayed({ pageReady = true; replayChannelOpen() }, PENDING_OPEN_DELAY_MS)
             }
         }
 
@@ -1591,6 +1641,7 @@ class TvWebActivity : AppCompatActivity() {
         private const val MAX_PAGES = 5
         private const val GRAVITY_FALLBACK_MS = 1500L
         private const val PENDING_OPEN_DELAY_MS = 1000L
+        private const val CHANNEL_BROWSABLE_DELAY_S = 20L
         private const val AI_STATUS_PENDING = "pending"
         private const val AI_POLL_INTERVAL_MS = 4000L
         private const val AI_POLL_TIMEOUT_MS = 3 * 60 * 1000L

@@ -27,7 +27,11 @@ import retrofit2.HttpException
 import java.io.IOException
 import java.util.concurrent.Executors
 
-class Appteka : Application() {
+class Appteka : Application(), androidx.work.Configuration.Provider {
+
+    // ATV : InitializationProvider est retiré du manifeste, WorkManager s'initialise à la demande ici.
+    override val workManagerConfiguration: androidx.work.Configuration
+        get() = androidx.work.Configuration.Builder().build()
 
     lateinit var component: AppComponent
         private set

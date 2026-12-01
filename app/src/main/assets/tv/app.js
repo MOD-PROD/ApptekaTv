@@ -1527,6 +1527,16 @@ window.onRemoteOpen = function (json) {
     STATUS.textContent = o.install ? `Installation demandée par ${o.device}` : `Envoyé par ${o.device}`;
 };
 
+// Tuile d'une chaîne de l'écran d'accueil Android TV : ouvre directement la fiche de l'appli.
+window.onChannelOpen = function (json) {
+    const o = typeof json === 'string' ? JSON.parse(json) : json;
+    PAIR_MODAL.classList.add('hidden');
+    if (!PICKER.classList.contains('hidden')) closePicker();
+    if (!SETTINGS.classList.contains('hidden')) closeSettings();
+    if (!STORE_EDITOR.classList.contains('hidden')) closeStoreEditor();
+    window.TvDetails.open(o.id, null);
+};
+
 // Retour (Gonzo 24/11) : depuis n'importe quel écran, retour direct à l'accueil.
 // Déjà sur l'accueil : renvoie false et Android gère le double appui pour quitter.
 window.onTvBack = function () {

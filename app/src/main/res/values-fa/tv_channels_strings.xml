@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ATV : chaînes de l'écran d'accueil Android TV -->
+<resources>
+    <string name="tv_channel_new_apps">برنامه‌های جدید</string>
+    <string name="tv_channel_updates">به‌روزرسانی‌های موجود</string>
+</resources>
