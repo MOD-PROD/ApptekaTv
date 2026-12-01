@@ -97,6 +97,24 @@ class TvAppsClient(private val context: Context, val connection: TvLinkSender.Co
     fun fsInstall(path: String): JSONObject =
         checked(TvLink.request(connection.address, order("fs_install").put("path", path)))
 
+    /** Copie native sur la TV de [paths] vers le dossier [destDir]. */
+    fun fsCopy(paths: List<String>, destDir: String): JSONObject =
+        checked(
+            TvLink.request(
+                connection.address,
+                order("fs_copy").put("paths", org.json.JSONArray(paths)).put("path", destDir),
+            )
+        )
+
+    /** Déplace [paths] vers [destDir] sur la TV (Couper / Coller). */
+    fun fsMove(paths: List<String>, destDir: String): JSONObject {
+        val response = TvLink.request(
+            connection.address,
+            order("fs_move").put("paths", org.json.JSONArray(paths)).put("path", destDir),
+        )
+        return if (response.has("failedPaths")) response else checked(response)
+    }
+
     /** Copie le fichier [path] de la TV dans [sink]. */
     fun fsPull(path: String, sink: java.io.OutputStream, progress: (Long, Long) -> Unit): JSONObject =
         checked(TvLink.pull(connection.address, order("fs_pull").put("path", path), sink, progress, 0..TvFiles.MAX_FILE_BYTES))
@@ -134,7 +152,8 @@ class TvAppsClient(private val context: Context, val connection: TvLinkSender.Co
         if (response.optBoolean("ok")) return response
         val error = response.optString("error", "refused").take(32)
         // Le jeton a été révoqué sur la TV (« Oublier ») : retour à « Ce téléphone ».
-        if (error == "unauthorized") TvTarget.forget(context)
+        // Gonzo 30/11 : avec plusieurs appareils, oublier celui qui a refusé (et pas le dernier choisi).
+        if (error == "unauthorized") TvTarget.forget(context, connection)
         throw TvRemoteException(error)
     }
 

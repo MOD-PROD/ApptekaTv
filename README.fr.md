@@ -42,14 +42,19 @@ Les versions peuvent différer selon le canal. Une version Test plus récente ne
 
 | Fonction | Où |
 |---|---|
-| Association téléphone ↔ TV par QR code ou code affiché, confirmée sur la TV, liaison chiffrée (TLS) | téléphone, tablette, TV |
+| Association téléphone ↔ TV par QR code, code affiché ou recherche « À proximité », confirmée sur la TV, liaison chiffrée (TLS) | téléphone, tablette, TV |
 | Plusieurs appareils associés, choisis par un appui long sur l'icône d'appareil | téléphone, tablette |
 | « Installer sur la TV » depuis les écrans natifs d'Appteka | téléphone, tablette |
-| Applis installées de la TV : liste, lancement, mise à jour, désinstallation | téléphone, TV |
-| Gestionnaire de fichiers à distance (téléphone ↔ TV) | téléphone, tablette |
+| Applis installées : mosaïque plein écran, filtres, tri, applis système, menu contextuel (appui long sur OK), lancement, mise à jour, désinstallation, « Envoyer vers… » un autre appareil | téléphone, TV |
+| Gestionnaire de fichiers multi-appareils : ligne des appareils (TV, téléphones associés, appareils trouvés en Wi-Fi par mDNS ou sondage du réseau local), navigation à la télécommande, créer, renommer, supprimer, copier, couper, coller, installer un APK, transferts entre appareils | TV, téléphone |
+| Gestion des APK locaux : mosaïque avec icônes et noms réels, installation, actions à l'appui long | TV |
+| Chaînes de l'écran d'accueil Android TV : « Nouvelles applications » et « Mises à jour disponibles », avec diagnostic dans « À propos » | TV |
+| Accueil TV : rangées de catégories, rubrique TV en mosaïque, recherche, détails, téléchargements | TV |
+| Raccourcis d'en-tête (fichiers, APK, applis installées), réglages en grille 2×4, écran de démarrage désactivable | TV |
+| Mise à jour intégrée (OTA) par canal Test, Beta ou Stable, choisi dans les réglages | TV, téléphone |
 | Connexion de la TV au compte Appteka depuis le téléphone | téléphone, TV |
-| Thèmes Neuro sombre/clair et Glass sombre/clair, couleur d’accent (Beta 2324) | TV |
-| Interface TV multilingue (16 langues dans le dictionnaire de développement ; traductions à vérifier) | tous |
+| Thèmes Neuro sombre/clair et Glass sombre/clair, couleur d’accent | TV |
+| Interface TV multilingue (16 langues ; traductions à vérifier) | tous |
 
 Le téléphone trouve la TV sur le réseau local par DNS-SD (`_apptekatv._tcp`, port 8336 par défaut). Code de la liaison : `app/src/main/java/com/tomclaw/appsend/tvlink/` et `.../target/`.
 
@@ -79,7 +84,7 @@ L'identifiant `app.modprod.apptekatv` permet de l'installer à côté de l'Appte
 
 ## Compilation
 
-Le workflow **Build TV APK** (`.github/workflows/build-tv-apk.yml`) se lance à chaque push sur `main`, `develop` et les branches `atv/...` (workflow actuel de développement). Il produit un APK de débogage et un APK de production signé avec la clé ModProd (secrets du dépôt). Sur `develop`, un push réussi publie Test ; la promotion Beta manuelle réutilise le même APK signé et vérifie son SHA-256. Stable est réservé à `main` ; le mécanisme de promotion Beta vers Stable devra y être intégré et validé avant utilisation. Les branches temporaires ne doivent pas publier d’OTA.
+Le workflow **Build TV APK** (`.github/workflows/build-tv-apk.yml`) se lance à chaque push sur `main`, `develop` et les branches `atv/...` (workflow actuel de développement). Il produit un APK de débogage et un APK de production signé avec la clé ModProd (secrets du dépôt). Sur `develop`, un push réussi publie Test ; la promotion Beta manuelle réutilise le même APK signé et vérifie son SHA-256. Stable est réservé à `main` : un lancement manuel du workflow sur `main` promeut une Beta existante sans recompilation, après avoir vérifié que le code de l'application est identique. Les branches temporaires ne doivent pas publier d’OTA.
 
 En local (JDK 17, SDK Android plateforme 37) :
 

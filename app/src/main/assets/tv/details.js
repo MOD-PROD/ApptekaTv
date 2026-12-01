@@ -416,6 +416,21 @@
         if (document.documentElement.classList.contains('mobile')) btns.push(['send-tv', '📺 Envoyer à la TV', '']);
         if (d.authorId) btns.push(['author', 'Store de ' + (d.author || 'l\'auteur'), '']);
 
+        const signature = JSON.stringify(btns);
+        const existingProgress = box.querySelector('.d-progress');
+        if (box.dataset.actionSignature === signature && existingProgress && progress) {
+            const temp = document.createElement('div');
+            temp.innerHTML = progress;
+            const label = existingProgress.querySelector('.d-progress-label');
+            const nextLabel = temp.querySelector('.d-progress-label');
+            if (label.textContent !== nextLabel.textContent) label.textContent = nextLabel.textContent;
+            const fill = existingProgress.querySelector('.d-progress-fill');
+            const nextFill = temp.querySelector('.d-progress-fill');
+            fill.classList.toggle('indeterminate', nextFill.classList.contains('indeterminate'));
+            fill.style.width = nextFill.style.width;
+            return;
+        }
+        box.dataset.actionSignature = signature;
         box.innerHTML = btns.map(([act, label, cls]) =>
             `<button class="btn focusable ${cls}" data-fk="act-${act}" data-action="${act}">${label}</button>`
         ).join('') + progress;

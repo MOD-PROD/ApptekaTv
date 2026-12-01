@@ -14,10 +14,22 @@
                 document.querySelector('meta[name=viewport]').setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
                 document.documentElement.classList.add('mobile');
             }
+            // TV : l'interface reste masquée (fond sombre) jusqu'au départ de l'intro Gravity,
+            // pour ne pas apparaître une première fois avant l'animation. Sécurité : 2,5 s.
+            var splash = true;
+            try {
+                var raw = window.Android && typeof window.Android.getPref === 'function' ? window.Android.getPref('settings') : localStorage.getItem('tv_settings');
+                splash = !raw || JSON.parse(raw).splashEnabled !== false;
+            } catch (e) { /* intro activée par défaut */ }
+            if (tv && splash) {
+                document.documentElement.classList.add('tv-booting');
+                setTimeout(function () { document.documentElement.classList.remove('tv-booting'); }, 2500);
+            }
         })();
     </script>
     <link rel="stylesheet" href="style.css" class="skin-classic">
     <link rel="stylesheet" href="details.css" class="skin-classic">
+    <link rel="stylesheet" href="glass-light.css" class="skin-classic">
     <link rel="stylesheet" href="green.css" class="skin-green" media="not all">
     <link rel="stylesheet" href="green-details.css" class="skin-green" media="not all">
     <link rel="stylesheet" href="settings.css">
@@ -29,8 +41,18 @@
 
     <div class="safe-area">
         <header class="header">
-            <div class="logo"><button class="logo-fun logo-fun-wide" id="btn-fun" type="button" title="Gravité !"><img class="logo-store" src="logo-store.webp" alt="Appteka TV Store"></button></div>
+            <div class="logo"><button class="logo-fun logo-fun-wide" id="btn-fun" type="button" title="À propos"><img class="logo-store" src="logo-store.webp" alt="Appteka TV Store"></button></div>
             <div class="header-right">
+                <!-- ATV: raccourcis header (mêmes actions que la barre icônes Store téléphone) - icônes originales smartphone -->
+                <button class="hbtn glass tv-only" id="btn-files" type="button" title="Explorateur de fichiers">
+                    <span class="hbtn-icon i-files" aria-hidden="true"></span>
+                </button>
+                <button class="hbtn glass tv-only" id="btn-distro" type="button" title="Gestion et installation des APK">
+                    <span class="hbtn-icon i-downloaded" aria-hidden="true"></span>
+                </button>
+                <button class="hbtn glass tv-only" id="btn-installed" type="button" title="Gestion des applications">
+                    <span class="hbtn-icon i-installed" aria-hidden="true"></span>
+                </button>
                 <!-- TV : QR / code d'association du portable (remplace « Liaison portable » des Paramètres) -->
                 <button class="hbtn glass tv-only" id="btn-pair" type="button" title="Associer un portable">
                     <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>
@@ -112,6 +134,7 @@
     <script src="i18n.js"></script>
     <script src="nav.js"></script>
     <script src="gravity.js"></script>
+    <script src="about.js"></script>
     <script src="app.js"></script>
     <script src="details.js"></script>
 </body>

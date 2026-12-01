@@ -2,7 +2,7 @@ name: Build TV APK
 
 on:
   push:
-    branches: [ main, 'atv/**' ]
+    branches: [ main, develop, 'atv/**' ]
   workflow_dispatch:
     inputs:
       publish:
@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'push' || inputs.publish != true || inputs.channel == 'test'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -46,6 +47,16 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" || echo "platform 37 indisponible, AGP tentera le téléchargement"
 
+      - name: Install native build tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.3.13750724" "cmake;3.22.1"
+
+      - name: Build host implementation for filesystem unit tests
+        run: |
+          cc -shared -fPIC -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            app/src/main/cpp/atomic_move.c -o "$RUNNER_TEMP/libatv_move.so"
+          echo "ATV_MOVE_TEST_LIBRARY=$RUNNER_TEMP/libatv_move.so" >> "$GITHUB_ENV"
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
@@ -64,6 +75,23 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew assembleStandardDebug --stacktrace
+
+      - name: Enable emulator acceleration
+        if: github.ref == 'refs/heads/develop'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Check atomic moves on Android
+        if: github.ref == 'refs/heads/develop'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: ./gradlew connectedStandardDebugAndroidTest --stacktrace
 
       - name: Find APK
         id: apk
@@ -149,7 +177,7 @@ jobs:
           retention-days: 30
 
       - name: Publish selected release channel
-        if: (inputs.publish == true || github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.release.outputs.built == 'true'
+        if: steps.release.outputs.built == 'true' && ((github.ref == 'refs/heads/develop' && (github.event_name == 'push' || (inputs.publish == true && (inputs.channel == 'test' || inputs.channel == 'beta')))) || (github.ref == 'refs/heads/main' && inputs.publish == true && inputs.channel == 'stable'))
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_CODE: ${{ inputs.version_code || steps.release.outputs.version_code }}
@@ -193,4 +221,82 @@ jobs:
             else
               gh release create "$CHANNEL-latest" release/update.json --target "$GITHUB_SHA" --title "Appteka TV $CHANNEL channel" --prerelease --latest=false
             fi
+          fi
+
+  promote:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.channel != 'test'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: apptekatv-ota-promotion
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CHANNEL: ${{ inputs.channel }}
+      VERSION_CODE: ${{ inputs.version_code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Promote exact signed APK
+        run: |
+          set -euo pipefail
+          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]
+          if [ "$CHANNEL" = beta ]; then
+            test "$GITHUB_REF" = refs/heads/develop
+            SOURCE="v${VERSION_CODE}-test"
+            DEST="v${VERSION_CODE}-beta"
+          elif [ "$CHANNEL" = stable ]; then
+            test "$GITHUB_REF" = refs/heads/main
+            SOURCE="v${VERSION_CODE}-beta"
+            DEST="v${VERSION_CODE}"
+          else
+            exit 1
+          fi
+          git fetch origin "refs/tags/$SOURCE:refs/tags/$SOURCE"
+          SOURCE_SHA=$(git rev-list -n 1 "$SOURCE")
+          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+          if [ "$CHANNEL" = stable ]; then
+            git diff --quiet "$SOURCE_SHA" "$GITHUB_SHA" -- app build.gradle.kts settings.gradle.kts gradle gradle.properties
+          fi
+          mkdir -p release
+          gh release download "$SOURCE" --pattern apptekatv-release.apk --pattern update.json --dir release
+          export SOURCE DEST
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          p=pathlib.Path("release/apptekatv-release.apk")
+          m=pathlib.Path("release/update.json")
+          d=json.loads(m.read_text())
+          assert d["packageName"]=="app.modprod.apptekatv"
+          assert d["versionCode"]==int(os.environ["VERSION_CODE"])
+          assert d["channel"]==("test" if os.environ["CHANNEL"]=="beta" else "beta")
+          assert d["size"]==p.stat().st_size
+          assert d["sha256"]==hashlib.sha256(p.read_bytes()).hexdigest()
+          d["channel"]=os.environ["CHANNEL"]
+          d["url"]="https://github.com/MOD-PROD/ApptekaTv/releases/download/"+os.environ["DEST"]+"/apptekatv-release.apk"
+          m.write_text(json.dumps(d))
+          PY
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs release/apptekatv-release.apk
+          INFO=$("$BT/aapt" dump badging release/apptekatv-release.apk)
+          grep -q "package: name='app.modprod.apptekatv' versionCode='$VERSION_CODE'" <<< "$INFO"
+          if [ "$CHANNEL" = beta ]; then
+            if gh release view beta-latest >/dev/null 2>&1; then
+              OLD=$(gh release download beta-latest --pattern update.json --output - | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
+              test "$VERSION_CODE" -gt "$OLD"
+            fi
+            gh release create "$DEST" release/apptekatv-release.apk release/update.json --target "$SOURCE_SHA" --title "Appteka TV Beta $VERSION_CODE" --notes "APK Test promu sans recompilation. Autorisations explorateur et copier/couper/coller restent à valider." --prerelease --latest=false
+            if gh release view beta-latest >/dev/null 2>&1; then
+              gh release upload beta-latest release/update.json --clobber
+            else
+              gh release create beta-latest release/update.json --target "$SOURCE_SHA" --title "Appteka TV beta channel" --prerelease --latest=false
+            fi
+          else
+            # First Stable: no "latest" (non-prerelease) release exists yet.
+            if gh release view --json tagName >/dev/null 2>&1; then
+              OLD=$(gh release download --pattern update.json --output - | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
+              test "$VERSION_CODE" -gt "$OLD"
+            fi
+            gh release create "$DEST" release/apptekatv-release.apk release/update.json --target "$SOURCE_SHA" --title "Appteka TV $VERSION_CODE" --generate-notes --latest
           fi

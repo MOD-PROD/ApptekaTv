@@ -1,6 +1,7 @@
 package com.tomclaw.appsend.screen.installed
 
 import android.content.Context
+import com.tomclaw.appsend.util.isTvDevice
 import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
 
@@ -10,12 +11,17 @@ interface InstalledPreferencesProvider {
 
     fun isShowSystemApps(): Boolean
 
+    fun isShowUserApps(): Boolean = true
+
+    /** ATV : vrai sur TV / box (barre filtres-tri-affichage) ; le téléphone garde son comportement. */
+    fun isTvLayout(): Boolean = false
+
     fun getSortOrder(): SortOrder
 
 }
 
 class InstalledPreferencesProviderImpl(
-    context: Context
+    private val context: Context
 ) : InstalledPreferencesProvider {
 
     private val preferences: SharedPreferences = context.getSharedPreferences(
@@ -29,6 +35,12 @@ class InstalledPreferencesProviderImpl(
     override fun isShowSystemApps(): Boolean {
         return preferences.getBoolean(SHOW_SYSTEM_APPS_PREF_KEY, false)
     }
+
+    // Filtre « Utilisateur » réservé à la TV : le téléphone montre toujours ses applications.
+    override fun isShowUserApps(): Boolean =
+        !isTvLayout() || preferences.getBoolean("pref_installed_user", true)
+
+    override fun isTvLayout(): Boolean = context.isTvDevice()
 
     override fun getSortOrder(): SortOrder {
         val order = preferences.getString(SORT_ORDER_PREF_KEY, SORT_ORDER_ASCENDING)

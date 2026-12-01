@@ -17,6 +17,8 @@ import com.google.android.material.snackbar.Snackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.installed.adapter.app.AppItem
+import com.tomclaw.appsend.screen.installed.adapter.app.isUpdateBusy
+import com.tomclaw.appsend.util.isTvDevice
 import com.tomclaw.appsend.util.applyBottomInsets
 import com.tomclaw.appsend.util.ActionItem
 import com.tomclaw.appsend.util.ActionsAdapter
@@ -120,6 +122,8 @@ class InstalledViewImpl(
         recycler.itemAnimator = DefaultItemAnimator()
         recycler.itemAnimator?.changeDuration = DURATION_MEDIUM
 
+        if (context.isTvDevice()) setupTvOptions()
+
         refresher.setOnRefreshListener { refreshRelay.accept(Unit) }
 
         retryButton.clicks(retryRelay)
@@ -127,6 +131,73 @@ class InstalledViewImpl(
         // Insets: the list keeps its last row clear of the
         // navigation bar while still scrolling underneath it.
         recycler.applyBottomInsets()
+    }
+
+
+    private fun setupTvOptions() {
+        val prefs = context.getSharedPreferences(context.packageName + "_preferences", android.content.Context.MODE_PRIVATE)
+        val bar = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val user = android.widget.CheckBox(context).apply {
+            text = context.getString(R.string.installed_filter_user)
+            isChecked = prefs.getBoolean("pref_installed_user", true)
+        }
+        val system = android.widget.CheckBox(context).apply {
+            text = context.getString(R.string.installed_filter_system)
+            isChecked = prefs.getBoolean(SHOW_SYSTEM_APPS_PREF_KEY, false)
+        }
+        if (!user.isChecked && !system.isChecked) user.isChecked = true
+        fun saveFilters() {
+            prefs.edit().putBoolean("pref_installed_user", user.isChecked)
+                .putBoolean(SHOW_SYSTEM_APPS_PREF_KEY, system.isChecked).apply()
+            refreshRelay.accept(Unit)
+        }
+        user.setOnCheckedChangeListener { _, checked ->
+            if (!checked && !system.isChecked) user.isChecked = true else saveFilters()
+        }
+        system.setOnCheckedChangeListener { _, checked ->
+            if (!checked && !user.isChecked) system.isChecked = true else saveFilters()
+        }
+        bar.addView(user)
+        bar.addView(system)
+        val keys = arrayOf(SORT_ORDER_ASCENDING, SORT_ORDER_DESCENDING, SORT_ORDER_INSTALL_TIME, SORT_ORDER_UPDATE_TIME, SORT_ORDER_APP_SIZE)
+        val labels = arrayOf(R.string.sort_order_ascending, R.string.sort_order_descending, R.string.sort_order_install_time, R.string.sort_order_update_time, R.string.sort_order_app_size).map { context.getString(it) }.toTypedArray()
+        val sort = android.widget.Button(context)
+        fun sortLabel() {
+            sort.text = labels[keys.indexOf(prefs.getString(SORT_ORDER_PREF_KEY, SORT_ORDER_ASCENDING)).coerceAtLeast(0)]
+        }
+        sortLabel()
+        sort.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(context).setTitle(R.string.installed_sort)
+                .setItems(labels) { _, index ->
+                    prefs.edit().putString(SORT_ORDER_PREF_KEY, keys[index]).apply()
+                    sortLabel()
+                    refreshRelay.accept(Unit)
+                }.show()
+        }
+        bar.addView(sort)
+        val modes = arrayOf(R.string.installed_display_mosaic, R.string.installed_display_compact, R.string.installed_display_list, R.string.installed_display_details).map { context.getString(it) }.toTypedArray()
+        val mode = android.widget.Button(context)
+        fun applyMode(index: Int) {
+            mode.text = modes[index]
+            recycler.layoutManager = when (index) {
+                0 -> androidx.recyclerview.widget.GridLayoutManager(context, 3)
+                1 -> androidx.recyclerview.widget.GridLayoutManager(context, 5)
+                else -> LinearLayoutManager(context)
+            }
+        }
+        applyMode(prefs.getInt("pref_installed_display", 2).coerceIn(0, 3))
+        mode.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(context).setTitle(R.string.installed_display)
+                .setItems(modes) { _, index ->
+                    prefs.edit().putInt("pref_installed_display", index).apply()
+                    applyMode(index)
+                }.show()
+        }
+        bar.addView(mode)
+        toolbar.addView(bar, Toolbar.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     override fun showProgress() {
@@ -173,10 +244,17 @@ class InstalledViewImpl(
             R.drawable.ic_info
         ).takeIf { item.otherEdition != null }
         val actions = listOfNotNull(
+            ActionItem(MENU_UPDATE, context.getString(R.string.update), R.drawable.ic_system_update)
+                .takeIf { context.isTvDevice() && item.update != null && !item.updateState.isUpdateBusy() },
             otherEdition,
             ActionItem(MENU_RUN, context.getString(R.string.run_app), R.drawable.ic_run),
-            sendTarget?.let { ActionItem(MENU_SHARE, context.getString(R.string.tv_send_to, it), R.drawable.ic_share) }
+            // TV / box : « Partager » reste toujours présent ; l'envoi à l'appareil associé est une action en plus.
+            // Téléphone : inchangé (« Send to <TV> » remplace le partage quand une TV est connue).
+            if (context.isTvDevice()) ActionItem(MENU_SHARE, context.getString(R.string.share_apk), R.drawable.ic_share)
+            else sendTarget?.let { ActionItem(MENU_SHARE, context.getString(R.string.tv_send_to, it), R.drawable.ic_share) }
                 ?: ActionItem(MENU_SHARE, context.getString(R.string.share_apk), R.drawable.ic_share),
+            sendTarget?.takeIf { context.isTvDevice() }
+                ?.let { ActionItem(MENU_SEND_TO, context.getString(R.string.tv_send_to, it), R.drawable.ic_share) },
             ActionItem(MENU_EXTRACT, context.getString(R.string.extract_apk), R.drawable.ic_floppy),
             ActionItem(MENU_UPLOAD, context.getString(R.string.upload_apk), R.drawable.ic_cloud_upload),
             ActionItem(MENU_BLUETOOTH, context.getString(R.string.bluetooth_apk), R.drawable.ic_bluetooth),
@@ -277,6 +355,8 @@ const val MENU_DETAILS = 9
 const val MENU_REMOVE = 10
 const val MENU_OTHER_EDITION = 11
 const val MENU_OPEN_OTHER_EDITION = 12
+const val MENU_UPDATE = 13
+const val MENU_SEND_TO = 14
 
 private const val DURATION_MEDIUM = 300L
 

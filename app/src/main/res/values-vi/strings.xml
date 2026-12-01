@@ -602,4 +602,12 @@
     <string name="install_failed_android_too_old">Ứng dụng này cần phiên bản Android mới hơn.</string>
     <string name="install_failed_app_too_old">Ứng dụng này quá cũ so với phiên bản Android của bạn.</string>
     <string name="install_action_free_space">Giải phóng dung lượng</string>
+    <string name="installed_filter_user">Người dùng</string>
+    <string name="installed_filter_system">Hệ thống</string>
+    <string name="installed_sort">Sắp xếp</string>
+    <string name="installed_display">Hiển thị</string>
+    <string name="installed_display_mosaic">Lưới</string>
+    <string name="installed_display_compact">Thu gọn</string>
+    <string name="installed_display_list">Danh sách</string>
+    <string name="installed_display_details">Chi tiết</string>
 </resources>

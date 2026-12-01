@@ -187,7 +187,7 @@ object TvLink {
         value.length in 1..200 && !value.startsWith(".") && value.none { it == '/' || it == '\\' || it < ' ' }
 
     /** ATV-09 : ordres « Fichiers » traités hors du verrou de la liaison (hors flux). */
-    internal val FS_TYPES = setOf("fs_access", "fs_list", "fs_mkdir", "fs_rename", "fs_delete", "fs_install")
+    internal val FS_TYPES = setOf("fs_access", "fs_list", "fs_mkdir", "fs_rename", "fs_delete", "fs_install", "fs_copy", "fs_move")
 
     /** Ordres « Downloaded » : traités hors du verrou de la liaison (lecture des archives). */
     /** ATV (compte Appteka de la TV depuis le téléphone) : la TV appelle le serveur Appteka avant de répondre. */
@@ -219,6 +219,53 @@ object TvLink {
             val tv = UUID.fromString(response.getString("tv")).toString()
             return Pairing(host, port, tv, "", pin) to response
         }
+    }
+
+    /**
+     * Association sans code (Gonzo 26/11) : demande à un appareil vu sur le Wi-Fi d'accepter ce
+     * téléphone ; son utilisateur répond OK ou Refuser à l'écran. TLS sans empreinte connue :
+     * l'empreinte vue ici est mémorisée, comme après le code. Erreurs : « refused » (refus ou
+     * pas de réponse), « unavailable »/« busy »/« unauthorized » (pas d'écran ou ancienne version :
+     * revenir au code).
+     */
+    internal fun pairRequest(host: String, port: Int, install: String = ""): Pair<Pairing, JSONObject> {
+        validateLocalEndpoint(host, port)
+        val factory = TvTls.codeHandshakeContext().socketFactory
+        (factory.createSocket() as SSLSocket).use { socket ->
+            socket.enabledProtocols = socket.supportedProtocols.filter { it == "TLSv1.2" || it == "TLSv1.3" }.toTypedArray()
+            socket.connect(InetSocketAddress(connectHost(host), port), TIMEOUT_MS)
+            socket.soTimeout = TIMEOUT_MS
+            socket.startHandshake()
+            val certificate = socket.session.peerCertificates.single()
+            val pin = TvFrames.digest(certificate.encoded).joinToString("") { "%02x".format(it) }
+            TvFrames.write(socket.outputStream, JSONObject().put("v", 2).put("type", "pair_request")
+                .put("device", deviceName()).put("install", install).toString())
+            socket.soTimeout = PAIR_RESPONSE_TIMEOUT_MS // l'utilisateur de la TV répond
+            val response = JSONObject(TvFrames.read(socket.inputStream))
+            check(response.optBoolean("ok")) { response.optString("error", "refused") }
+            val tv = UUID.fromString(response.getString("tv")).toString()
+            return Pairing(host, port, tv, "", pin) to response
+        }
+    }
+
+    /**
+     * Gonzo 01/12 (« Rechercher des appareils » ne trouve rien sur la box) : sonde directe d'une
+     * adresse du réseau local quand mDNS/NSD ne passe pas. Port fermé → null rapidement ; sinon
+     * `hello` (sans jeton, ne donne aucun droit) : nom, identifiant et type de l'appareil.
+     */
+    fun probe(host: String, port: Int = DEFAULT_PORT, connectMs: Int = 350): JSONObject? = try {
+        validateLocalEndpoint(host, port)
+        val factory = TvTls.codeHandshakeContext().socketFactory
+        (factory.createSocket() as SSLSocket).use { socket ->
+            socket.enabledProtocols = socket.supportedProtocols.filter { it == "TLSv1.2" || it == "TLSv1.3" }.toTypedArray()
+            socket.connect(InetSocketAddress(host, port), connectMs)
+            socket.soTimeout = 2500
+            socket.startHandshake()
+            TvFrames.write(socket.outputStream, JSONObject().put("v", 2).put("type", "hello").toString())
+            JSONObject(TvFrames.read(socket.inputStream)).takeIf { it.optBoolean("ok") && it.optString("tv").isNotEmpty() }
+        }
+    } catch (_: Exception) {
+        null
     }
 
     /**
@@ -441,6 +488,17 @@ object TvLink {
         var onPairInvite: ((device: String) -> Unit)? = null
         private var lastInviteAt = 0L
 
+        /**
+         * Association sans code (Gonzo 26/11, « Recherche + OK sur la TV ») : l'utilisateur de
+         * cet appareil accepte ou refuse avec la télécommande (appelé sur le fil principal ;
+         * répondre une seule fois). Null quand aucun écran ne peut poser la question : le
+         * téléphone revient alors à l'association par code.
+         */
+        @Volatile
+        var confirmPairRequest: ((device: String, answer: (Boolean) -> Unit) -> Unit)? = null
+        private var pairRequestBusy = false
+        private var lastPairRequestAt = 0L
+
         /** Dernière erreur d'une connexion entrante (type seulement), pour le diagnostic. */
         @Volatile
         var lastError: String? = null
@@ -610,6 +668,8 @@ object TvLink {
                             val consumed = synchronized(this) { pairingWindow.finishCode(attempt) }
                             if (consumed) confirmedToken(msg) else error("expired")
                         }
+                    } else if (msg.optInt("v") == 2 && msg.optString("type") == "pair_request") {
+                        pairRequest(msg)
                     } else if (msg.optInt("v") == 2 && msg.optString("type") == "pair") {
                         val refused = synchronized(this) { checkSecret(msg) }
                         refused ?: confirmedToken(msg)
@@ -745,6 +805,24 @@ object TvLink {
                     TvFiles.delete(roots, paths).also { result ->
                         paths.take(20).forEach { log(entry.device, "delete", it) }
                         if (!result.optBoolean("ok")) Log.w(TAG, "fs_delete partial: ${result.optString("error")}")
+                    }
+                }
+                "fs_copy" -> {
+                    val array = msg.optJSONArray("paths") ?: return error("bad_request")
+                    if (array.length() !in 1..500) return error("bad_request")
+                    val paths = (0 until array.length()).map { array.optString(it) }
+                    TvFiles.copy(roots, paths, path).also { result ->
+                        paths.take(20).forEach { log(entry.device, "copy", it + " → " + path) }
+                        if (!result.optBoolean("ok")) Log.w(TAG, "fs_copy partial: ${result.optString("error")}")
+                    }
+                }
+                "fs_move" -> {
+                    val array = msg.optJSONArray("paths") ?: return error("bad_request")
+                    if (array.length() !in 1..500) return error("bad_request")
+                    val paths = (0 until array.length()).map { array.optString(it) }
+                    TvFiles.move(roots, paths, path).also { result ->
+                        paths.take(20).forEach { log(entry.device, "move", it + " → " + path) }
+                        if (!result.optBoolean("ok")) Log.w(TAG, "fs_move partial: ${result.optString("error")}")
                     }
                 }
                 "fs_install" -> {
@@ -980,6 +1058,29 @@ object TvLink {
             answered.set(true) // a late answer is ignored
             if (!inTime || !accepted.get()) return error("refused")
             return synchronized(this) { issueToken(msg) }
+        }
+
+        /**
+         * Association sans code : l'appareil demande, l'utilisateur d'ici accepte à l'écran.
+         * Une seule question à la fois, au plus une toutes les 10 s (un voisin du Wi-Fi ne
+         * peut pas inonder l'écran). Hors du verrou pendant l'attente de la réponse.
+         */
+        private fun pairRequest(msg: JSONObject): JSONObject {
+            val ask = confirmPairRequest ?: return error("unavailable")
+            synchronized(this) {
+                val now = SystemClock.elapsedRealtime()
+                if (pairRequestBusy || lastPairRequestAt != 0L && now - lastPairRequestAt < INVITE_INTERVAL_MS) {
+                    return error("busy")
+                }
+                pairRequestBusy = true
+                lastPairRequestAt = now
+            }
+            try {
+                if (!askTv(ask, TvTokens.cleanDevice(msg.optString("device")))) return error("refused")
+                return synchronized(this) { issueToken(msg) }
+            } finally {
+                synchronized(this) { pairRequestBusy = false }
+            }
         }
 
         private fun issueToken(msg: JSONObject): JSONObject {
