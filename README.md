@@ -23,7 +23,7 @@
 
 One APK for phones, tablets and Android TV:
 
-- **On the TV** — a lightweight interface designed for the remote control (D-pad), usable on its own: installed apps, category rows, search, downloads, app details, settings.
+- **On the TV** — a lightweight interface designed for the remote control (D-pad), usable on its own: category rows, search, downloads, app details, installed apps, a multi-device file manager, local APK management, Android TV home screen channels and settings.
 - **On the phone** — the original Appteka (native screens, no web view), with a target switcher **📱 Phone / 📺 TV**. In TV mode, the phone acts *as if it were the TV*: the catalog shows what suits the TV, **Install** installs the app **on the TV**, **My apps** lists the apps **installed on the TV** (launch, update, uninstall), and your Appteka account is shared with the TV.
 
 The catalog, downloads and installation remain Appteka's own. Remote file management and account linking are also available, with validation ongoing.
@@ -48,6 +48,23 @@ The connection between phone and TV is encrypted, each phone gets its own token,
 | Stable | Coming soon — no final release yet |
 
 The Beta may contain bugs. File access permissions and copy, cut and paste still require validation.
+
+## Features
+
+| Feature | Where |
+|---|---|
+| Phone ↔ TV pairing by QR code, on-screen code or "Nearby" search, confirmed on the TV, encrypted link (TLS) | phone, tablet, TV |
+| Several paired devices, picked with a long press on the device icon | phone, tablet |
+| "Install on TV" from Appteka's native screens | phone, tablet |
+| Installed apps: fullscreen mosaic, filters, sort, system apps toggle, context menu (long press OK), launch, update, uninstall, "Send to…" another device | phone, TV |
+| Multi-device file manager: device row (TV, paired phones, devices found on Wi-Fi via mDNS or a local network scan), remote-control navigation, create, rename, delete, copy, cut, paste, install APK, transfers between devices | TV, phone |
+| Local APK management: mosaic with real icons and labels, install, long-press actions | TV |
+| Android TV home screen channels: "New apps" and "Updates available", with diagnostics in "About" | TV |
+| TV home: category rows, TV section as a mosaic, search, details, downloads | TV |
+| Header shortcuts (files, APKs, installed apps), 2×4 settings grid, optional startup splash | TV |
+| Built-in OTA updates on the Test, Beta or Stable channel, chosen in settings | TV, phone |
+| Linking the TV to your Appteka account from the phone | phone, TV |
+| 16-language TV interface (translations under review) | all |
 
 ## Design and customization
 
