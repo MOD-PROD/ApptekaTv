@@ -98,6 +98,9 @@ class InstalledPresenterUpdateTest {
         picker = false,
         preferencesProvider = object : InstalledPreferencesProvider by unused<InstalledPreferencesProvider>() {
             override fun isShowSystemApps(): Boolean = false
+            // ATV (develop) : filtre « applis utilisateur » et disposition TV, téléphone ici.
+            override fun isShowUserApps(): Boolean = true
+            override fun isTvLayout(): Boolean = false
             override fun getSortOrder(): SortOrder = SortOrder.ASCENDING
         },
         interactor = object : InstalledInteractor by unused<InstalledInteractor>() {
