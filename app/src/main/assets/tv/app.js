@@ -1798,6 +1798,8 @@ function openDeviceScan(onAdded, onclose) {
         const found = data.ok ? (data.found || []) : [];
         if (!found.length) ov.note(data.ok ? 'Aucun appareil trouvé. Appteka doit être ouvert sur l’autre appareil, avec « Piloter cet appareil à distance » activé.' : 'Recherche impossible');
         else ov.note('Choisis un ou plusieurs appareils à connecter :');
+        // Gonzo 01/12 : aide au diagnostic (l'autre appareil doit être sur le même réseau).
+        if (!found.length && data.self) { const ip = ov.note(''); ip.textContent = 'IP TV : ' + data.self; ip.setAttribute('data-no-i18n', ''); ip.style.opacity = '0.7'; }
         found.forEach(d => {
             const b = ov.button((d.id ? '✓ ' : '＋ ') + d.name, () => {
                 waiting = b; b.textContent = '⏳ ' + d.name; b.dataset.name = d.name;
