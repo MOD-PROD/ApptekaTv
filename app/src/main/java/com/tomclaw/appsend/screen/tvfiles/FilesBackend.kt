@@ -26,6 +26,8 @@ interface FilesBackend {
     fun rename(path: String, name: String): JSONObject
     fun delete(paths: List<String>): JSONObject
     fun install(path: String): JSONObject
+    fun copy(paths: List<String>, destDir: String): JSONObject
+    fun move(paths: List<String>, destDir: String): JSONObject
 }
 
 class RemoteFilesBackend(val client: TvAppsClient) : FilesBackend {
@@ -37,6 +39,8 @@ class RemoteFilesBackend(val client: TvAppsClient) : FilesBackend {
     override fun rename(path: String, name: String) = client.fsRename(path, name)
     override fun delete(paths: List<String>) = client.fsDelete(paths)
     override fun install(path: String) = client.fsInstall(path)
+    override fun copy(paths: List<String>, destDir: String) = client.fsCopy(paths, destDir)
+    override fun move(paths: List<String>, destDir: String) = client.fsMove(paths, destDir)
 }
 
 class LocalFilesBackend(context: Context) : FilesBackend {
@@ -47,6 +51,9 @@ class LocalFilesBackend(context: Context) : FilesBackend {
     override val local = true
 
     val needsSettingsScreen: Boolean get() = storage.needsSettingsScreen
+
+    /** Gonzo 01/12 : vérification rapide de la permission (sans relire les stockages). */
+    fun accessMode(): String = storage.accessMode()
     fun openAllFilesSettings(): Boolean = storage.openAllFilesSettings()
 
     private fun roots(): List<File> = storage.roots().map { it.file }
@@ -68,6 +75,11 @@ class LocalFilesBackend(context: Context) : FilesBackend {
     override fun mkdir(parent: String, name: String) = checked(TvFiles.mkdir(roots(), parent, name))
     override fun rename(path: String, name: String) = checked(TvFiles.rename(roots(), path, name))
     override fun delete(paths: List<String>) = checked(TvFiles.delete(roots(), paths))
+    override fun copy(paths: List<String>, destDir: String) = checked(TvFiles.copy(roots(), paths, destDir))
+    override fun move(paths: List<String>, destDir: String): JSONObject {
+        val response = TvFiles.move(roots(), paths, destDir)
+        return if (response.has("failedPaths")) response else checked(response)
+    }
 
     /** Fichier local vérifié (sous une racine, lisible), pour l'ouvrir ou l'installer. */
     override fun install(path: String): JSONObject {
@@ -92,6 +104,28 @@ class LocalFilesBackend(context: Context) : FilesBackend {
         try {
             val input = app.contentResolver.openInputStream(uri) ?: throw TvRemoteException("unreadable")
             input.use { source -> part.outputStream().use { source.copyTo(it) } }
+        } catch (e: Exception) {
+            part.delete()
+            throw e
+        }
+        return checked(TvFiles.complete(part, target)).optString("name", name)
+    }
+
+    /**
+     * Gonzo 30/11 (gestionnaire TV multi-appareils) : reçoit dans le dossier [dir] de cet appareil
+     * un fichier écrit par [write] (copie depuis un autre appareil). Renvoie le nom retenu.
+     */
+    fun receive(dir: String, name: String, size: Long, write: (java.io.OutputStream) -> Unit): String {
+        val (pair, problem) = TvFiles.incoming(roots(), dir, name, maxOf(size, 0))
+        val (part, target) = pair ?: run {
+            checked(problem ?: JSONObject().put("ok", false).put("error", "bad_request"))
+            error("unreachable")
+        }
+        try {
+            java.io.FileOutputStream(part).use { sink ->
+                write(sink)
+                sink.fd.sync()
+            }
         } catch (e: Exception) {
             part.delete()
             throw e

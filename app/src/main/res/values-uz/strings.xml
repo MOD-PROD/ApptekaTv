@@ -616,4 +616,12 @@
     <string name="install_failed_android_too_old">Bu ilovaga Android\'ning yangiroq versiyasi kerak.</string>
     <string name="install_failed_app_too_old">Bu ilova Android versiyangiz uchun juda eski.</string>
     <string name="install_action_free_space">Joy bo\'shatish</string>
+    <string name="installed_filter_user">Foydalanuvchi</string>
+    <string name="installed_filter_system">Tizim</string>
+    <string name="installed_sort">Saralash</string>
+    <string name="installed_display">Ko‘rinish</string>
+    <string name="installed_display_mosaic">Mozaika</string>
+    <string name="installed_display_compact">Ixcham</string>
+    <string name="installed_display_list">Ro‘yxat</string>
+    <string name="installed_display_details">Tafsilotlar</string>
 </resources>

@@ -12,11 +12,15 @@ const BTN_ADD = document.getElementById('btn-add');
 const BTN_SETTINGS = document.getElementById('btn-settings');
 const BTN_EXIT = document.getElementById('btn-exit');
 const BTN_PAIR = document.getElementById('btn-pair');
-// La gélule du logo : bouton « fun » qui relance le splash gravité
+if (BTN_PAIR) BTN_PAIR.remove();
+const BTN_FILES = document.getElementById('btn-files');
+const BTN_DISTRO = document.getElementById('btn-distro');
+const BTN_INSTALLED = document.getElementById('btn-installed');
+// Le logo : clic = gravité puis tuile « À propos » (version + mise à jour), voir about.js
 const BTN_FUN = document.getElementById('btn-fun');
 // Le bouton d'association n'existe que sur la TV (le portable n'affiche pas de QR)
-const HEADER_ITEMS = [BTN_FUN].concat(document.documentElement.classList.contains('mobile') ? [] : [BTN_PAIR])
-    .concat([BTN_SCOPE, SEARCH_BOX, BTN_ADD, BTN_SETTINGS, BTN_EXIT]);
+const HEADER_ITEMS = [BTN_FUN].concat(document.documentElement.classList.contains('mobile') ? [] : [BTN_FILES, BTN_DISTRO, BTN_INSTALLED])
+    .concat([BTN_SCOPE, SEARCH_BOX, BTN_ADD, BTN_SETTINGS, BTN_EXIT]).filter(Boolean);
 const PICKER = document.getElementById('picker');
 const PICKER_GRID = document.getElementById('picker-grid');
 const PICKER_TITLE = document.getElementById('picker-title');
@@ -37,7 +41,7 @@ if (IS_MOBILE) {
     }, 0), true);
 }
 const PAIR_MODAL = document.getElementById('pair-modal');
-const DEFAULT_SOURCES = ['cat:37', 'cat:27']; // TV, Entertainment
+const DEFAULT_SOURCES = ['cat:37']; // TV seulement (Gonzo 01/12) : une seule rubrique = affichage mosaïque
 const LONG_PRESS_MS = 600;
 const ALL_ABIS = [
     ['arm64-v8a', 'ARM 64 bits'],
@@ -75,6 +79,12 @@ function loadJson(key, def) {
     try { const v = getPref(key); return v ? JSON.parse(v) : def; } catch (e) { return def; }
 }
 
+// Canal de mise à jour mémorisé côté Android (stable, beta, test)
+function updateChannel() {
+    const c = call('getUpdateChannel');
+    return ['stable', 'beta', 'test'].includes(c) ? c : 'stable';
+}
+
 function call(fn, ...args) {
     if (window.Android && typeof window.Android[fn] === 'function') return window.Android[fn](...args.map(String));
     return undefined;
@@ -84,11 +94,18 @@ function call(fn, ...args) {
 
 let categories = [];          // [{id, name, icon}]
 const settings = Object.assign(
-    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'classic', accent: 'gold', archs: null, margin: 20 },
+    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'green', accent: 'green', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: true },
     loadJson('settings', {}) || {}
 );
 // Première installation : thème sombre ; ne pas écraser les choix existants.
-if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'classic'; settings.accent = 'gold'; } settings.skinV = 3; saveSettings(); }
+// Gonzo 01/12 : l'accueil n'affiche que la rubrique TV par défaut. Une seule fois, on remplace
+// l'ancien réglage par défaut (TV + Entertainment) ; un choix personnalisé n'est pas touché.
+if (settings.homeV !== 1) {
+    const old = settings.sources;
+    if (Array.isArray(old) && old.length === 2 && old[0] === 'cat:37' && old[1] === 'cat:27') settings.sources = ['cat:37'];
+    settings.homeV = 1; saveSettings();
+}
+if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'green'; settings.accent = 'green'; } settings.skinV = 3; saveSettings(); }
 let favorites = loadJson('favorites', []);
 const rowData = {};           // key -> [apps] | null (erreur) | undefined (en cours)
 const rowLoading = {};
@@ -275,6 +292,8 @@ function buildRows() {
     const iconFocused = a && a.classList.contains('row-icon');
 
     ROWS.innerHTML = '';
+    // Une seule rubrique : mosaïque verticale (6 tuiles par ligne), sans icône de catégorie.
+    ROWS.classList.toggle('single', keys.length === 1);
     if (!keys.length) {
         ROWS.innerHTML = '<div class="empty-hint">Aucune catégorie affichée. Sélectionne + en haut à droite pour en choisir.</div>';
     }
@@ -681,15 +700,38 @@ const ACCENTS = {
     coral: { label: 'Corail', rgb: [255, 132, 120] },
 };
 
+// Glass clair : variante foncée de l'accent pour les textes et icônes, assez contrastée
+// (rapport ≥ 4,5:1) sur les surfaces gris perle (#c9ced1). Les fonds d'accent gardent l'accent pur.
+function accentInk(rgb) {
+    const lum = c => {
+        const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const surface = lum([201, 206, 209]);
+    let k = 1, c = rgb;
+    while (k > 0.2 && (surface + 0.05) / (lum(c) + 0.05) < 4.5) {
+        k -= 0.04;
+        c = rgb.map(v => Math.round(v * k));
+    }
+    return `rgb(${c.join(', ')})`;
+}
+
+const BG_ANIMS = [['medium', 'Moyenne'], ['low', 'Faible'], ['off', 'Désactivée']];
+
 function applySkin() {
     // « neu » (néumorphisme clair) se pose par-dessus les feuilles du skin néumorphique
     // les deux néumorphismes partagent neu.css ; le vert ajoute la palette sombre (neu-dark)
     const green = settings.skin === 'green' || settings.skin === 'neu';
     const neu = green;
     const root = document.documentElement;
+    root.classList.toggle('glass-light', settings.skin === 'glass-light');
     root.classList.toggle('green-skin', green);
     root.classList.toggle('neu-skin', neu);
     root.classList.toggle('neu-dark', settings.skin === 'green');
+    // Arrière-plan animé des thèmes Glass : moyen (défaut), faible ou désactivé.
+    const anim = BG_ANIMS.some(([id]) => id === settings.bgAnim) ? settings.bgAnim : 'medium';
+    root.classList.toggle('bg-anim-low', anim === 'low');
+    root.classList.toggle('bg-anim-off', anim === 'off');
     const rgb = ACCENTS[settings.accent]?.rgb;
     root.classList.toggle('custom-accent', Boolean(rgb));
     for (const property of ['--accent-rgb', '--accent-light-rgb', '--accent-dark']) {
@@ -714,6 +756,7 @@ function applySkin() {
             else hue = 60 * ((r - g) / delta + 4);
         }
         root.style.setProperty('--capsule-hue-rotation', (((hue + 360) % 360) - 120).toFixed(1) + 'deg');
+        root.style.setProperty('--accent-ink', accentInk(activeAccent));
     }
     document.querySelectorAll('link.skin-classic').forEach(link => { link.media = green ? 'not all' : 'all'; });
     document.querySelectorAll('link.skin-green').forEach(link => { link.media = green ? 'all' : 'not all'; });
@@ -741,8 +784,17 @@ function openSettings() {
 }
 
 function closeSettings() {
+    expandedSettings = null;
     SETTINGS.classList.add('hidden');
     BTN_SETTINGS.focus();
+}
+
+function backFromSettings() {
+    if (!IS_MOBILE && expandedSettings !== null) {
+        const previous = expandedSettings;
+        expandedSettings = null;
+        renderSettings('section-' + previous);
+    } else closeSettings();
 }
 
 function renderSettings(focusKey) {
@@ -779,13 +831,22 @@ function renderSettings(focusKey) {
             <div class="set-sub">L'interface et le contenu Appteka (catégories, descriptions) suivent la langue choisie.</div>`)}
         ${settingsSection('appearance', 'Apparence', `
             <div class="set-row set-inline" role="group" aria-label="Skins">
-                <div class="set-label set-inline-label">Skins:</div>
-                ${[['classic', 'Noir et or'], ['green', 'Neuro sombre'], ['neu', 'Neuro clair']].map(([id, label]) => `
+                <div class="set-label set-inline-label">Thèmes :</div>
+                ${[['classic', 'Glass sombre'], ['glass-light', 'Glass clair'], ['green', 'Neuro sombre'], ['neu', 'Neuro clair']].map(([id, label]) => `
                     <button type="button" class="chip-toggle focusable ${settings.skin === id ? 'on' : ''}"
                             data-k="skin-${id}" data-skin="${id}" aria-pressed="${settings.skin === id}">
                         <span class="dot" aria-hidden="true"></span>${label}
                     </button>`).join('')}
             </div>
+            ${settings.skin === 'classic' || settings.skin === 'glass-light' ? `
+            <div class="set-row set-inline set-spacing" role="group" aria-label="Animer l'arrière-plan">
+                <div class="set-label set-inline-label">Animer l'arrière-plan :</div>
+                ${BG_ANIMS.map(([id, label]) => `
+                    <button type="button" class="chip-toggle focusable ${(settings.bgAnim || 'medium') === id ? 'on' : ''}"
+                            data-k="bganim-${id}" data-bganim="${id}" aria-pressed="${(settings.bgAnim || 'medium') === id}">
+                        <span class="dot" aria-hidden="true"></span>${label}
+                    </button>`).join('')}
+            </div>` : ''}
             <div class="set-row set-inline set-spacing" role="group" aria-label="Accent Color">
                 <div class="set-label set-inline-label" data-no-i18n>Accent Color:</div>
                 ${Object.entries(ACCENTS).filter(([id]) => id !== 'default').map(([id, { label, rgb }]) => `
@@ -821,16 +882,20 @@ function renderSettings(focusKey) {
             <div class="set-sub">Les apps sans architecture compatible sont masquées dans les rangées et dans les versions
                 d'une fiche. Cette TV : ${escapeHtml(deviceAbis.join(', '))}.</div>
         `)}
-        ${IS_MOBILE ? '' : settingsSection('tvlink', 'Portables associés', tvLinkHtml())}
+        ${IS_MOBILE ? '' : settingsSection('tvlink', 'Connexion smartphone', tvLinkHtml())}
         ${settingsSection('update', 'Mise à jour', `
             <div class="set-label">Mise à jour Appteka TV</div>
             <div class="set-sub">Version installée : ${escapeHtml(String(call('installedUpdateVersion') || 'indisponible'))}</div>
             <div class="set-row" role="group" aria-label="Canal de mise à jour">
-                <button class="btn focusable" type="button" data-k="self-update-stable" data-act="self-update" data-channel="stable">Stable</button>
-                <button class="btn focusable" type="button" data-k="self-update-beta" data-act="self-update" data-channel="beta">Bêta</button>
-                <button class="btn focusable" type="button" data-k="self-update-test" data-act="self-update" data-channel="test">Test</button>
+                ${[['stable', 'Stable'], ['beta', 'Bêta'], ['test', 'Test']].map(([id, label]) => {
+                    const cur = updateChannel();
+                    return `<button type="button" class="chip-toggle focusable ${cur === id ? 'on' : ''}"
+                            data-k="self-update-${id}" data-act="self-update" data-channel="${id}" aria-pressed="${cur === id}">
+                        <span class="dot" aria-hidden="true"></span>${label}
+                    </button>`;
+                }).join('')}
             </div>
-            <div class="set-sub">Choisir un canal pour rechercher une mise à jour.</div>`)}
+            <div class="set-sub">Canal utilisé pour les mises à jour : clic sur le logo de l'accueil pour vérifier et installer.</div>`)}
         ${call('isTvDisplayForced') ? settingsSection('forcetv', 'Affichage TV forcé', `
             <div class="set-sub">Ce téléphone affiche l'interface TV. Réglage du téléphone : Forcer l'affichage TV.</div>
             <div class="set-row">
@@ -843,11 +908,60 @@ function renderSettings(focusKey) {
             </button>
         </div>`;
 
+
+    // TV : huit tuiles racines, puis une seule rubrique détaillée.
+    // Les formulaires et commandes existants restent inchangés.
+    if (!IS_MOBILE) {
+        const compatibility = SETTINGS_PANEL.querySelector('[data-section="compatibility"]')?.closest('.set-section');
+        if (compatibility) compatibility.insertAdjacentHTML('beforebegin',
+            settingsSection('display', 'Affichage TV', '<div class="set-sub">Taille des cartes et marges d’écran.</div>'));
+        const appearanceBody = SETTINGS_PANEL.querySelector('#set-appearance');
+        const displayBody = SETTINGS_PANEL.querySelector('#set-display');
+        if (displayBody) displayBody.insertAdjacentHTML('beforeend', `<div class="set-row set-spacing"><button type="button" class="chip-toggle focusable ${settings.splashEnabled !== false ? 'on' : ''}" data-k="splash-toggle" data-act="splash-toggle" role="switch" aria-checked="${settings.splashEnabled !== false}"><span class="dot" aria-hidden="true"></span>Splashscreen au démarrage</button></div>`);
+        if (appearanceBody && displayBody) {
+            const sizing = appearanceBody.querySelector('.set-pair');
+            if (sizing) displayBody.appendChild(sizing);
+            const hint = [...appearanceBody.querySelectorAll('.set-sub')].find(x => x.textContent.includes('Marges :'));
+            if (hint) displayBody.appendChild(hint);
+        }
+        // L'export est disponible sous « Affichage TV » plutôt que perdu en mode grille.
+        const exportButton = SETTINGS_PANEL.querySelector('[data-act="export-config"]');
+        if (exportButton && displayBody) {
+            const exportSection = exportButton.closest('.set-section');
+            if (exportSection) displayBody.appendChild(exportSection);
+        }
+        const sections = [...SETTINGS_PANEL.children].filter(x =>
+            x.classList.contains('set-section') && x.querySelector(':scope > [data-section]'));
+        if (expandedSettings === null) {
+            const grid = document.createElement('div');
+            grid.className = 'set-grid';
+            for (const section of sections) {
+                const button = section.querySelector(':scope > [data-section]');
+                const label = button.textContent.replace('⌄', '').trim();
+                button.classList.remove('set-disclosure');
+                button.classList.add('set-grid-tile');
+                button.innerHTML = '<span class="tile-title">' + escapeHtml(label) + '</span>';
+                grid.appendChild(button);
+                section.remove();
+            }
+            SETTINGS_PANEL.querySelector('.set-hint').after(grid);
+        } else {
+            const selected = sections.find(x => x.querySelector(':scope > [data-section]')?.dataset.section === expandedSettings);
+            sections.forEach(x => { if (x !== selected) x.remove(); });
+            if (selected) {
+                const heading = selected.querySelector(':scope > [data-section]');
+                if (heading) { heading.classList.add('set-detail-title'); heading.disabled = true; }
+            }
+        }
+    }
+
     SETTINGS_PANEL.querySelectorAll('input[data-k]').forEach(i => { if (values[i.dataset.k] != null) i.value = values[i.dataset.k]; });
-    SETTINGS_PANEL.querySelectorAll('[data-act], [data-abi], [data-section], [data-skin], [data-accent], [data-lang], [data-classic]').forEach(b => b.addEventListener('click', () => onSettingsAction(b)));
+    SETTINGS_PANEL.querySelectorAll('[data-act], [data-abi], [data-section], [data-skin], [data-accent], [data-bganim], [data-lang], [data-classic]').forEach(b => b.addEventListener('click', () => onSettingsAction(b)));
     SETTINGS_PANEL.querySelectorAll('form').forEach(f => f.addEventListener('submit', (e) => { e.preventDefault(); onSettingsSubmit(f.dataset.form); }));
 
-    const target = (keep && SETTINGS_PANEL.querySelector(`[data-k="${keep}"]`)) || SETTINGS_PANEL.querySelector('.focusable');
+    const previousTarget = keep && SETTINGS_PANEL.querySelector(`[data-k="${keep}"]`);
+    const target = (previousTarget && !previousTarget.disabled ? previousTarget : null)
+        || SETTINGS_PANEL.querySelector('.focusable:not(:disabled)');
     if (target) target.focus({ preventScroll: true });
 }
 
@@ -912,7 +1026,7 @@ function tvLinkHtml() {
     try { info = JSON.parse((window.Android && window.Android.tvLinkInfo && window.Android.tvLinkInfo()) || '{}'); } catch (e) { /* */ }
     const devices = info.devices || [];
     return `
-        <div class="set-sub">Pour associer un nouveau portable, utilise le bouton QR en haut de l'accueil.</div>
+        <div class="set-row"><button class="btn focusable" type="button" data-k="tvlink-pair" data-act="tvlink-pair">Afficher le QR code et le code de connexion</button></div>
         <div class="set-row" style="margin-top:10px">
             <div class="set-value" data-no-i18n style="min-width:0">${escapeHtml(info.name || '')}</div>
             <div class="set-sub" data-no-i18n style="margin:0">${info.ip ? escapeHtml(info.ip + (info.port && info.port !== 8336 ? ':' + info.port : '')) : ''}</div>
@@ -976,14 +1090,21 @@ function classicHtml() {
 }
 
 function onSettingsAction(b) {
+    if (b.dataset.act === 'splash-toggle') {
+        settings.splashEnabled = settings.splashEnabled === false;
+        saveSettings();
+        renderSettings('splash-toggle');
+        return;
+    }
     if (b.dataset.act === 'exit-tv-display') {
         call('exitTvDisplay');
         return;
     }
     if (b.dataset.act === 'self-update') {
+        // Gonzo 26/11 : les 3 boutons choisissent le canal (mémorisé) ; la vérification
+        // se fait dans la tuile du logo et au démarrage.
         const channel = ['stable', 'beta', 'test'].includes(b.dataset.channel) ? b.dataset.channel : 'stable';
-        settingsMsg = { text: 'Recherche de mise à jour (' + channel + ') lancée…', err: false };
-        call('checkSelfUpdate', channel);
+        call('setUpdateChannel', channel);
         renderSettings('self-update-' + channel);
         return;
     }
@@ -998,19 +1119,27 @@ function onSettingsAction(b) {
         return;
     }
     if (section) {
-        expandedSettings = expandedSettings === section ? null : section;
+        expandedSettings = IS_MOBILE && expandedSettings === section ? null : section;
         renderSettings();
         return;
     }
-    if (skin || accent) {
+    const bgAnim = b.dataset.bganim;
+    if (skin || accent || bgAnim) {
         if (skin) settings.skin = skin;
         if (accent) settings.accent = accent;
+        if (bgAnim) settings.bgAnim = bgAnim;
         applySkin();
         saveSettings();
         renderSettings();
         return;
     }
     const act = b.dataset.act;
+    if (act === 'settings-back') {
+        const previous = expandedSettings;
+        expandedSettings = null;
+        renderSettings('section-' + previous);
+        return;
+    }
     if (b.dataset.abi) {
         const list = TvArch.allowed().slice();
         const i = list.indexOf(b.dataset.abi);
@@ -1041,10 +1170,10 @@ function onSettingsAction(b) {
             setTimeout(() => { updatePairButton(); renderSettings('section-tvlink'); }, 200);
             return;
         case 'export-config': {
-            const { skin, accent, cardScale, margin, archs, sources, searchCats, profile } = settings;
+            const { skin, accent, bgAnim, cardScale, margin, archs, sources, searchCats, profile } = settings;
             const json = JSON.stringify({
                 version: 1,
-                settings: { skin, accent, cardScale, margin, archs, sources, searchCats, profile },
+                settings: { skin, accent, bgAnim, cardScale, margin, archs, sources, searchCats, profile },
             }, null, 2);
             if (window.Android && typeof window.Android.exportConfig === 'function') {
                 call('exportConfig', json);
@@ -1170,7 +1299,10 @@ function updatePairButton() {
 
 function onHeaderEnter(el) {
     if (el === SEARCH_BOX) startEditing();
-    else if (el === BTN_FUN) { if (window.playGravitySplash) window.playGravitySplash(true); }
+    else if (el === BTN_FUN) { if (window.TvAbout) window.TvAbout.open(); else if (window.playGravitySplash) window.playGravitySplash(true); }
+    else if (el === BTN_FILES) openHtmlFiles();
+    else if (el === BTN_DISTRO) openHtmlManagement('apks');
+    else if (el === BTN_INSTALLED) openHtmlManagement('apps');
     else if (el === BTN_PAIR) call('tvLinkShowQr');
     else if (el === BTN_SCOPE) openPicker('search');
     else if (el === BTN_ADD) openPicker('rows');
@@ -1262,7 +1394,7 @@ function setupFocusManagement() {
                 if (TvNav.inputKeepsKey(e)) return;
                 e.preventDefault();
                 TvNav.move(SETTINGS_PANEL, dir);
-            } else if (e.key === 'Escape') { e.preventDefault(); closeSettings(); }
+            } else if (e.key === 'Escape') { e.preventDefault(); backFromSettings(); }
             else if (e.key === 'Enter') {
                 const a = document.activeElement;
                 if (a && a.tagName === 'INPUT') {
@@ -1338,6 +1470,25 @@ function setupFocusManagement() {
         const cards = Array.from(box.querySelectorAll('.app-card'));
         const idx = cards.indexOf(focused);
 
+        // Mosaïque (une seule rubrique) : flèches haut/bas = ligne précédente/suivante, même colonne.
+        if (ROWS.classList.contains('single') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            const r = focused.getBoundingClientRect();
+            const down = e.key === 'ArrowDown';
+            let best = null, bestD = Infinity;
+            cards.forEach(c => {
+                if (c === focused) return;
+                const b = c.getBoundingClientRect();
+                if (down ? b.top <= r.top + 8 : b.top >= r.top - 8) return;
+                const d = Math.abs(b.top - r.top) * 1000 + Math.abs(b.left - r.left);
+                if (d < bestD) { bestD = d; best = c; }
+            });
+            if (best) { focusCard(best); best.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+            else if (!down) focusSearchBox();
+            return;
+        }
+        if (ROWS.classList.contains('single') && e.key === 'ArrowLeft' && idx === 0) { e.preventDefault(); return; }
+
         if (e.key === 'ArrowRight') { e.preventDefault(); focusCard(cards[idx + 1]); }
         else if (e.key === 'ArrowLeft') {
             e.preventDefault();
@@ -1404,14 +1555,25 @@ window.onRemoteOpen = function (json) {
     STATUS.textContent = o.install ? `Installation demandée par ${o.device}` : `Envoyé par ${o.device}`;
 };
 
+// Tuile d'une chaîne de l'écran d'accueil Android TV : ouvre directement la fiche de l'appli.
+window.onChannelOpen = function (json) {
+    const o = typeof json === 'string' ? JSON.parse(json) : json;
+    PAIR_MODAL.classList.add('hidden');
+    if (!PICKER.classList.contains('hidden')) closePicker();
+    if (!SETTINGS.classList.contains('hidden')) closeSettings();
+    if (!STORE_EDITOR.classList.contains('hidden')) closeStoreEditor();
+    window.TvDetails.open(o.id, null);
+};
+
 // Retour (Gonzo 24/11) : depuis n'importe quel écran, retour direct à l'accueil.
 // Déjà sur l'accueil : renvoie false et Android gère le double appui pour quitter.
 window.onTvBack = function () {
+    if (window.TvAbout && window.TvAbout.close()) return true;
     let moved = false;
     if (!PAIR_MODAL.classList.contains('hidden')) { PAIR_MODAL.classList.add('hidden'); moved = true; }
     if (window.TvDetails && window.TvDetails.closeAll && window.TvDetails.closeAll()) moved = true;
     if (endMove()) moved = true;
-    if (!SETTINGS.classList.contains('hidden')) { closeSettings(); moved = true; }
+    if (!SETTINGS.classList.contains('hidden')) { backFromSettings(); return true; }
     if (!STORE_EDITOR.classList.contains('hidden')) { closeStoreEditor(); moved = true; }
     if (!PICKER.classList.contains('hidden')) { closePicker(); moved = true; }
     if (closeSearch()) moved = true;
@@ -1591,3 +1753,489 @@ else start();
         dropTimer = setTimeout(() => { if (!isField(document.activeElement)) drop(); }, 250);
     });
 })();
+
+/* Gonzo 30/11 : appareils du réseau domestique, partagés par le gestionnaire de fichiers
+   et « Envoyer vers… ». '' = cette TV (ou box) ; les autres sont les appareils associés. */
+const TV_DEVICE_ICONS = { tv: '📺', box: '🎛️', phone: '📱', tablet: '📲' };
+function tvDeviceIcon(kind) { return TV_DEVICE_ICONS[kind] || '📺'; }
+function tvDeviceList() {
+    let d = {}; try { d = JSON.parse(call('filesDevices') || '{}'); } catch (e) { d = {}; }
+    const local = Object.assign({ id: '', name: 'TV', kind: 'tv' }, d.local || {}, { id: '' });
+    return [local].concat(Array.isArray(d.devices) ? d.devices.filter(x => x && x.id) : []);
+}
+const tvOverlays = [];
+// Fenêtre modale à la télécommande, au-dessus de tout panneau (touches captées sur window).
+function tvOverlay(title, onclose) {
+    const tr = x => typeof window.TvI18n?.t === 'function' ? window.TvI18n.t(x) : x;
+    const ov = document.createElement('div');
+    ov.className = 'tv-ov';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10050;background:#000a;display:grid;place-items:center;';
+    const box = document.createElement('div');
+    box.className = 'glass';
+    box.style.cssText = 'background:var(--bg,#202328);padding:20px;display:grid;gap:8px;min-width:380px;max-width:80vw;max-height:80vh;overflow:auto;box-sizing:border-box;';
+    ov.appendChild(box); document.body.appendChild(ov);
+    const before = document.activeElement, oldBack = window.onTvBack, oldLong = window.onTvLongPress;
+    const api = {
+        closed: false,
+        clear() { box.textContent = ''; const h = document.createElement('h3'); h.textContent = tr(title); h.style.margin = '0 0 8px'; box.appendChild(h); },
+        note(text) { const p = document.createElement('p'); p.textContent = tr(text); p.style.margin = '4px 0'; box.appendChild(p); return p; },
+        button(label, fn, disabled = false) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn focusable'; b.textContent = label; b.disabled = disabled; b.style.textAlign = 'left'; b.onclick = fn; box.appendChild(b); return b; },
+        buttons() { return Array.from(box.querySelectorAll('button:not(:disabled)')); },
+        focus(b) { (b || api.buttons()[0])?.focus(); },
+        close() {
+            if (api.closed) return; api.closed = true;
+            ov.remove(); window.removeEventListener('keydown', keys, true);
+            const i = tvOverlays.indexOf(api); if (i >= 0) tvOverlays.splice(i, 1);
+            window.onTvBack = oldBack; window.onTvLongPress = oldLong;
+            if (before && document.contains(before)) before.focus();
+            if (onclose) onclose();
+        },
+    };
+    function keys(e) {
+        if (tvOverlays[tvOverlays.length - 1] !== api) return;
+        if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Backspace'].includes(e.key)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.key === 'Escape' || e.key === 'Backspace') { api.close(); return; }
+        const bs = api.buttons(), i = bs.indexOf(document.activeElement);
+        if (e.key === 'Enter') { if (i >= 0) bs[i].click(); return; }
+        if (i < 0) { bs[0]?.focus(); return; }
+        if (e.key === 'ArrowUp' && i > 0) bs[i - 1].focus();
+        if (e.key === 'ArrowDown' && i < bs.length - 1) bs[i + 1].focus();
+    }
+    tvOverlays.push(api);
+    window.addEventListener('keydown', keys, true);
+    window.onTvBack = () => { if (tvOverlays[tvOverlays.length - 1] === api) api.close(); return true; };
+    window.onTvLongPress = () => {};
+    api.clear();
+    return api;
+}
+// « Rechercher des appareils » : scan du Wi-Fi, un appui = associer (OK ou code sur l'autre appareil).
+// On peut en associer plusieurs à la suite ; onAdded(appareil) à chaque réussite.
+function openDeviceScan(onAdded, onclose) {
+    const ov = tvOverlay('Rechercher des appareils', () => { window.onFilesScanResult = null; window.onFilesDeviceAdded = () => { if (typeof window.tvDevicesChanged === 'function') window.tvDevicesChanged(); }; if (onclose) onclose(); });
+    let waiting = null;
+    function scan() {
+        ov.clear(); ov.note('Recherche sur le Wi-Fi…');
+        ov.button('Annuler', () => ov.close()); ov.focus();
+        call('filesScan');
+    }
+    window.onFilesScanResult = raw => {
+        if (ov.closed) return;
+        let data; try { data = JSON.parse(raw); } catch (e) { data = { ok: false }; }
+        ov.clear();
+        const found = data.ok ? (data.found || []) : [];
+        if (!found.length) ov.note(data.ok ? 'Aucun appareil trouvé. Appteka doit être ouvert sur l’autre appareil, avec « Piloter cet appareil à distance » activé.' : 'Recherche impossible');
+        else ov.note('Choisis un ou plusieurs appareils à connecter :');
+        // Gonzo 01/12 : aide au diagnostic (l'autre appareil doit être sur le même réseau).
+        if (!found.length && data.self) { const ip = ov.note(''); ip.textContent = 'IP TV : ' + data.self; ip.setAttribute('data-no-i18n', ''); ip.style.opacity = '0.7'; }
+        found.forEach(d => {
+            const b = ov.button((d.id ? '✓ ' : '＋ ') + d.name, () => {
+                waiting = b; b.textContent = '⏳ ' + d.name; b.dataset.name = d.name;
+                call('filesConnect', d.host, String(d.port));
+            });
+            b.setAttribute('data-no-i18n', '');
+        });
+        ov.button('Rechercher à nouveau', scan);
+        ov.button('Terminé', () => ov.close());
+        ov.focus();
+    };
+    window.onFilesDeviceAdded = raw => {
+        let d; try { d = JSON.parse(raw); } catch (e) { return; }
+        if (!d || !d.ok) return;
+        if (waiting && !ov.closed) { waiting.textContent = '✓ ' + (d.name || waiting.dataset.name || ''); waiting.focus(); }
+        waiting = null;
+        if (onAdded) onAdded(d);
+    };
+    scan();
+    return ov;
+}
+// « Envoyer vers… » : choisir l'appareil destinataire, ou en chercher d'autres sur le Wi-Fi.
+function openDevicePicker(exclude, onPick, onclose) {
+    let picked = null;
+    const ov = tvOverlay('Envoyer vers…', () => { if (picked) onPick(picked); else if (onclose) onclose(); });
+    function fill() {
+        ov.clear();
+        const list = tvDeviceList().filter(d => d.id !== exclude);
+        if (!list.length) ov.note('Aucun appareil associé');
+        list.forEach(d => { const b = ov.button(tvDeviceIcon(d.kind) + ' ' + d.name, () => { picked = d; ov.close(); }); b.setAttribute('data-no-i18n', ''); });
+        ov.button('🔍 ' + (window.TvI18n?.t ? window.TvI18n.t('Rechercher des appareils') : 'Rechercher des appareils'), () => openDeviceScan(null, () => { if (!ov.closed) { fill(); } }));
+        ov.button('Annuler', () => ov.close());
+        ov.focus();
+    }
+    fill();
+    return ov;
+}
+
+/* Local TV file manager. Native backend validates all paths. */
+function openHtmlFiles() {
+    if(document.getElementById('html-files'))return;
+    const panel=document.createElement('section');panel.id='html-files';panel.className='glass';
+    panel.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;padding:24px;box-sizing:border-box;background:var(--bg,#17191c);';
+    document.body.appendChild(panel);
+    const oldBack=window.onTvBack,oldLong=window.onTvLongPress;
+    let path='',parent=null,roots=[],entries=[],clipboard=[],mode='copy',busy=false,pending='',writable=false,error='',focusKey='',menu=null;
+    // Gonzo 30/11 : appareil exploré ('' = cette TV) et appareil d'où vient le presse-papiers.
+    let device='',devices=tvDeviceList(),clipDevice='',clipSizes=[],access='';
+    const tr=x=>typeof window.TvI18n?.t==='function'?window.TvI18n.t(x):x;
+    function close(){panel.remove();window.onTvBack=oldBack;window.onTvLongPress=oldLong;window.onLocalFilesResult=null;window.tvDevicesChanged=null;document.removeEventListener('keydown',keys,true);window.removeEventListener('focus',refresh);BTN_FILES.focus();}
+    function hideMenu(){if(menu){menu.remove();menu=null;const b=tiles().find(b=>b.dataset.key===focusKey);if(b)b.focus();}}
+    function back(){if(menu){hideMenu();return;}if(busy)return;if(path){focusKey=path;if(parent&&!roots.some(r=>r.path===path))request('list',{path:parent});else{path='';entries=[];draw();}}else close();}
+    window.onTvBack=()=>{back();return true;};
+    // Cette TV : ordres identiques à avant ; autre appareil : champ `device` en plus.
+    function request(op,args={}){if(busy)return;hideMenu();busy=true;pending=op;error='';draw();call('localFilesRequest',JSON.stringify(Object.assign({op},device?{device}:{},args)));}
+    function refresh(){if(!busy&&!roots.length)request('access');}
+    window.addEventListener('focus',refresh);
+    function deviceName(id){return (devices.find(d=>d.id===id)||{}).name||'';}
+    function selectDevice(id){if(busy)return;if(id===device&&roots.length){focusKey='';const b=tiles()[0];if(b)b.focus();return;}device=id;path='';parent=null;roots=[];entries=[];writable=false;access='';focusKey='dev:'+id;request('access');}
+    window.tvDevicesChanged=()=>{devices=tvDeviceList();if(!busy&&!menu)draw();};
+    function scanDevices(){if(busy||menu)return;focusKey='dev:scan';openDeviceScan(()=>window.tvDevicesChanged&&window.tvDevicesChanged(),()=>{devices=tvDeviceList();if(!busy)draw();});}
+    function paste(dest){
+        if(clipDevice===device)request(mode,{paths:clipboard,path:dest});
+        else request('transfer',{from:clipDevice,to:device,paths:clipboard,sizes:clipSizes,path:dest,move:mode==='move'});
+    }
+    function sendTo(full,file){
+        if(busy||menu)return;
+        openDevicePicker(device,d=>request('send',{path:full,to:d.id,size:file.size||0}),()=>{const b=tiles().find(b=>b.dataset.key===focusKey);if(b)b.focus();});
+    }
+    function button(label,fn,host,disabled=false){const b=document.createElement('button');b.type='button';b.className='btn focusable';b.textContent=tr(label);b.disabled=disabled;b.onclick=fn;host.appendChild(b);return b;}
+    function tiles(){return Array.from(panel.querySelectorAll('.file-tile:not(:disabled)'));}
+    function chips(){return Array.from(panel.querySelectorAll('.dev-chip:not(:disabled)'));}
+    function context(item){
+        if(busy||menu)return;
+        focusKey=item.key;menu=document.createElement('div');menu.style.cssText='position:fixed;inset:0;z-index:2;background:#0009;display:grid;place-items:center;';
+        const list=document.createElement('div');list.className='glass';list.style.cssText='background:var(--bg,#202328);padding:20px;display:grid;gap:8px;min-width:300px;';menu.appendChild(list);panel.appendChild(menu);
+        const action=(label,fn,disabled=false)=>button(label,()=>{hideMenu();fn();},list,disabled);
+        const file=item.entry,full=item.key;
+        action('Copier',()=>{clipboard=[full];clipDevice=device;clipSizes=[file.size||0];mode='copy';draw();},!file);
+        action('Couper',()=>{clipboard=[full];clipDevice=device;clipSizes=[file.size||0];mode='move';draw();},!file||!writable);
+        action('Coller',()=>paste(file?.dir?full:path),!clipboard.length||!writable);
+        action('Renommer',()=>{const name=prompt(tr('Nouveau nom'),file.name);if(name?.trim())request('rename',{path:full,name:name.trim()});},!file||!writable);
+        action('Supprimer',()=>{if(confirm(tr('Supprimer définitivement cet élément ?')))request('delete',{paths:[full]});},!file||!writable);
+        action('Envoyer vers…',()=>sendTo(full,file),!file||file.dir);
+        action('Nouveau dossier',()=>{const name=prompt(tr('Nom du dossier'));if(name?.trim())request('mkdir',{path,name:name.trim()});},!path||!writable);
+        if(file&&!file.dir&&full.toLowerCase().endsWith('.apk'))action('Installer APK',()=>request('install',{path:full}));
+        list.querySelector('button:not(:disabled)')?.focus();
+    }
+    function draw(){
+        panel.textContent='';
+        const h=document.createElement('h2');h.textContent=tr('Fichiers');panel.appendChild(h);
+        // Première ligne : cette TV (par défaut), les appareils associés, puis la recherche Wi-Fi.
+        const row=document.createElement('div');row.className='dev-row';row.style.cssText='display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px;';panel.appendChild(row);
+        devices.forEach(d=>{const b=button('',()=>selectDevice(d.id),row,busy);b.classList.add('dev-chip');b.dataset.key='dev:'+d.id;b.setAttribute('data-no-i18n','');
+            b.textContent=(d.id===device?'✓ ':'')+tvDeviceIcon(d.kind)+' '+d.name;if(d.id===device){b.classList.add('on');b.setAttribute('aria-current','true');}b.onfocus=()=>{focusKey='dev:'+d.id;};});
+        const sb=button('🔍 '+tr('Rechercher des appareils'),scanDevices,row,busy);sb.classList.add('dev-chip');sb.dataset.key='dev:scan';sb.onfocus=()=>{focusKey='dev:scan';};
+        const p=document.createElement('p');p.textContent=path||tr('Stockages');panel.appendChild(p);
+        if(clipboard.length){const c=document.createElement('p');c.textContent=tr(mode==='move'?'Couper':'Copier')+' : '+clipboard[0].split('/').pop()+(clipDevice!==device?' ('+deviceName(clipDevice)+')':'');panel.appendChild(c);}
+        if(error){const e=document.createElement('p');e.textContent=error;panel.appendChild(e);}
+        if(busy){p.textContent=tr(pending==='transfer'||pending==='send'?'Transfert…':'Chargement…');return;}
+        const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;';panel.appendChild(grid);
+        function tile(label,key,icon,fn,item){const b=button('',fn,grid);b.classList.add('file-tile');b.dataset.key=key;b.style.cssText='min-width:0;height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;';const symbol=document.createElement('span');symbol.textContent=icon;symbol.style.fontSize='32px';const name=document.createElement('span');name.textContent=label;name.style.cssText='max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';b.append(symbol,name);b.onfocus=()=>{focusKey=key;};b.oncontextmenu=e=>{e.preventDefault();context(item);};b.fileItem=item;}
+        if(!roots.length){
+            if(device){tile(tr('Réessayer'),'refresh','↻',()=>request('access'),{key:'refresh'});}
+            else{tile(tr('Autoriser'),'permission','🔐',()=>call('localFilesPermission'),{key:'permission'});tile(tr('Actualiser'),'refresh','↻',()=>request('access'),{key:'refresh'});}
+        }
+        else if(!path){roots.forEach(root=>tile(root.label,root.path,'💾',()=>{focusKey='';request('list',{path:root.path});},{key:root.path}));}
+        else {
+            const sorted=entries.slice().sort((a,b)=>Number(b.dir)-Number(a.dir)||a.name.localeCompare(b.name));
+            sorted.forEach(e=>{const full=path.replace(/\/$/,'')+'/'+e.name;const item={key:full,entry:e};tile(e.name,full,e.dir?'📁':'📄',()=>{if(e.dir){focusKey='';request('list',{path:full});}else if(full.toLowerCase().endsWith('.apk'))request('install',{path:full});else context(item);},item);});
+            if(!sorted.length)tile(tr('Dossier vide'),path,'📁',()=>context({key:path}),{key:path});
+        }
+        if(focusKey.startsWith('dev:')){const c=chips().find(b=>b.dataset.key===focusKey);if(c){c.focus();return;}}
+        const bs=tiles();(bs.find(b=>b.dataset.key===focusKey)||bs[0]||chips()[0])?.focus();
+    }
+    window.onTvLongPress=()=>{const b=document.activeElement;if(panel.contains(b)&&b.fileItem)context(b.fileItem);};
+    function keys(e){
+        if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace'].includes(e.key))return;
+        e.preventDefault();e.stopImmediatePropagation();
+        if(e.key==='Escape'||e.key==='Backspace'){back();return;}
+        if(!menu){
+            const cs=chips(),c=cs.indexOf(document.activeElement);
+            if(c>=0){
+                if(e.key==='Enter'){cs[c].click();return;}
+                if(e.key==='ArrowLeft'&&c>0)cs[c-1].focus();
+                if(e.key==='ArrowRight'&&c<cs.length-1)cs[c+1].focus();
+                if(e.key==='ArrowDown'){const t=tiles()[0];if(t){t.focus();panel.scrollTop=0;}}
+                return;
+            }
+        }
+        const bs=menu?Array.from(menu.querySelectorAll('button:not(:disabled)')):tiles(),i=bs.indexOf(document.activeElement);
+        if(e.key==='Enter'){if(i>=0)bs[i].click();return;}
+        if(i<0){(bs[0]||(!menu&&chips()[0]))?.focus();return;}
+        let n=i;
+        if(menu){if(e.key==='ArrowUp')n=i-1;if(e.key==='ArrowDown')n=i+1;}
+        else{
+            if(e.key==='ArrowLeft'&&i%5>0)n=i-1;if(e.key==='ArrowRight'&&i%5<4)n=i+1;if(e.key==='ArrowDown')n=i+5;
+            if(e.key==='ArrowUp'){if(i<5){const cs=chips();(cs.find(b=>b.dataset.key==='dev:'+device)||cs[0])?.focus();panel.scrollTop=0;return;}n=i-5;}
+        }
+        if(n>=0&&n<bs.length)bs[n].focus();
+    }
+    document.addEventListener('keydown',keys,true);
+    const FILE_ERRORS={no_associated_device:'Aucun appareil associé',remote_storage:'Stockage distant indisponible',unreachable:'Appareil injoignable : Appteka doit être ouvert dessus, sur le même Wi-Fi',
+        fs_refused:'Accès aux fichiers refusé sur l’appareil',fs_forbidden:'Accès aux fichiers refusé sur l’appareil',fs_storage:'Autorise l’accès au stockage sur l’appareil puis réessaie',
+        unauthorized:'Cet appareil a oublié la TV : reconnecte-le avec « Rechercher des appareils »',dir_transfer:'Les dossiers ne passent pas d’un appareil à l’autre : copie les fichiers',
+        storage:'Espace insuffisant',read_only:'Dossier en lecture seule',too_big:'Fichier trop volumineux'};
+    window.onLocalFilesResult=raw=>{let data;try{data=JSON.parse(raw);}catch(e){data={ok:false,error:'files_error'};}busy=false;
+        if(pending==='access'){access=data.access||'';roots=data.access==='full'?(data.roots||[]):[];const primary=roots.find(r=>String(r.path).replace(/\/$/,'')==='/storage/emulated/0');if(primary&&!path){if(!focusKey.startsWith('dev:'))focusKey='';request('list',{path:primary.path});return;}}
+        else if(pending==='list'&&data.ok){path=data.path;parent=data.parent||null;entries=data.entries||[];writable=!!data.writable;}
+        else if(pending==='copy'||pending==='move'||pending==='transfer'){if(data.ok)clipboard=[];else if(Array.isArray(data.failedPaths)){const keep=data.failedPaths;clipSizes=clipboard.map((c,i)=>keep.includes(c)?clipSizes[i]:null).filter(x=>x!==null);clipboard=clipboard.filter(c=>keep.includes(c));}if(data.ok){request('list',{path});return;}}
+        if(['mkdir','rename','delete'].includes(pending)&&data.ok){request('list',{path});return;}
+        if(pending==='send'&&data.ok)error=tr('Fichier envoyé')+' : '+data.sentTo;
+        if(pending==='access'&&data.ok!==false&&device&&!roots.length)error=tr(FILE_ERRORS.fs_storage);
+        if(data.ok===false)error=FILE_ERRORS[data.error]?tr(FILE_ERRORS[data.error]):String(data.error||'files_error');
+        // Transfert partiel : relister la destination pour voir ce qui est arrivé.
+        if(pending==='transfer'&&data.ok===false&&data.count>0&&path){const msg=error;request('list',{path});error=msg;return;}
+        draw();
+    };
+    request('access');
+}
+
+function openHtmlManagement(kind) {
+    if(kind==='apps'){openInstalledApps();return;}
+    if(kind==='apks'){openApkMosaic(kind);return;}
+    if(document.getElementById('html-management'))return;
+    const panel=document.createElement('section');
+    panel.id='html-management';panel.className='settings-panel glass';
+    panel.style.cssText='position:fixed;inset:5%;z-index:9999;overflow:auto;padding:24px;';
+    document.body.appendChild(panel);
+    const oldBack=window.onTvBack, origin=kind==='apps'?BTN_INSTALLED:BTN_DISTRO;
+    let items=[],selected=null,busy=false,error='',pending='';
+    const tr=x=>window.TvI18n&&typeof window.TvI18n.t==='function'?window.TvI18n.t(x):x;
+    function close(){panel.remove();window.onTvBack=oldBack;window.onLocalManagementResult=null;document.removeEventListener('keydown',keys,true);window.removeEventListener('focus',refresh);origin.focus();}
+    window.onTvBack=function(){close();return true;};
+    function request(op,id=''){if(busy)return;busy=true;pending=op;error='';draw();call('localManagementRequest',JSON.stringify({op,id}));}
+    function refresh(){request(kind);}
+    function button(label,fn,disabled=false){const b=document.createElement('button');b.type='button';b.className='btn focusable';b.textContent=tr(label);b.disabled=disabled;b.onclick=fn;b.style.margin='4px';panel.appendChild(b);return b;}
+    function draw(){
+        panel.textContent='';
+        const h=document.createElement('h2');h.textContent=tr(kind==='apps'?'Applications installées':'Gestion des APK');panel.appendChild(h);
+        button('Actualiser',refresh,busy);
+        if(busy){const p=document.createElement('p');p.textContent=tr('Chargement…');panel.appendChild(p);return;}
+        if(error){const p=document.createElement('p');p.textContent=tr(error);panel.appendChild(p);}
+        if(kind==='apps'){
+            button('Ouvrir',()=>request('launch',selected.id),!selected);
+            button('Informations',()=>request('details',selected.id),!selected);
+            button('Désinstaller',()=>{if(confirm(tr('Désinstaller cette application ?')))request('uninstall',selected.id);},!selected);
+        }else{
+            button('Installer',()=>request('install',selected.id),!selected);
+            button('Supprimer',()=>{if(confirm(tr('Supprimer cet APK ?')))request('deleteApk',selected.id);},!selected);
+        }
+        items.forEach(item=>{const b=button((selected&&selected.id===item.id?'✓ ':'')+item.name+' — '+item.detail,()=>{selected=item;draw();});b.style.cssText='display:block;width:100%;text-align:start;margin:5px 0;';});
+        if(!items.length){const p=document.createElement('p');p.textContent=tr('Aucun élément');panel.appendChild(p);}
+        const first=panel.querySelector('button:not(:disabled)');if(first)first.focus();
+    }
+    function keys(e){if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace'].includes(e.key))return;e.stopImmediatePropagation();e.preventDefault();if(e.key==='Escape'||e.key==='Backspace'){close();return;}const bs=Array.from(panel.querySelectorAll('button:not(:disabled)'));const i=bs.indexOf(document.activeElement);if(e.key==='Enter'){if(i>=0)bs[i].click();return;}const d=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1;if(bs.length)bs[Math.max(0,Math.min(bs.length-1,i+d))].focus();}
+    document.addEventListener('keydown',keys,true);window.addEventListener('focus',refresh);
+    window.onLocalManagementResult=raw=>{let data;try{data=JSON.parse(raw);}catch(e){data={ok:false};}busy=false;if(!data.ok){error='Opération impossible';draw();return;}if(pending===kind){items=(data.items||[]).sort((a,b)=>a.name.localeCompare(b.name));selected=null;}else if(pending==='deleteApk'){refresh();return;}draw();};
+    refresh();
+}
+// ------------------------------------------------------------ TV : applications installées
+// Barre unique : ☑ Utilisateur ☐ Système [Tri ▼] [Affichage ▼] ; OK sur une application = menu
+// contextuel (jamais de lancement direct) ; Retour = niveau précédent avec retour du focus.
+const INSTALLED_UPDATE_BADGE = `<svg viewBox="0 0 100 100" width="26" height="26" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M51.2 41.1L54 43.5V59L59.7 53.8L63.1 56.1L62.7 57.9L51.5 68.2L39.6 57L42.4 53.7L48.7 59V43.2Z M30.7 38.1V68.1Q31 72 38.6 72.3V82Q39 86 43 86Q47.5 86 47.5 82V72.3H53.8V82Q54 86 58 86Q63 86 63 82V72.3Q71 72 71 68V38.1Z M76.9 37.4Q72.5 37.4 72.5 42V61Q72.5 65 76.9 65Q81.3 65 81.3 61V42Q81.3 37.4 76.9 37.4Z M24.5 37.4Q20.1 37.4 20.1 42V61Q20.1 65 24.5 65Q29 65 29 61V42Q29 37.4 24.5 37.4Z M60 26A1.8 1.8 0 1 0 60 29.6A1.8 1.8 0 1 0 60 26Z M41.6 26A1.8 1.8 0 1 0 41.6 29.6A1.8 1.8 0 1 0 41.6 26Z M30.7 36.4H70.8Q70 26 60.7 20.5L63.8 14.9L62.6 14.4L59.4 19.9Q50 16 42 19.9L38.8 14.3L37.7 15.1L40.8 20.4Q32 26 30.7 36.4Z M97 15.8L80.6 13.8Q77 14 77.7 18L78.5 32.3Q81 36 85.1 31.5V27.6A42 42 0 0 1 34 88.6Q28 90 32 95A49 49 0 0 0 90.9 22.3H95.8Q101 20 97 15.8Z M68.1 4.2A49 49 0 0 0 9.4 77H4.5Q-1 80 4 84L19.8 85.6Q23 85 22.5 81L22 67.3Q18 62 15.4 67.2L15.2 71.5A42 42 0 0 1 67 10.6Q72 8 68.1 4.2Z"/></svg>`;
+const INSTALLED_SORTS = [['az', 'Nom A–Z'], ['za', 'Nom Z–A'], ['install', 'Date d’installation'], ['update', 'Date de mise à jour'], ['size', 'Taille']];
+const INSTALLED_VIEWS = [['mosaic', 'Mosaïque', 4], ['compact', 'Compact', 6], ['list', 'Liste', 1], ['details', 'Détails', 1]];
+function openInstalledApps() {
+    if (document.getElementById('html-management')) return;
+    const tr = x => window.TvI18n && typeof window.TvI18n.t === 'function' ? window.TvI18n.t(x) : x;
+    let showUser = getPref('installedUser') !== 'false';
+    let showSystem = getPref('showSystemApps') === 'true';
+    if (!showUser && !showSystem) showUser = true;
+    let sort = INSTALLED_SORTS.some(s => s[0] === getPref('installedSort')) ? getPref('installedSort') : 'az';
+    let view = INSTALLED_VIEWS.some(v => v[0] === getPref('installedView')) ? getPref('installedView') : 'mosaic';
+    let items = [], target = '', busy = false, pending = '', error = '', notice = '', focusId = '', menu = null, menuOrigin = '';
+    const panel = document.createElement('section');
+    panel.id = 'html-management';
+    panel.className = 'glass installed-panel';
+    document.body.appendChild(panel);
+    const oldBack = window.onTvBack, oldLong = window.onTvLongPress;
+    const cols = () => INSTALLED_VIEWS.find(v => v[0] === view)[2];
+    const barButtons = () => [...panel.querySelectorAll('.inst-bar button')];
+    const gridButtons = () => [...panel.querySelectorAll('.inst-grid button')];
+    const menuButtons = () => menu ? [...menu.querySelectorAll('button')] : [];
+    const focusById = id => { const b = panel.querySelector(`[data-id="${CSS.escape(id)}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); return true; } return false; };
+    function hideMenu() { if (!menu) return; menu.remove(); menu = null; focusById(menuOrigin); }
+    function close() {
+        if (menu) { hideMenu(); return; }
+        panel.remove(); window.onTvBack = oldBack; window.onTvLongPress = oldLong; window.onLocalManagementResult = null;
+        document.removeEventListener('keydown', keys, true); window.removeEventListener('focus', onWindowFocus);
+        BTN_INSTALLED.focus();
+    }
+    window.onTvBack = () => { close(); return true; };
+    function request(op, id = '', to) { if (busy) return; hideMenu(); busy = true; pending = op; error = ''; notice = ''; if (op === 'apps') draw(); call('localManagementRequest', JSON.stringify(to === undefined ? { op, id } : { op, id, to })); }
+    function refresh() { request('apps'); }
+    let lastFocusRefresh = 0;
+    function onWindowFocus() { if (!busy && Date.now() - lastFocusRefresh > 2000) { lastFocusRefresh = Date.now(); refresh(); } }
+    function btn(host, label, fn, cls = '') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn focusable ' + cls; b.textContent = label; b.onclick = fn; host.appendChild(b); return b; }
+    const lang = (window.TvI18n && window.TvI18n.lang) || 'fr';
+    const units = lang === 'fr' ? ['o', 'Ko', 'Mo', 'Go'] : ['B', 'KB', 'MB', 'GB'];
+    function fmtSize(n) { n = Number(n) || 0; if (n < 1024) return n + ' ' + units[0]; if (n < 1048576) return (n / 1024).toFixed(0) + ' ' + units[1]; if (n < 1073741824) return (n / 1048576).toFixed(1) + ' ' + units[2]; return (n / 1073741824).toFixed(2) + ' ' + units[3]; }
+    function fmtDate(ms) { ms = Number(ms); if (!ms) return '—'; try { return new Date(ms).toLocaleDateString(lang); } catch (e) { return new Date(ms).toLocaleDateString(); } }
+    function visible() {
+        const list = items.filter(it => it.system ? showSystem : showUser);
+        const byName = (a, b) => String(a.name).localeCompare(String(b.name));
+        const cmp = { az: byName, za: (a, b) => byName(b, a), install: (a, b) => (b.installed || 0) - (a.installed || 0) || byName(a, b),
+            update: (a, b) => (b.updated || 0) - (a.updated || 0) || byName(a, b), size: (a, b) => (b.size || 0) - (a.size || 0) || byName(a, b) }[sort];
+        return list.sort(cmp);
+    }
+    function openMenu(kind, originId) {
+        if (menu || busy) return;
+        menuOrigin = originId;
+        menu = document.createElement('div');
+        menu.className = 'inst-menu';
+        const list = document.createElement('div');
+        list.className = 'inst-menu-list glass';
+        menu.appendChild(list);
+        panel.appendChild(menu);
+        if (kind === 'sort' || kind === 'view') {
+            const opts = kind === 'sort' ? INSTALLED_SORTS : INSTALLED_VIEWS;
+            const cur = kind === 'sort' ? sort : view;
+            const h = document.createElement('div'); h.className = 'inst-menu-title'; h.textContent = kind === 'sort' ? 'Tri' : 'Affichage'; list.appendChild(h);
+            opts.forEach(([id, label]) => {
+                const b = btn(list, (id === cur ? '✓ ' : ' ') + label, () => {
+                    if (kind === 'sort') { sort = id; setPref('installedSort', id); } else { view = id; setPref('installedView', id); }
+                    menu.remove(); menu = null; draw(); focusById(menuOrigin);
+                });
+                if (id === cur) setTimeout(() => b.focus(), 0);
+            });
+        } else {
+            const item = kind;
+            const h = document.createElement('div'); h.className = 'inst-menu-title'; h.textContent = item.name; h.setAttribute('data-no-i18n', ''); list.appendChild(h);
+            btn(list, 'Ouvrir', () => request('launch', item.id));
+            if (item.updateId) btn(list, 'Mettre à jour', () => { const id = item.updateId; menu.remove(); menu = null; close(); window.TvDetails.open(id); });
+            btn(list, 'Partager', () => request('share', item.id));
+            btn(list, 'Extraire l’APK', () => request('extract', item.id));
+            // Gonzo 30/11 : choisir l'appareil (associés + recherche sur le Wi-Fi) au lieu du dernier associé.
+            if (item.id !== 'app.modprod.apptekatv') btn(list, 'Envoyer vers…', () => { const id = item.id; hideMenu(); openDevicePicker('', d => { target = d.name; request('send', id, d.id); }, () => focusById(id)); });
+            btn(list, 'Informations', () => request('details', item.id));
+            btn(list, 'Permissions', () => request('permissions', item.id));
+            if (!item.system && item.id !== 'app.modprod.apptekatv') btn(list, 'Désinstaller', () => { const id = item.id; hideMenu(); request('uninstall', id); });
+            menuButtons()[0]?.focus();
+        }
+    }
+    function toggle(which) {
+        if (which === 'user') { if (showUser && !showSystem) { notice = 'Au moins une catégorie doit rester cochée'; draw(); return; } showUser = !showUser; setPref('installedUser', String(showUser)); }
+        else { if (showSystem && !showUser) { notice = 'Au moins une catégorie doit rester cochée'; draw(); return; } showSystem = !showSystem; setPref('showSystemApps', String(showSystem)); }
+        notice = ''; draw();
+    }
+    function draw() {
+        const active = document.activeElement && panel.contains(document.activeElement) ? document.activeElement.dataset.id : '';
+        panel.textContent = '';
+        panel.dataset.view = view;
+        const top = document.createElement('div'); top.className = 'inst-top'; panel.appendChild(top);
+        const h = document.createElement('h2'); h.textContent = 'Applications installées'; top.appendChild(h);
+        const bar = document.createElement('div'); bar.className = 'inst-bar'; bar.setAttribute('role', 'toolbar'); top.appendChild(bar);
+        const check = (id, label, on, fn) => { const b = btn(bar, '', fn, 'chip-toggle inst-check'); b.dataset.id = id; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on);
+            const box = document.createElement('span'); box.className = 'inst-box'; box.textContent = on ? '☑' : '☐'; box.setAttribute('aria-hidden', 'true'); const t = document.createElement('span'); t.textContent = label; b.append(box, t); };
+        check('f-user', 'Utilisateur', showUser, () => toggle('user'));
+        check('f-system', 'Système', showSystem, () => toggle('system'));
+        const drop = (id, label, kind) => { const b = btn(bar, '', () => openMenu(kind, id), 'inst-drop'); b.dataset.id = id; const t = document.createElement('span'); t.textContent = label; const a = document.createElement('span'); a.textContent = ' ▼'; a.setAttribute('aria-hidden', 'true'); b.append(t, a); };
+        drop('d-sort', 'Tri', 'sort');
+        drop('d-view', 'Affichage', 'view');
+        if (notice || error) { const p = document.createElement('p'); p.className = 'inst-msg' + (error ? ' err' : ''); p.textContent = error || notice; panel.appendChild(p); }
+        if (busy && pending === 'apps') { const p = document.createElement('p'); p.textContent = 'Chargement…'; panel.appendChild(p); }
+        const list = busy && pending === 'apps' ? [] : visible();
+        if (!busy && !list.length && !error) { const p = document.createElement('p'); p.textContent = 'Aucune application'; panel.appendChild(p); }
+        const grid = document.createElement('div'); grid.className = 'inst-grid inst-' + view;
+        grid.style.gridTemplateColumns = `repeat(${cols()}, minmax(0, 1fr))`;
+        panel.appendChild(grid);
+        list.forEach(item => {
+            const b = btn(grid, '', () => openMenu(item, item.id), 'inst-item');
+            b.dataset.id = item.id; b.apkItem = item;
+            const icon = document.createElement(item.icon ? 'img' : 'span'); icon.className = 'inst-icon';
+            if (item.icon) { icon.src = item.icon; icon.alt = ''; } else icon.textContent = '📦';
+            const text = document.createElement('span'); text.className = 'inst-text'; text.setAttribute('data-no-i18n', '');
+            const name = document.createElement('span'); name.className = 'inst-name'; name.textContent = item.name; text.appendChild(name);
+            if (view === 'details') {
+                const sub = document.createElement('span'); sub.className = 'inst-sub'; sub.textContent = (item.version || item.detail || '') + (item.system ? ' · ' + tr('Système') : ''); text.appendChild(sub);
+            }
+            b.append(icon, text);
+            if (view === 'details') {
+                [['Taille', fmtSize(item.size)], ['Installée', fmtDate(item.installed)], ['Mise à jour', fmtDate(item.updated)]].forEach(([k, v]) => {
+                    const c = document.createElement('span'); c.className = 'inst-col'; const kk = document.createElement('span'); kk.className = 'inst-k'; kk.textContent = k; const vv = document.createElement('span'); vv.textContent = v; vv.setAttribute('data-no-i18n', ''); c.append(kk, vv); b.appendChild(c);
+                });
+            }
+            if (item.update) { const badge = document.createElement('span'); badge.className = 'inst-badge'; badge.innerHTML = INSTALLED_UPDATE_BADGE; badge.setAttribute('aria-label', 'Mise à jour disponible'); b.appendChild(badge); }
+            b.onfocus = () => { focusId = item.id; };
+            b.oncontextmenu = e => { e.preventDefault(); openMenu(item, item.id); };
+        });
+        if (!menu) {
+            const want = active || focusId;
+            if (!(want && focusById(want))) (gridButtons()[0] || barButtons()[0])?.focus({ preventScroll: true });
+        }
+    }
+    window.onTvLongPress = () => { const item = document.activeElement?.apkItem; if (item && panel.contains(document.activeElement)) openMenu(item, item.id); };
+    let lastBar = 'f-user', firstLoad = true;
+    function keys(e) {
+        if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Backspace'].includes(e.key)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.key === 'Escape' || e.key === 'Backspace') { close(); return; }
+        const a = document.activeElement;
+        if (e.key === 'Enter') { if (a && panel.contains(a) && a.tagName === 'BUTTON') a.click(); return; }
+        if (menu) {
+            const bs = menuButtons(), i = bs.indexOf(a);
+            if (e.key === 'ArrowUp') bs[Math.max(0, i - 1)]?.focus();
+            if (e.key === 'ArrowDown') bs[Math.min(bs.length - 1, i + 1)]?.focus();
+            return;
+        }
+        const bar = barButtons(), grid = gridButtons();
+        let i = bar.indexOf(a);
+        if (i >= 0) {
+            lastBar = a.dataset.id;
+            if (e.key === 'ArrowLeft' && i > 0) bar[i - 1].focus();
+            if (e.key === 'ArrowRight' && i < bar.length - 1) bar[i + 1].focus();
+            if (e.key === 'ArrowDown' && grid.length) { const g = grid.find(b => b.dataset.id === focusId) || grid[0]; g.focus({ preventScroll: true }); g.scrollIntoView({ block: 'nearest' }); }
+            return;
+        }
+        i = grid.indexOf(a);
+        if (i < 0) { (grid[0] || bar[0])?.focus(); return; }
+        const c = cols(); let n = i;
+        if (e.key === 'ArrowLeft' && i % c > 0) n = i - 1;
+        if (e.key === 'ArrowRight' && i % c < c - 1 && i + 1 < grid.length) n = i + 1;
+        if (e.key === 'ArrowDown') { if (i + c < grid.length) n = i + c; else if (Math.floor(i / c) < Math.floor((grid.length - 1) / c)) n = grid.length - 1; }
+        if (e.key === 'ArrowUp') { if (i - c >= 0) n = i - c; else { (bar.find(b => b.dataset.id === lastBar) || bar[0])?.focus(); panel.scrollTop = 0; return; } }
+        if (n !== i) { grid[n].focus({ preventScroll: true }); grid[n].scrollIntoView({ block: 'nearest' }); }
+    }
+    document.addEventListener('keydown', keys, true); window.addEventListener('focus', onWindowFocus);
+    const ERRORS = { no_associated_device: 'Aucun appareil associé', storage_permission: 'Autorise l’accès au stockage puis réessaie', not_launchable: 'Cette application ne peut pas être ouverte' };
+    window.onLocalManagementResult = raw => {
+        let data; try { data = JSON.parse(raw); } catch (e) { data = { ok: false }; }
+        busy = false;
+        const op = pending;
+        if (!data.ok) { error = ERRORS[data.error] || (String(data.error || '').startsWith('remote_') ? 'Appareil associé injoignable' : 'Opération impossible'); draw(); return; }
+        if (op === 'apps') { items = data.items || []; target = data.target || ''; if (firstLoad) { firstLoad = false; focusId = ''; draw(); (gridButtons()[0] || barButtons()[0])?.focus(); return; } }
+        else if (op === 'extract') notice = 'APK extrait : ' + (data.savedAs || '');
+        else if (op === 'send') notice = 'Envoyé à ' + (data.sentTo || target);
+        draw();
+    };
+    refresh();
+}
+
+function openApkMosaic(kind='apks'){
+    const installed=kind==='apps';
+    let showSystem=getPref('showSystemApps')==='true';
+    if(document.getElementById('html-management'))return;
+    const panel=document.createElement('section');panel.id='html-management';panel.className='glass';
+    panel.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;padding:24px;box-sizing:border-box;background:var(--bg,#17191c)';
+    document.body.appendChild(panel);
+    const oldBack=window.onTvBack,oldLong=window.onTvLongPress;
+    let items=[],busy=false,pending='',focusId='',menu=null,error='';
+    function buttons(){return [...(menu||panel).querySelectorAll('button:not(:disabled)')];}
+    function hide(){if(menu){menu.remove();menu=null;buttons().find(b=>b.dataset.id===focusId)?.focus();}}
+    function close(){if(menu){hide();return;}panel.remove();window.onTvBack=oldBack;window.onTvLongPress=oldLong;window.onLocalManagementResult=null;document.removeEventListener('keydown',keys,true);window.removeEventListener('focus',refresh);(installed?BTN_INSTALLED:BTN_DISTRO).focus();}
+    window.onTvBack=()=>{close();return true;};
+    function request(op,id=''){if(busy)return;hide();busy=true;pending=op;error='';draw();call('localManagementRequest',JSON.stringify({op,id}));}
+    function refresh(){request(kind);}
+    function button(host,label,fn){const b=document.createElement('button');b.type='button';b.className='btn focusable';b.textContent=label;b.onclick=fn;host.appendChild(b);return b;}
+    function context(item){if(menu||busy)return;focusId=item.id;menu=document.createElement('div');menu.style.cssText='position:fixed;inset:0;z-index:2;background:#0009;display:grid;place-items:center';const list=document.createElement('div');list.className='glass';list.style.cssText='background:var(--bg,#202328);padding:20px;display:grid;gap:8px;min-width:300px';menu.appendChild(list);panel.appendChild(menu);if(installed){button(list,'Ouvrir',()=>request('launch',item.id));if(item.updateId)button(list,'Mettre à jour',()=>{hide();close();window.TvDetails.open(item.updateId);});button(list,'Informations',()=>request('details',item.id));if(!item.system)button(list,'Désinstaller',()=>{hide();if(confirm('Désinstaller cette application ?'))request('uninstall',item.id);});}else{button(list,'Installer',()=>request('install',item.id));button(list,'Supprimer',()=>{hide();if(confirm('Supprimer cet APK ?'))request('deleteApk',item.id);});}buttons()[0]?.focus();}
+    function draw(){panel.textContent='';const h=document.createElement('h2');h.textContent=installed?'Applications installées':'Gestion des APK';panel.appendChild(h);if(installed&&!busy){const toggle=button(panel,'Applications système',()=>{showSystem=!showSystem;setPref('showSystemApps',String(showSystem));focusId='system-toggle';draw();});toggle.dataset.id='system-toggle';toggle.classList.add('chip-toggle');toggle.classList.toggle('on',showSystem);toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(showSystem));toggle.prepend(Object.assign(document.createElement('span'),{className:'dot'}));toggle.style.marginBottom='16px';}if(busy||error||!items.length){const p=document.createElement('p');p.textContent=busy?'Chargement…':error||'Aucun APK';panel.appendChild(p);if(busy)return;}
+        const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px';panel.appendChild(grid);
+        items.filter(item=>!installed||showSystem||!item.system).forEach(item=>{const b=button(grid,'',()=>request(installed?'launch':'install',item.id));b.dataset.id=item.id;b.apkItem=item;b.style.cssText='min-width:0;height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px';const icon=document.createElement(item.icon?'img':'span');if(item.icon){icon.src=item.icon;icon.alt='';icon.style.cssText='width:64px;height:64px;object-fit:contain';}else{icon.textContent='📦';icon.style.fontSize='40px';}const label=document.createElement('span');label.textContent=item.name;label.style.cssText='max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';b.append(icon,label);if(installed&&item.update){b.style.position='relative';const badge=document.createElement('span');badge.style.cssText='position:absolute;top:0;right:0;background:var(--accent);color:#111;padding:4px 12px;border-radius:0 8px 0 12px;display:flex';badge.setAttribute('aria-label','Mise à jour disponible');badge.innerHTML=`<svg viewBox="0 0 100 100" width="26" height="26" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M51.2 41.1L54 43.5V59L59.7 53.8L63.1 56.1L62.7 57.9L51.5 68.2L39.6 57L42.4 53.7L48.7 59V43.2Z M30.7 38.1V68.1Q31 72 38.6 72.3V82Q39 86 43 86Q47.5 86 47.5 82V72.3H53.8V82Q54 86 58 86Q63 86 63 82V72.3Q71 72 71 68V38.1Z M76.9 37.4Q72.5 37.4 72.5 42V61Q72.5 65 76.9 65Q81.3 65 81.3 61V42Q81.3 37.4 76.9 37.4Z M24.5 37.4Q20.1 37.4 20.1 42V61Q20.1 65 24.5 65Q29 65 29 61V42Q29 37.4 24.5 37.4Z M60 26A1.8 1.8 0 1 0 60 29.6A1.8 1.8 0 1 0 60 26Z M41.6 26A1.8 1.8 0 1 0 41.6 29.6A1.8 1.8 0 1 0 41.6 26Z M30.7 36.4H70.8Q70 26 60.7 20.5L63.8 14.9L62.6 14.4L59.4 19.9Q50 16 42 19.9L38.8 14.3L37.7 15.1L40.8 20.4Q32 26 30.7 36.4Z M97 15.8L80.6 13.8Q77 14 77.7 18L78.5 32.3Q81 36 85.1 31.5V27.6A42 42 0 0 1 34 88.6Q28 90 32 95A49 49 0 0 0 90.9 22.3H95.8Q101 20 97 15.8Z M68.1 4.2A49 49 0 0 0 9.4 77H4.5Q-1 80 4 84L19.8 85.6Q23 85 22.5 81L22 67.3Q18 62 15.4 67.2L15.2 71.5A42 42 0 0 1 67 10.6Q72 8 68.1 4.2Z"/></svg>`;b.appendChild(badge);}b.onfocus=()=>{focusId=item.id;};b.oncontextmenu=e=>{e.preventDefault();context(item);};});
+        (buttons().find(b=>b.dataset.id===focusId)||buttons()[0])?.focus();
+    }
+    window.onTvLongPress=()=>{const item=document.activeElement?.apkItem;if(item&&panel.contains(document.activeElement))context(item);};
+    function keys(e){if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace'].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();if(e.key==='Escape'||e.key==='Backspace'){close();return;}const bs=buttons(),i=bs.indexOf(document.activeElement);if(e.key==='Enter'){bs[i]?.click();return;}if(i<0){bs[0]?.focus();return;}let n=i;if(menu){if(e.key==='ArrowUp')n--;if(e.key==='ArrowDown')n++;}else{const offset=installed?1:0;const j=i-offset;if(j<0){if(e.key==='ArrowDown')n=offset;}else{if(e.key==='ArrowLeft'&&j%5>0)n--;if(e.key==='ArrowRight'&&j%5<4)n++;if(e.key==='ArrowUp')n=j<5&&installed?0:i-5;if(e.key==='ArrowDown')n+=5;}}if(n>=0&&n<bs.length)bs[n].focus();}
+    document.addEventListener('keydown',keys,true);window.addEventListener('focus',refresh);
+    window.onLocalManagementResult=raw=>{let data;try{data=JSON.parse(raw);}catch(e){data={ok:false};}busy=false;if(!data.ok){error='Opération impossible';draw();return;}if(pending===kind)items=(data.items||[]).sort((a,b)=>a.name.localeCompare(b.name));else if(pending==='deleteApk'){refresh();return;}draw();};
+    refresh();
+}
+

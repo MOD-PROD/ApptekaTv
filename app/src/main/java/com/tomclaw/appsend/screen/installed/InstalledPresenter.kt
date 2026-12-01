@@ -24,6 +24,7 @@ import com.tomclaw.appsend.screen.details.api.SECURITY_VERDICT_MALWARE
 import com.tomclaw.appsend.screen.details.api.SECURITY_VERDICT_SUSPICIOUS
 import com.tomclaw.appsend.screen.installed.adapter.ItemListener
 import com.tomclaw.appsend.screen.installed.adapter.app.AppItem
+import com.tomclaw.appsend.screen.installed.adapter.app.isUpdateBusy
 import com.tomclaw.appsend.upload.UploadApk
 import com.tomclaw.appsend.upload.UploadPackage
 import com.tomclaw.appsend.util.FileHelper.escapeFileSymbols
@@ -165,6 +166,10 @@ class InstalledPresenterImpl(
             // Item ids are reissued on every reload; the package is stable.
             val app = items?.find { it.packageName == pair.second.packageName }
                 ?: return@subscribe
+            if (pair.first == MENU_UPDATE) {
+                if (app.update != null && !app.updateState.isUpdateBusy()) onUpdateClick(app)
+                return@subscribe
+            }
             if (isRemote) {
                 onRemoteMenu(pair.first, app)
                 return@subscribe
@@ -177,7 +182,13 @@ class InstalledPresenterImpl(
                 MENU_SHARE -> {
                     app.path ?: return@subscribe
                     // ATV: « Send to <TV> » when a TV is paired, else Android's share sheet.
-                    if (tv?.sendTarget != null) sendToTv(app) else copyAndShareApk(app, bluetooth = false)
+                    if (tv?.sendTarget != null && !preferencesProvider.isTvLayout()) sendToTv(app)
+                    else copyAndShareApk(app, bluetooth = false)
+                }
+
+                MENU_SEND_TO -> {
+                    app.path ?: return@subscribe
+                    sendToTv(app)
                 }
 
                 MENU_EXTRACT -> {
@@ -292,7 +303,8 @@ class InstalledPresenterImpl(
         // lands on top of it.
         appsRequest?.let { subscriptions.remove(it) }
         val request = interactor.listInstalledApps(preferencesProvider.isShowSystemApps())
-            .flatMap { installed ->
+            .flatMap { allInstalled ->
+                val installed = allInstalled.filter { preferencesProvider.isShowUserApps() || !it.isUserApp }
                 val installedMap = installed.associate { it.packageName to it.verCode }
                 val certsMap = installed
                     .mapNotNull { app -> app.editionKey?.let { app.packageName to it } }
@@ -337,7 +349,9 @@ class InstalledPresenterImpl(
                     SortOrder.UPDATE_TIME -> rhs.updateTime.compareTo(lhs.updateTime)
                 }
             }
-            .sortedBy { it.update == null }
+            // Téléphone : les applications à mettre à jour restent en tête (comportement d'origine).
+            // TV : le tri choisi dans la barre détermine seul l'ordre.
+            .let { sorted -> if (preferencesProvider.isTvLayout()) sorted else sorted.sortedBy { it.update == null } }
             .toList()
         // Rows of an update in progress keep their state until its relays answer.
         newItems.forEach { item ->

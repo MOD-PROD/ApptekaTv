@@ -151,20 +151,82 @@ class TvWebActivity : AppCompatActivity() {
         pendingPairLabel = savedInstanceState?.getString("pendingPairLabel")
 
         webView = WebView(this)
-        webView.setBackgroundColor(0xffe0e5ec.toInt())
+        webView.setBackgroundColor(0xff050507.toInt())
         setContentView(webView)
         webView.requestFocus()
 
         setupWebView()
         webView.loadUrl("file:///android_asset/tv/index.html")
         if (isTv) startTvLink()
-        if (savedInstanceState == null) updateController.check()
+        if (savedInstanceState == null) updateController.check(channel = com.tomclaw.appsend.update.UpdateChannel.get(this)) // canal choisi dans Paramètres
         handleInvite(intent)
+        if (savedInstanceState == null) handleChannelOpen(intent)
+        setupHomeChannels()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleInvite(intent)
+        handleChannelOpen(intent)
+    }
+
+    // ------------------------------------------- Chaînes de l'écran d'accueil Android TV
+
+    /** Fiche demandée par une tuile de l'écran d'accueil, ouverte dès que la page est prête. */
+    private var pendingChannelApp: String? = null
+    private var pageReady = false
+
+    private val channelBrowsableLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            // Chaîne suivante encore masquée : une demande à la fois.
+            disposables.add(
+                Single.fromCallable {
+                    com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.pendingBrowsableRequest(this) ?: -1L
+                }.subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
+                    .subscribe({ id -> if (id >= 0 && !isFinishing) requestChannelBrowsable(id) }, { })
+            )
+        }
+
+    private fun requestChannelBrowsable(id: Long) {
+        runCatching {
+            channelBrowsableLauncher.launch(
+                Intent(androidx.tvprovider.media.tv.TvContractCompat.ACTION_REQUEST_CHANNEL_BROWSABLE)
+                    .putExtra(androidx.tvprovider.media.tv.TvContractCompat.EXTRA_CHANNEL_ID, id)
+            )
+        }.onFailure { Log.w(TAG, "Demande d'affichage de la chaîne impossible", it) }
+    }
+
+    /** Rafraîchissement horaire des chaînes + proposition (une seule fois) d'afficher « Mises à jour ». */
+    private fun setupHomeChannels() {
+        if (!com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.isSupported(this)) return
+        com.tomclaw.appsend.screen.tv.channels.TvChannelsWorker.schedule(this)
+        // Rafraîchissement direct à l'ouverture (sans dépendre de WorkManager), puis proposition
+        // d'afficher les chaînes encore masquées.
+        disposables.add(
+            Single.fromCallable {
+                com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.sync(applicationContext)
+                com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.pendingBrowsableRequest(this) ?: -1L
+            }
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ id ->
+                    if (id < 0 || isFinishing || isDestroyed) return@subscribe
+                    requestChannelBrowsable(id)
+                }, { Log.w(TAG, "Chaînes d'accueil", it) })
+        )
+    }
+
+    private fun handleChannelOpen(intent: Intent?) {
+        if (intent?.action != com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.ACTION_OPEN_APP) return
+        val appId = intent.getStringExtra(com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.EXTRA_APP_ID) ?: return
+        intent.removeExtra(com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.EXTRA_APP_ID)
+        if (pageReady) js("onChannelOpen", mapOf("id" to appId)) else pendingChannelApp = appId
+    }
+
+    private fun replayChannelOpen() {
+        val appId = pendingChannelApp ?: return
+        pendingChannelApp = null
+        js("onChannelOpen", mapOf("id" to appId))
     }
 
     /** ATV proximité : un appareil du Wi-Fi a demandé l'association → afficher le QR et le code. */
@@ -321,7 +383,7 @@ class TvWebActivity : AppCompatActivity() {
         }
         linkHost = host
         // Gonzo 25/11 : le serveur survit à cet écran (Retour, recréation) : plus de perte d'association.
-        tvLink = TvLinkKeeper.attach(this, host, ::confirmFiles) // ATV-09 : « Fichiers » accordé sur la TV
+        tvLink = TvLinkKeeper.attach(this, host, ::confirmFiles, ::confirmPairRequest) // ATV-09 : « Fichiers » accordé sur la TV
     }
 
     /** Ordre « ouvrir / installer » reçu pendant que l'écran était fermé. */
@@ -342,6 +404,24 @@ class TvWebActivity : AppCompatActivity() {
             .setOnDismissListener { answer(false) }
             .show()
         dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)?.requestFocus()
+        handler.postDelayed({ if (dialog.isShowing) dialog.dismiss() }, 30_000L)
+    }
+
+    /**
+     * Gonzo 26/11 « Recherche + OK sur la TV » : un appareil du Wi-Fi demande à s'associer.
+     * Le focus est sur Accepter : un appui sur OK de la télécommande suffit.
+     */
+    private fun confirmPairRequest(device: String, answer: (Boolean) -> Unit) {
+        if (isFinishing || isDestroyed) return answer(false)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.tv_pair_confirm_title)
+            .setMessage(getString(R.string.tv_pair_confirm_message, device))
+            .setCancelable(true)
+            .setPositiveButton(R.string.tv_pair_confirm_accept) { _, _ -> answer(true) }
+            .setNegativeButton(R.string.tv_pair_confirm_refuse) { _, _ -> answer(false) }
+            .setOnDismissListener { answer(false) }
+            .show()
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.requestFocus()
         handler.postDelayed({ if (dialog.isShowing) dialog.dismiss() }, 30_000L)
     }
 
@@ -387,7 +467,6 @@ class TvWebActivity : AppCompatActivity() {
             "upload" -> com.tomclaw.appsend.screen.upload.createUploadActivityIntent(this, null, null, null)
             "uploads" -> com.tomclaw.appsend.screen.uploads.createUploadsActivityIntent(this, userId)
             "downloads" -> com.tomclaw.appsend.screen.downloads.createDownloadsActivityIntent(this, userId)
-            "installed" -> com.tomclaw.appsend.screen.installed.createInstalledActivityIntent(this)
             "favorites" -> com.tomclaw.appsend.screen.favorite.createFavoriteActivityIntent(this, userId)
             "reviews" -> com.tomclaw.appsend.screen.reviews.createReviewsActivityIntent(this, userId)
             "feed" -> com.tomclaw.appsend.screen.feed.createFeedActivityIntent(this, userId)
@@ -399,6 +478,10 @@ class TvWebActivity : AppCompatActivity() {
                 context = this, appId = param, label = "", moderation = false, finishOnly = false
             )
             "home" -> com.tomclaw.appsend.screen.home.createClassicHomeIntent(this)
+            // ATV header shortcuts (same actions as phone Store icon bar)
+            "files" -> com.tomclaw.appsend.screen.tvfiles.createTvFilesActivityIntent(this)
+            "distro" -> com.tomclaw.appsend.screen.distro.createDistroActivityIntent(this, remote = false)
+            "installed" -> com.tomclaw.appsend.screen.installed.createInstalledActivityIntent(this, remote = false)
             else -> null
         }
         if (intent == null) {
@@ -440,12 +523,40 @@ class TvWebActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                handler.postDelayed({ playStartupAnimation() }, GRAVITY_FALLBACK_MS)
-                handler.postDelayed({ replayPendingOpen() }, GRAVITY_FALLBACK_MS + PENDING_OPEN_DELAY_MS)
+                playStartupAnimation()
+                handler.postDelayed({ replayPendingOpen() }, PENDING_OPEN_DELAY_MS)
+                handler.postDelayed({ pageReady = true; replayChannelOpen() }, PENDING_OPEN_DELAY_MS)
             }
         }
 
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: android.webkit.JsResult): Boolean {
+                val dialog = MaterialAlertDialogBuilder(this@TvWebActivity)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
+                    .setNegativeButton(android.R.string.cancel) { _, _ -> result.cancel() }
+                    .setOnCancelListener { result.cancel() }
+                    .create()
+                dialog.setOnShowListener {
+                    dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.requestFocus()
+                }
+                dialog.show()
+                return true
+            }
+
+            override fun onJsAlert(view: WebView?, url: String?, message: String?, result: android.webkit.JsResult): Boolean {
+                val dialog = MaterialAlertDialogBuilder(this@TvWebActivity)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
+                    .setOnCancelListener { result.cancel() }
+                    .create()
+                dialog.setOnShowListener {
+                    dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.requestFocus()
+                }
+                dialog.show()
+                return true
+            }
+        }
         webView.addJavascriptInterface(TvJsBridge(), "Android")
     }
 
@@ -984,9 +1095,306 @@ class TvWebActivity : AppCompatActivity() {
 
     // -------------------------------------------------------- Bridge
 
+    private val htmlFiles by lazy { com.tomclaw.appsend.screen.tvfiles.LocalFilesBackend(this) }
+    private val htmlFilesIo = java.util.concurrent.Executors.newSingleThreadExecutor()
+    /** Gonzo 30/11 : explorateur TV sur plusieurs appareils (ligne d'appareils, recherche Wi-Fi). */
+    private val htmlFilesDevices by lazy { TvFilesDevices(this, htmlFiles) }
+
+    private fun filesJs(function: String, result: JSONObject) = runOnUiThread {
+        if (!isDestroyed && !isFinishing) webView.evaluateJavascript(
+            "window.$function && window.$function(" + JSONObject.quote(result.toString()) + ");", null)
+    }
+
     inner class TvJsBridge {
         @JavascriptInterface
+        fun localManagementRequest(raw: String) {
+            if (raw.length > 8192) return
+            htmlFilesIo.execute {
+                val result = runCatching {
+                    val req = JSONObject(raw)
+                    val op = req.getString("op")
+                    val id = req.optString("id")
+                    val items = org.json.JSONArray()
+                    val result = JSONObject().put("ok", true)
+                    when (op) {
+                        "apks" -> {
+                            apkStorage.listApkFiles().forEach {
+                                val item = JSONObject().put("id", it.fileName).put("name", it.fileName).put("detail", it.size.toString() + " B")
+                                runCatching {
+                                    val path = apkStorage.getFilePath(it.fileName.removeSuffix(".apk")) ?: error("no_path")
+                                    val info = packageManager.getPackageArchiveInfo(path, 0)?.applicationInfo ?: error("no_info")
+                                    info.sourceDir = path
+                                    info.publicSourceDir = path
+                                    item.put("name", info.loadLabel(packageManager).toString())
+                                    val drawable = info.loadIcon(packageManager)
+                                    val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+                                    try {
+                                        drawable.setBounds(0, 0, 96, 96)
+                                        drawable.draw(android.graphics.Canvas(bitmap))
+                                        val bytes = java.io.ByteArrayOutputStream()
+                                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+                                        item.put("icon", "data:image/png;base64," + android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP))
+                                    } finally { bitmap.recycle() }
+                                }
+                                items.put(item)
+                            }
+                        }
+                        "apps" -> {
+                            val installed = com.tomclaw.appsend.screen.installed.InstalledInfoProviderImpl(packageManager).getInstalledApps()
+                            val certs = installed.mapNotNull { app -> app.editionKey?.let { app.packageName to it } }.toMap()
+                            val updates = runCatching {
+                                api.checkUpdates(com.tomclaw.appsend.screen.installed.api.CheckUpdatesRequest(
+                                    locale, installed.associate { it.packageName to it.verCode }, certs
+                                )).timeout(15, java.util.concurrent.TimeUnit.SECONDS).blockingGet()
+                                    .result.entries.orEmpty().associateBy { it.packageName }
+                            }.getOrDefault(emptyMap())
+                            installed.forEach { app ->
+                                val update = updates[app.packageName]?.takeIf { it.verCode.toLong() > app.verCode && certs.containsKey(app.packageName) }
+                                val item = JSONObject().put("id", app.packageName).put("name", app.label)
+                                    .put("detail", app.verName).put("system", !app.isUserApp)
+                                    .put("update", update != null).put("updateId", update?.appId ?: "")
+                                    .put("version", app.verName).put("size", app.size)
+                                    .put("installed", app.firstInstallTime).put("updated", app.lastUpdateTime)
+                                runCatching {
+                                    val drawable = packageManager.getApplicationIcon(app.packageName)
+                                    val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+                                    try {
+                                        drawable.setBounds(0, 0, 96, 96)
+                                        drawable.draw(android.graphics.Canvas(bitmap))
+                                        val bytes = java.io.ByteArrayOutputStream()
+                                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+                                        item.put("icon", "data:image/png;base64," + android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP))
+                                    } finally { bitmap.recycle() }
+                                }
+                                items.put(item)
+                            }
+                        }
+                        "install", "deleteApk" -> {
+                            val apk = apkStorage.listApkFiles().firstOrNull { it.fileName == id } ?: error("not_found")
+                            if (op == "deleteApk") {
+                                check(apkStorage.delete(apk.fileName.removeSuffix(".apk")))
+                            } else {
+                                val request = com.tomclaw.appsend.install.InstallRequest(key = apk.fileName, label = apk.fileName, uri = apk.uri)
+                                runOnUiThread { startActivity(com.tomclaw.appsend.install.createInstallActivityIntent(this@TvWebActivity, request)) }
+                            }
+                        }
+                        // TV : menu contextuel des applications installées (mêmes actions que le menu natif).
+                        "share", "extract", "send" -> {
+                            val info = packageManager.getPackageInfo(id, 0)
+                            val source = java.io.File(info.applicationInfo?.publicSourceDir ?: error("no_apk"))
+                            val label = info.applicationInfo?.loadLabel(packageManager)?.toString().orEmpty().ifEmpty { id }
+                            if (op == "send") {
+                                // Gonzo 30/11 : appareil choisi dans « Envoyer vers… » (sinon le dernier associé).
+                                val to = req.optString("to")
+                                val client = (if (to.isNotEmpty()) htmlFilesDevices.client(to)
+                                    else com.tomclaw.appsend.target.TvAppsClient.last(this@TvWebActivity))
+                                    ?: throw IllegalStateException("no_associated_device")
+                                client.pushApk(source) { _, _ -> }
+                                result.put("sentTo", client.tvName)
+                            } else {
+                                if (apkStorage.isPermissionRequired() && ContextCompat.checkSelfPermission(
+                                        this@TvWebActivity, Manifest.permission.WRITE_EXTERNAL_STORAGE
+                                    ) != PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    runOnUiThread { withStoragePermission { toast(getString(R.string.tv_files_storage_granted)) } }
+                                    throw IllegalStateException("storage_permission")
+                                }
+                                val fileName = com.tomclaw.appsend.util.FileHelper.escapeFileSymbols("$label-${info.versionName.orEmpty()}-$id")
+                                val uri = source.inputStream().use { apkStorage.copyToStorage(it, fileName) } ?: error("copy_failed")
+                                if (op == "share") runOnUiThread {
+                                    val intent = Intent(Intent.ACTION_SEND)
+                                        .putExtra(Intent.EXTRA_TEXT, "$fileName.apk")
+                                        .putExtra(Intent.EXTRA_STREAM, uri)
+                                        .setType("application/vnd.android.package-archive")
+                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    runCatching { startActivity(Intent.createChooser(intent, getText(R.string.send_to))) }
+                                        .onFailure { toast(it.message ?: "Unavailable") }
+                                } else result.put("savedAs", "$fileName.apk")
+                            }
+                        }
+                        "permissions" -> {
+                            val permissions = com.tomclaw.appsend.screen.installed.InstalledInfoProviderImpl(packageManager)
+                                .getPackagePermissions(id)
+                            runOnUiThread {
+                                runCatching { startActivity(com.tomclaw.appsend.screen.permissions.createPermissionsActivityIntent(this@TvWebActivity, permissions)) }
+                                    .onFailure { toast(it.message ?: "Unavailable") }
+                            }
+                        }
+                        "launch", "uninstall", "details" -> {
+                            require(id != packageName || op != "uninstall")
+                            packageManager.getPackageInfo(id, 0)
+                            val uri = android.net.Uri.parse("package:" + id)
+                            val intent = when (op) {
+                                "launch" -> packageManager.getLeanbackLaunchIntentForPackage(id) ?: packageManager.getLaunchIntentForPackage(id) ?: error("not_launchable")
+                                "uninstall" -> Intent(Intent.ACTION_DELETE, uri)
+                                else -> Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
+                            }
+                            runOnUiThread { runCatching { startActivity(intent) }.onFailure { toast(it.message ?: "Unavailable") } }
+                        }
+                        else -> error("unsupported_operation")
+                    }
+                    if (op == "apps") result.put("target", com.tomclaw.appsend.target.TvAppsClient.last(this@TvWebActivity)?.tvName ?: "")
+                    result.put("items", items)
+                }.getOrElse {
+                    val code = it.message?.takeIf { m -> m in setOf("no_associated_device", "storage_permission", "not_launchable") }
+                        ?: (it as? com.tomclaw.appsend.target.TvRemoteException)?.code?.let { "remote_" + it }
+                        ?: "operation_failed"
+                    JSONObject().put("ok", false).put("error", code)
+                }
+                runOnUiThread {
+                    if (!isDestroyed && !isFinishing) webView.evaluateJavascript(
+                        "window.onLocalManagementResult && window.onLocalManagementResult(" + JSONObject.quote(result.toString()) + ");", null)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun localFilesRequest(raw: String) {
+            if (raw.length > 65536) return
+            htmlFilesIo.execute {
+                val result = runCatching {
+                    val req = JSONObject(raw)
+                    val op = req.getString("op")
+                    val path = req.optString("path")
+                    val paths = req.optJSONArray("paths")
+                    val selected = (0 until (paths?.length() ?: 0)).map { paths!!.getString(it) }
+                    // Gonzo 30/11 : un autre appareil (ligne du haut), un transfert entre appareils ou
+                    // « Envoyer vers » un appareil choisi. Sans ces champs : explorateur local inchangé.
+                    val device = req.optString("device")
+                    if (device.isNotEmpty() || op == "transfer" || (op == "send" && req.has("to"))) {
+                        return@runCatching when (op) {
+                            "transfer" -> {
+                                val sizes = req.optJSONArray("sizes")
+                                htmlFilesDevices.transfer(req.optString("from"), req.optString("to"), selected,
+                                    (0 until (sizes?.length() ?: 0)).map { sizes!!.optLong(it) }, path, req.optBoolean("move"))
+                            }
+                            "send" -> htmlFilesDevices.send(device, req.optString("to"), path, req.optLong("size"))
+                            else -> htmlFilesDevices.remote(device, req)
+                        }
+                    }
+                    // Gonzo 01/12 (lenteur) : simple test de permission, au lieu de relire tous les stockages à chaque ordre.
+                    if (op != "access" && htmlFiles.accessMode() != "full")
+                        throw IllegalStateException("storage_permission")
+                    when (op) {
+                        "access" -> htmlFiles.access()
+                        "list" -> htmlFiles.list(path, req.optBoolean("hidden"))
+                        "copy" -> htmlFiles.copy(selected, path)
+                        "move" -> htmlFiles.move(selected, path)
+                        "delete" -> htmlFiles.delete(selected)
+                        "send" -> {
+                            val file = htmlFiles.file(path)
+                            require(file.isFile)
+                            val client = com.tomclaw.appsend.target.TvAppsClient.last(this@TvWebActivity)
+                                ?: throw IllegalStateException("no_associated_device")
+                            val access = client.fsAccess()
+                            val roots = access.optJSONArray("roots") ?: throw IllegalStateException("remote_storage")
+                            val root = (0 until roots.length()).map { roots.getJSONObject(it) }
+                                .firstOrNull { it.optBoolean("writable") }
+                                ?: throw IllegalStateException("remote_storage")
+                            val dest = root.getString("path")
+                            file.inputStream().use { source ->
+                                client.fsPush(dest, file.name, source, file.length()) { _, _ -> }
+                            }
+                            JSONObject().put("ok", true).put("sentTo", client.tvName)
+                        }
+                        "install" -> {
+                            val file = htmlFiles.file(path)
+                            require(file.name.endsWith(".apk", ignoreCase = true))
+                            val uri = androidx.core.content.FileProvider.getUriForFile(this@TvWebActivity, "$packageName.provider", file)
+                            runOnUiThread {
+                                runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+                                    .onFailure { toast(getString(R.string.files_cannot_open, file.name)) }
+                            }
+                            JSONObject().put("ok", true)
+                        }
+                        "mkdir" -> htmlFiles.mkdir(path, req.getString("name"))
+                        "rename" -> htmlFiles.rename(path, req.getString("name"))
+                        else -> throw IllegalArgumentException("unsupported_operation")
+                    }
+                }.getOrElse { JSONObject().put("ok", false).put("error", (it as? com.tomclaw.appsend.target.TvRemoteException)?.code ?: it.message?.takeIf { m -> m in setOf("no_associated_device", "remote_storage") } ?: "files_error") }
+                runOnUiThread {
+                    if (!isDestroyed && !isFinishing) webView.evaluateJavascript(
+                        "window.onLocalFilesResult && window.onLocalFilesResult(" + JSONObject.quote(result.toString()) + ");", null)
+                }
+            }
+        }
+
+        /** Gonzo 30/11 : cette TV + appareils associés (ligne du haut, « Envoyer vers »). */
+        @JavascriptInterface
+        fun filesDevices(): String = runCatching { htmlFilesDevices.devices().toString() }.getOrDefault("{}")
+
+        /** Recherche des appareils Appteka du Wi-Fi (~5 s) → window.onFilesScanResult. */
+        @JavascriptInterface
+        fun filesScan() {
+            kotlin.concurrent.thread(name = "files-scan", isDaemon = true) {
+                filesJs("onFilesScanResult", htmlFilesDevices.scan())
+            }
+        }
+
+        /**
+         * Associe un appareil trouvé : OK sur l'appareil, sinon son code (comme « À proximité »
+         * du téléphone). Réussite → window.onFilesDeviceAdded ; l'échec est affiché en toast.
+         */
+        @JavascriptInterface
+        fun filesConnect(host: String, port: String) {
+            val p = port.toIntOrNull()?.takeIf { it in 1..65535 } ?: return
+            runOnUiThread {
+                val sender = TvLinkSender(this@TvWebActivity, onAssociated = { connection ->
+                    kotlin.concurrent.thread(name = "files-adopt", isDaemon = true) {
+                        filesJs("onFilesDeviceAdded", htmlFilesDevices.adopt(connection))
+                    }
+                })
+                sender.pairNearby(host, p) {
+                    kotlin.concurrent.thread(name = "files-invite", isDaemon = true) {
+                        val invited = runCatching { TvLink.pairInvite(host, p) }
+                        runOnUiThread {
+                            if (isDestroyed || isFinishing) return@runOnUiThread
+                            if (invited.isSuccess || invited.exceptionOrNull()?.message == "busy") sender.showCodeEntry(host, p)
+                            else toast(getString(R.string.pair_invite_failed))
+                        }
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun localFilesPermission(): Unit = runOnUiThread {
+            if (htmlFiles.needsSettingsScreen) {
+                if (!htmlFiles.openAllFilesSettings()) toast(getString(R.string.files_local_storage_needed))
+            } else {
+                storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
+        }
+
+        @JavascriptInterface
         fun checkSelfUpdate(channel: String): Unit = runOnUiThread { updateController.check(manual = true, channel = channel.takeIf { it in setOf("stable", "beta", "test") } ?: "stable") }
+
+        /** Canal de mise à jour mémorisé (stable, beta, test), choisi dans Paramètres › Mise à jour. */
+        @JavascriptInterface
+        fun getUpdateChannel(): String = com.tomclaw.appsend.update.UpdateChannel.get(this@TvWebActivity)
+
+        @JavascriptInterface
+        fun setUpdateChannel(channel: String) {
+            if (channel in com.tomclaw.appsend.update.UpdateChannel.CHANNELS) com.tomclaw.appsend.update.UpdateChannel.set(this@TvWebActivity, channel)
+        }
+
+        /** Tuile « À propos » (clic sur le logo) : l'état arrive dans window.onSelfUpdateState. */
+        @JavascriptInterface
+        fun aboutCheckUpdate(): Unit = runOnUiThread {
+            updateController.checkForTile(com.tomclaw.appsend.update.UpdateChannel.get(this@TvWebActivity)) { js("onSelfUpdateState", it) }
+        }
+
+        @JavascriptInterface
+        fun aboutInstallUpdate(): Unit = runOnUiThread { updateController.installFromTile { js("onSelfUpdateState", it) } }
+
+        @JavascriptInterface
+        fun aboutCancelUpdate(): Unit = runOnUiThread { updateController.cancelTile() }
+
+        /** Diagnostic des chaînes de l'écran d'accueil (tuile « À propos »). */
+        @JavascriptInterface
+        fun homeChannelsStatus(): String =
+            runCatching { com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.status(this@TvWebActivity) }
+                .getOrElse { "erreur : " + it.javaClass.simpleName }
 
         @JavascriptInterface
         fun installedUpdateVersion(): String = com.tomclaw.appsend.BuildConfig.VERSION_NAME + " (" + com.tomclaw.appsend.BuildConfig.VERSION_CODE + ")"
@@ -1229,6 +1637,7 @@ class TvWebActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        htmlFilesIo.shutdownNow()
         linkHost?.let { TvLinkKeeper.detach(it) }
         linkHost = null
         remoteInstalls.dispose()

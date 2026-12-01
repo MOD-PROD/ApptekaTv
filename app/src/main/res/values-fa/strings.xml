@@ -624,4 +624,12 @@
     <string name="install_failed_android_too_old">این برنامه به نسخه جدیدتری از Android نیاز دارد.</string>
     <string name="install_failed_app_too_old">این برنامه برای نسخه Android شما خیلی قدیمی است.</string>
     <string name="install_action_free_space">آزاد کردن فضا</string>
+    <string name="installed_filter_user">کاربر</string>
+    <string name="installed_filter_system">سیستم</string>
+    <string name="installed_sort">مرتب‌سازی</string>
+    <string name="installed_display">نمایش</string>
+    <string name="installed_display_mosaic">موزاییک</string>
+    <string name="installed_display_compact">فشرده</string>
+    <string name="installed_display_list">فهرست</string>
+    <string name="installed_display_details">جزئیات</string>
 </resources>

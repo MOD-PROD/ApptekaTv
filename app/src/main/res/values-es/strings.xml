@@ -627,4 +627,12 @@
     <string name="install_failed_android_too_old">Esta aplicación necesita una versión más reciente de Android.</string>
     <string name="install_failed_app_too_old">Esta aplicación es demasiado antigua para tu versión de Android.</string>
     <string name="install_action_free_space">Liberar espacio</string>
+    <string name="installed_filter_user">Usuario</string>
+    <string name="installed_filter_system">Sistema</string>
+    <string name="installed_sort">Orden</string>
+    <string name="installed_display">Vista</string>
+    <string name="installed_display_mosaic">Mosaico</string>
+    <string name="installed_display_compact">Compacto</string>
+    <string name="installed_display_list">Lista</string>
+    <string name="installed_display_details">Detalles</string>
 </resources>
