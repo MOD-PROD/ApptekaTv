@@ -113,6 +113,7 @@ window.TvAbout = (function () {
             <img class="about-logo" src="logo-store.webp" alt="Appteka TV Store">
             <div class="about-line">Version installée : ${esc(version)}</div>
             <div class="about-line">Canal de mise à jour : ${esc(ch)}</div>
+            <div class="about-line">Chaînes d'accueil : ${esc(android('homeChannelsStatus') || 'indisponible')}</div>
             <div class="about-status ${s === 'error' ? 'err' : ''}" aria-live="polite">${esc(status)}</div>
             ${progress}
             <div class="modal-row about-actions" style="justify-content:center">

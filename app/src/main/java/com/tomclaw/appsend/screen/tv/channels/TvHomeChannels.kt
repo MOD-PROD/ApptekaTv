@@ -36,7 +36,8 @@ object TvHomeChannels {
     private const val MAX_PROGRAMS = 20
     private const val CALL_TIMEOUT_S = 30L
     private const val PREFS = "tv_channels"
-    private const val KEY_BROWSABLE_ASKED = "updates_browsable_asked"
+    private const val KEY_BROWSABLE_ASKED = "browsable_asked"
+    private const val KEY_LAST_SYNC = "last_sync"
 
     /** Les chaînes n'existent que sur une vraie TV Android 8.0+ équipée du fournisseur TV. */
     fun isSupported(context: Context): Boolean =
@@ -48,6 +49,7 @@ object TvHomeChannels {
     @SuppressLint("RestrictedApi")
     fun sync(context: Context) {
         if (!isSupported(context)) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val helper = PreviewChannelHelper(context)
         val locale = apiLocale(context)
         val api = context.appComponent.storeApi()
@@ -60,7 +62,7 @@ object TvHomeChannels {
             val tiles = apps.map { Tile(it.appId, it.title, it.verName, it.icon) }
             val id = ensureChannel(context, helper, CHANNEL_NEW, R.string.tv_channel_new_apps, default = true)
             replacePrograms(context, helper, id, tiles)
-        }.onFailure { Log.w(TAG, "Nouvelles applications : échec", it) }
+        }.also { record(prefs, CHANNEL_NEW, it) }.onFailure { Log.w(TAG, "Nouvelles applications : échec", it) }
 
         // 2) Mises à jour disponibles (même logique que l'écran « Applications installées »).
         runCatching {
@@ -83,7 +85,37 @@ object TvHomeChannels {
                 }
             val id = ensureChannel(context, helper, CHANNEL_UPDATES, R.string.tv_channel_updates, default = false)
             replacePrograms(context, helper, id, tiles)
-        }.onFailure { Log.w(TAG, "Mises à jour disponibles : échec", it) }
+        }.also { record(prefs, CHANNEL_UPDATES, it) }.onFailure { Log.w(TAG, "Mises à jour disponibles : échec", it) }
+        prefs.edit().putLong(KEY_LAST_SYNC, System.currentTimeMillis()).apply()
+    }
+
+    private fun record(prefs: android.content.SharedPreferences, key: String, result: Result<*>) {
+        val error = result.exceptionOrNull()?.let { (it.javaClass.simpleName + " " + (it.message ?: "")).trim().take(120) }
+        prefs.edit().putString("error_$key", error).apply()
+    }
+
+    /**
+     * Diagnostic lisible (tuile « À propos ») : prise en charge, chaînes créées,
+     * visibles ou non, nombre de tuiles, dernier rafraîchissement et dernière erreur.
+     */
+    fun status(context: Context): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return "non prises en charge (Android ${Build.VERSION.RELEASE} < 8.0)"
+        if (!context.isRealTvDevice()) return "non prises en charge (pas une TV)"
+        if (!context.packageManager.hasSystemFeature("android.software.leanback")) return "non prises en charge (pas de leanback)"
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val last = prefs.getLong(KEY_LAST_SYNC, 0L)
+        val channels = runCatching { PreviewChannelHelper(context).allChannels }
+        if (channels.isFailure) return "lecture impossible : " + channels.exceptionOrNull()?.javaClass?.simpleName
+        val parts = listOf(CHANNEL_NEW to "Nouvelles", CHANNEL_UPDATES to "Mises à jour").map { (key, label) ->
+            val ch = channels.getOrNull()?.firstOrNull { it.internalProviderId == key }
+            val error = prefs.getString("error_$key", null)
+            val base = if (ch == null) "$label : absente" else
+                "$label : " + (if (ch.isBrowsable) "visible" else "masquée") + ", " + programIds(context, ch.id).size + " tuiles"
+            if (error != null) "$base (erreur : $error)" else base
+        }
+        val time = if (last == 0L) "jamais rafraîchies" else
+            "rafraîchies à " + java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(last))
+        return parts.joinToString(" · ") + " · " + time
     }
 
     /**
@@ -93,12 +125,18 @@ object TvHomeChannels {
     fun pendingBrowsableRequest(context: Context): Long? {
         if (!isSupported(context)) return null
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_BROWSABLE_ASKED, false)) return null
-        val channel = runCatching { findChannel(PreviewChannelHelper(context), CHANNEL_UPDATES) }.getOrNull()
-            ?: return null
-        if (channel.isBrowsable) return null
-        prefs.edit().putBoolean(KEY_BROWSABLE_ASKED, true).apply()
-        return channel.id
+        // Les deux chaînes : certains lanceurs (Android 9) n'affichent pas d'office la chaîne par défaut.
+        // Une seule demande par chaîne créée (une chaîne recréée a un nouvel identifiant).
+        val helper = PreviewChannelHelper(context)
+        for (key in listOf(CHANNEL_NEW, CHANNEL_UPDATES)) {
+            val channel = runCatching { findChannel(helper, key) }.getOrNull() ?: continue
+            if (channel.isBrowsable) continue
+            val asked = "$KEY_BROWSABLE_ASKED:${channel.id}"
+            if (prefs.getBoolean(asked, false)) continue
+            prefs.edit().putBoolean(asked, true).apply()
+            return channel.id
+        }
+        return null
     }
 
     /** Intention d'une tuile : ouvre Appteka TV sur la fiche de l'appli. */
@@ -154,7 +192,10 @@ object TvHomeChannels {
                 .setInternalProviderId(tile.appId)
                 .setWeight(MAX_PROGRAMS - index)
                 .setIntent(openIntent(context, tile.appId))
-            tile.icon?.takeIf { it.isNotBlank() }?.let { builder.setPosterArtUri(it.toUri()) }
+            // Sans image, le lanceur peut masquer la tuile : icône d'Appteka TV en secours.
+            val poster = tile.icon?.takeIf { it.startsWith("http") }
+                ?: "android.resource://${context.packageName}/${R.mipmap.ic_launcher}"
+            builder.setPosterArtUri(poster.toUri())
             runCatching { helper.publishPreviewProgram(builder.build()) }
                 .onFailure { Log.w(TAG, "Tuile ${tile.appId} non publiée", it) }
         }

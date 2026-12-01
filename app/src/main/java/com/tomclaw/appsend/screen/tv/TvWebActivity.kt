@@ -177,28 +177,41 @@ class TvWebActivity : AppCompatActivity() {
     private var pageReady = false
 
     private val channelBrowsableLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            // Chaîne suivante encore masquée : une demande à la fois.
+            disposables.add(
+                Single.fromCallable {
+                    com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.pendingBrowsableRequest(this) ?: -1L
+                }.subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
+                    .subscribe({ id -> if (id >= 0 && !isFinishing) requestChannelBrowsable(id) }, { })
+            )
+        }
+
+    private fun requestChannelBrowsable(id: Long) {
+        runCatching {
+            channelBrowsableLauncher.launch(
+                Intent(androidx.tvprovider.media.tv.TvContractCompat.ACTION_REQUEST_CHANNEL_BROWSABLE)
+                    .putExtra(androidx.tvprovider.media.tv.TvContractCompat.EXTRA_CHANNEL_ID, id)
+            )
+        }.onFailure { Log.w(TAG, "Demande d'affichage de la chaîne impossible", it) }
+    }
 
     /** Rafraîchissement horaire des chaînes + proposition (une seule fois) d'afficher « Mises à jour ». */
     private fun setupHomeChannels() {
         if (!com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.isSupported(this)) return
         com.tomclaw.appsend.screen.tv.channels.TvChannelsWorker.schedule(this)
-        // Laisse le temps au premier rafraîchissement de créer la chaîne avant de proposer de l'afficher.
+        // Rafraîchissement direct à l'ouverture (sans dépendre de WorkManager), puis proposition
+        // d'afficher les chaînes encore masquées.
         disposables.add(
             Single.fromCallable {
+                com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.sync(applicationContext)
                 com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.pendingBrowsableRequest(this) ?: -1L
             }
-                .delaySubscription(CHANNEL_BROWSABLE_DELAY_S, TimeUnit.SECONDS)
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe({ id ->
                     if (id < 0 || isFinishing || isDestroyed) return@subscribe
-                    runCatching {
-                        channelBrowsableLauncher.launch(
-                            Intent(androidx.tvprovider.media.tv.TvContractCompat.ACTION_REQUEST_CHANNEL_BROWSABLE)
-                                .putExtra(androidx.tvprovider.media.tv.TvContractCompat.EXTRA_CHANNEL_ID, id)
-                        )
-                    }.onFailure { Log.w(TAG, "Demande d'affichage de la chaîne impossible", it) }
+                    requestChannelBrowsable(id)
                 }, { Log.w(TAG, "Chaînes d'accueil", it) })
         )
     }
@@ -1376,6 +1389,12 @@ class TvWebActivity : AppCompatActivity() {
         @JavascriptInterface
         fun aboutCancelUpdate(): Unit = runOnUiThread { updateController.cancelTile() }
 
+        /** Diagnostic des chaînes de l'écran d'accueil (tuile « À propos »). */
+        @JavascriptInterface
+        fun homeChannelsStatus(): String =
+            runCatching { com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.status(this@TvWebActivity) }
+                .getOrElse { "erreur : " + it.javaClass.simpleName }
+
         @JavascriptInterface
         fun installedUpdateVersion(): String = com.tomclaw.appsend.BuildConfig.VERSION_NAME + " (" + com.tomclaw.appsend.BuildConfig.VERSION_CODE + ")"
 
@@ -1641,7 +1660,6 @@ class TvWebActivity : AppCompatActivity() {
         private const val MAX_PAGES = 5
         private const val GRAVITY_FALLBACK_MS = 1500L
         private const val PENDING_OPEN_DELAY_MS = 1000L
-        private const val CHANNEL_BROWSABLE_DELAY_S = 20L
         private const val AI_STATUS_PENDING = "pending"
         private const val AI_POLL_INTERVAL_MS = 4000L
         private const val AI_POLL_TIMEOUT_MS = 3 * 60 * 1000L
