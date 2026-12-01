@@ -249,6 +249,26 @@ object TvLink {
     }
 
     /**
+     * Gonzo 01/12 (« Rechercher des appareils » ne trouve rien sur la box) : sonde directe d'une
+     * adresse du réseau local quand mDNS/NSD ne passe pas. Port fermé → null rapidement ; sinon
+     * `hello` (sans jeton, ne donne aucun droit) : nom, identifiant et type de l'appareil.
+     */
+    fun probe(host: String, port: Int = DEFAULT_PORT, connectMs: Int = 350): JSONObject? = try {
+        validateLocalEndpoint(host, port)
+        val factory = TvTls.codeHandshakeContext().socketFactory
+        (factory.createSocket() as SSLSocket).use { socket ->
+            socket.enabledProtocols = socket.supportedProtocols.filter { it == "TLSv1.2" || it == "TLSv1.3" }.toTypedArray()
+            socket.connect(InetSocketAddress(host, port), connectMs)
+            socket.soTimeout = 2500
+            socket.startHandshake()
+            TvFrames.write(socket.outputStream, JSONObject().put("v", 2).put("type", "hello").toString())
+            JSONObject(TvFrames.read(socket.inputStream)).takeIf { it.optBoolean("ok") && it.optString("tv").isNotEmpty() }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    /**
      * ATV proximité (Gonzo 25/11) : demande à un appareil vu sur le Wi-Fi d'afficher son code
      * d'association. Avant toute association : TLS sans empreinte connue, mais l'ordre ne donne
      * aucun droit ; seul le code (J-PAKE) associe ensuite. Renvoie le nom de l'appareil.

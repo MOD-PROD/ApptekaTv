@@ -42,19 +42,39 @@ internal class TvFilesDevices(context: Context, private val local: LocalFilesBac
             .put("devices", list)
     }
 
-    /** Appareils Appteka vus sur le Wi-Fi (cette TV exclue) ; `id` non vide = déjà associé. */
+    /**
+     * Appareils Appteka vus sur le Wi-Fi (cette TV exclue) ; `id` non vide = déjà associé.
+     * Gonzo 01/12 : mDNS (NSD) ne trouvait rien sur la box ; en parallèle, sonde directe du
+     * réseau local (/24 de la TV, port Appteka) et des adresses des appareils déjà associés.
+     */
     fun scan(): JSONObject = guarded {
         val self = TvLink.localIpv4()
         val known = TvTarget.known(app)
-        val found = JSONArray()
-        TvReconnect.discoverNearby(app).filter { it.host != self }.forEach { d ->
-            val match = known.firstOrNull { it.address.host == d.host && it.address.port == d.port }
-            found.put(
-                JSONObject().put("name", d.name).put("host", d.host).put("port", d.port)
-                    .put("id", match?.address?.tv ?: "")
-            )
+        val probed = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, JSONObject>>()
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(PROBE_THREADS)
+        try {
+            val targets = linkedSetOf<Pair<String, Int>>()
+            known.forEach { targets += it.address.host to it.address.port }
+            self?.substringBeforeLast('.')?.let { prefix -> (1..254).forEach { targets += "$prefix.$it" to TvLink.DEFAULT_PORT } }
+            targets.filter { it.first != self }.forEach { (host, port) ->
+                pool.execute { TvLink.probe(host, port)?.let { probed[host] = port to it } }
+            }
+            pool.shutdown()
+            val nsd = runCatching { TvReconnect.discoverNearby(app) }.getOrDefault(emptyList())
+            pool.awaitTermination(PROBE_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)
+            val found = JSONArray()
+            val seen = mutableSetOf<String>()
+            fun add(name: String, host: String, port: Int, tv: String) {
+                if (host == self || !seen.add(host)) return
+                val match = known.firstOrNull { (tv.isNotEmpty() && it.address.tv == tv) || (it.address.host == host && it.address.port == port) }
+                found.put(JSONObject().put("name", name).put("host", host).put("port", port).put("id", match?.address?.tv ?: ""))
+            }
+            nsd.forEach { d -> add(d.name, d.host, d.port, probed[d.host]?.second?.optString("tv").orEmpty()) }
+            probed.forEach { (host, value) -> add(value.second.optString("name").ifBlank { host }, host, value.first, value.second.optString("tv")) }
+            JSONObject().put("ok", true).put("found", found).put("self", self ?: "")
+        } finally {
+            pool.shutdownNow()
         }
-        JSONObject().put("ok", true).put("found", found)
     }
 
     /** Appareil associé tout juste par « Rechercher des appareils » : on demande son type (TV, téléphone…). */
@@ -169,6 +189,11 @@ internal class TvFilesDevices(context: Context, private val local: LocalFilesBac
         is java.net.NoRouteToHostException, is javax.net.ssl.SSLException -> "unreachable"
         is java.io.IOException -> "unreachable"
         else -> e.message?.takeIf { it.matches(Regex("[a-z_]{1,32}")) } ?: "files_error"
+    }
+
+    private companion object {
+        const val PROBE_THREADS = 48
+        const val PROBE_WAIT_S = 6L
     }
 
     private inline fun guarded(block: () -> JSONObject): JSONObject =
