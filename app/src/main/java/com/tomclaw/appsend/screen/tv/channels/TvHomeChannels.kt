@@ -77,7 +77,8 @@ object TvHomeChannels {
             val tiles = entries
                 .filter { e ->
                     val local = byPackage[e.packageName]
-                    local != null && certs.containsKey(e.packageName) && e.verCode.toLong() > local.verCode
+                    local != null && certs.containsKey(e.packageName) && e.verCode.toLong() > local.verCode &&
+                        !isSystemApp(context, e.packageName)
                 }
                 .distinctBy { it.packageName }
                 .take(MAX_PROGRAMS)
@@ -90,6 +91,13 @@ object TvHomeChannels {
         }.also { record(prefs, CHANNEL_UPDATES, it) }.onFailure { Log.w(TAG, "Mises à jour disponibles : échec", it) }
         prefs.edit().putLong(KEY_LAST_SYNC, System.currentTimeMillis()).apply()
     }
+
+    // Gonzo 02/12 : les applis système ne peuvent pas être mises à jour depuis Appteka TV,
+    // inutile de les proposer dans la chaîne « Mises à jour disponibles ».
+    private fun isSystemApp(context: Context, packageName: String): Boolean = runCatching {
+        val flags = context.packageManager.getApplicationInfo(packageName, 0).flags
+        (flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+    }.getOrDefault(false)
 
     private fun record(prefs: android.content.SharedPreferences, key: String, result: Result<*>) {
         val error = result.exceptionOrNull()?.let { (it.javaClass.simpleName + " " + (it.message ?: "")).trim().take(120) }

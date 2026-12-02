@@ -637,8 +637,8 @@
         if (downloading || installing) {
             let label, pct = null;
             if (installing) {
-                label = s.install === 'confirming' ? 'Confirmez l\'installation à l\'écran'
-                    : s.install === 'writing' ? `Préparation de l'installation ${s.installPercent || 0} %`
+                // Gonzo 02/12 : plus de texte « Confirmez l'installation à l'écran ».
+                label = s.install === 'writing' ? `Préparation de l'installation ${s.installPercent || 0} %`
                     : 'Installation…';
                 if (s.install === 'writing') pct = s.installPercent || 0;
             } else if (dl >= 0) {
