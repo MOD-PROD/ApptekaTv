@@ -992,14 +992,19 @@
         const a = document.activeElement;
         const keepId = a && authorEl.contains(a) ? (a.dataset.id || a.dataset.fk) : null;
         const all = author.apps;
-        const apps = all ? all.filter(x => !window.TvArch || window.TvArch.isAllowed(x.abi)) : all;
-        const hidden = all && apps ? all.length - apps.length : 0;
+        const archOk = all ? all.filter(x => !window.TvArch || window.TvArch.isAllowed(x.abi)) : all;
+        const hidden = all && archOk ? all.length - archOk.length : 0;
+        // mêmes filtres de contenu que les catégories de l'accueil
+        const f = archOk && window.TvStore && window.TvStore.filter ? window.TvStore.filter(archOk) : { apps: archOk, hidden: 0, pending: 0 };
+        const apps = f.apps;
         authorEl.innerHTML = `
             <div class="author-head">
               <button class="close-btn back-btn mobile-only" type="button" data-fk="author-back" aria-label="Retour">←</button>
               <div style="flex:1;min-width:0">
                 <div class="author-title">Store de ${esc(author.name)}</div>
                 <div class="author-sub">Profil ${esc(author.id)}${apps ? ' · ' + apps.length + ' app(s)' : ''}${hidden ? ' · ' + hidden + ' masquée(s) (architecture)' : ''}</div>
+                ${f.hidden ? `<div class="author-sub">${f.hidden} masquée(s) par les filtres</div>` : ''}
+                ${f.pending ? `<div class="author-sub">Vérification des langues…</div>` : ''}
               </div>
               <div class="d-actions">
                 <button class="btn focusable ${authorOnHome() ? 'danger' : ''}" data-fk="author-home">${authorHomeLabel()}</button>
@@ -1008,7 +1013,7 @@
             <div class="author-grid">${
                 all === undefined ? '<div class="d-loading" style="height:auto;padding:40px">Chargement…</div>'
                 : all === null ? '<div class="d-loading" style="height:auto;padding:40px">Erreur réseau</div>'
-                : !apps.length ? '<div class="d-loading" style="height:auto;padding:40px">Aucune application</div>' : ''
+                : !apps.length ? `<div class="d-loading" style="height:auto;padding:40px">${f.hidden || f.pending ? 'Aucune application ne correspond aux filtres' : 'Aucune application'}</div>` : ''
             }</div>`;
         const grid = authorEl.querySelector('.author-grid');
         (apps || []).forEach(app => grid.appendChild(window.TvCards.create(app)));
@@ -1047,6 +1052,7 @@
             const card = first && !author.focusHome && authorEl.querySelector('.author-grid .app-card');
             if (card) card.focus({ preventScroll: true });
         },
+        refresh() { if (author && author.apps) renderAuthor(); },
         onError(key) { if (author && author.key === key && author.apps === undefined) { author.apps = null; renderAuthor(); } },
     };
 

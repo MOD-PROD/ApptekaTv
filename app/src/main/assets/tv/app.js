@@ -715,7 +715,11 @@ window.onAppLanguages = function (json) {
         setPref('appLangs', JSON.stringify(appLangs));
         setPref('langNames', JSON.stringify(langNames));
     }, 2000);
-    if (!langRefreshTimer) langRefreshTimer = setTimeout(() => { langRefreshTimer = null; if (PICKER.classList.contains('hidden')) refreshAllRows(); }, 1200);
+    if (!langRefreshTimer) langRefreshTimer = setTimeout(() => {
+        langRefreshTimer = null;
+        if (PICKER.classList.contains('hidden')) refreshAllRows();
+        if (window.TvAuthor && window.TvAuthor.isOpen()) window.TvAuthor.refresh();
+    }, 1200);
 };
 
 // Langues proposées : les 20 plus courantes (liste fixe validée par Gonzo).
@@ -935,6 +939,24 @@ window.TvStore = {
         buildRows();
     },
     clear: () => { settings.profileName = ''; setStoreProfile(''); buildRows(); },
+    // Gonzo 02/12 : un store affiché passe par les mêmes filtres de contenu que les catégories
+    // (Open source, Exclusive, Langues en mode « filtre l'affichage »).
+    filter(apps) {
+        if (!Array.isArray(apps)) return { apps, hidden: 0, pending: 0 };
+        let pending = 0;
+        if (filterOn('lang', 'filter')) {
+            const ids = [];
+            apps.forEach(a => {
+                if (appLangs[a.id] || langFailed.has(a.id)) return;
+                if ((filterOn('os', 'filter') && !a.openSource) || (filterOn('excl', 'filter') && !a.exclusive)) return;
+                pending++;
+                if (!langPending.has(a.id)) { langPending.add(a.id); ids.push(a.id); }
+            });
+            if (ids.length) call('loadAppLanguages', JSON.stringify(ids));
+        }
+        const ok = apps.filter(passesContentFilters);
+        return { apps: ok, hidden: Math.max(0, apps.length - ok.length - pending), pending };
+    },
 };
 
 // Gonzo 02/12 : appui court sur l'icône de la rangée Store → page du store, bouton
