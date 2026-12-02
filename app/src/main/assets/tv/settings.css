@@ -308,3 +308,20 @@ html:not(.mobile) #html-management button:focus-visible {
     background: rgba(255, 255, 255, 0.16);
 }
 #html-files .file-tile { content-visibility: auto; contain-intrinsic-size: 110px; contain: layout paint; }
+
+/* Mosaïque : une seule rubrique affichée -> grille verticale de 6 tuiles, sans icône de catégorie.
+   Placée ici (feuille toujours chargée) et non dans style.css, désactivée avec les thèmes
+   néumorphiques : la mosaïque doit rester la même quel que soit le thème. */
+.content.single .row { display: block !important; margin-bottom: 0; }
+.content.single .row-icon { display: none !important; }
+.content.single .row-label { display: none !important; }
+.content.single .apps-row {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+    flex: none;
+    overflow: visible;
+    padding: 18px var(--sx) 22px 16px;
+}
+.content.single .app-card { width: auto !important; flex: none; min-width: 0; }
+
