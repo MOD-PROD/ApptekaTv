@@ -165,7 +165,7 @@ class UpdateController(private val activity: Activity) {
     private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
 
     // Gonzo 02/12 : logo animé « Appteka TV Store » (assets/tv/logo-store.webp, le même que
-    // l'en-tête et la tuile « À propos » de la TV) dans les fenêtres de mise à jour, teinté en bleu.
+    // l'en-tête et la tuile « À propos » de la TV) dans les fenêtres de mise à jour.
     // Android 9+ : animation (AnimatedImageDrawable) ; avant : image fixe ou pas de logo.
     private fun logoView(): android.view.View? = runCatching {
         val path = "tv/logo-store.webp"
@@ -180,13 +180,13 @@ class UpdateController(private val activity: Activity) {
                 ?: return@runCatching null
             image.setImageBitmap(bitmap)
         }
-        // Gonzo 02/12 : accent bleu par défaut. Même rotation de teinte que la TV (CSS
-        // hue-rotate 88,6° : vert ~120° → bleu #51ACFF) ; les reflets chromés restent neutres.
-        image.colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
-            0.0190f, -0.0170f, 0.9980f, 0f, 0f,
-            0.3508f, 0.8618f, -0.2127f, 0f, 0f,
-            -0.5789f, 1.4126f, 0.1663f, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f))
+        // Gonzo 02/12 : le logo prend la couleur du canal choisi (Stable bleu, Beta vert d'origine,
+        // Test jaune), comme l'accent par défaut de la TV ; les reflets chromés restent neutres.
+        when (UpdateChannel.get(activity)) {
+            "stable" -> 88.6f   // vert ~120° → bleu #51ACFF
+            "test" -> -75.9f    // vert ~120° → jaune #EEC144
+            else -> null
+        }?.let { image.colorFilter = android.graphics.ColorMatrixColorFilter(hueRotation(it)) }
         image.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         image.adjustViewBounds = true
         image.contentDescription = "Appteka TV Store"
@@ -194,6 +194,17 @@ class UpdateController(private val activity: Activity) {
         image.setPadding(dp(24), dp(12), dp(24), 0)
         image
     }.onFailure { Log.w("UpdateController", "logo", it) }.getOrNull()
+
+    // Même matrice que le filtre CSS hue-rotate() utilisé par l'interface TV.
+    private fun hueRotation(degrees: Float): FloatArray {
+        val a = Math.toRadians(degrees.toDouble())
+        val c = Math.cos(a).toFloat(); val s = Math.sin(a).toFloat()
+        return floatArrayOf(
+            0.213f + c * 0.787f - s * 0.213f, 0.715f - c * 0.715f - s * 0.715f, 0.072f - c * 0.072f + s * 0.928f, 0f, 0f,
+            0.213f - c * 0.213f + s * 0.143f, 0.715f + c * 0.285f + s * 0.140f, 0.072f - c * 0.072f - s * 0.283f, 0f, 0f,
+            0.213f - c * 0.213f - s * 0.787f, 0.715f - c * 0.715f + s * 0.715f, 0.072f + c * 0.928f + s * 0.072f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f)
+    }
 
     private fun installedCode(): Long {
         val info = activity.packageManager.getPackageInfo(activity.packageName, 0)

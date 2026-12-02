@@ -102,7 +102,7 @@ function call(fn, ...args) {
 
 let categories = [];          // [{id, name, icon}]
 const settings = Object.assign(
-    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'green', accent: 'blue', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: true },
+    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'green', accent: 'channel', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: true },
     loadJson('settings', {}) || {}
 );
 // Première installation : thème sombre ; ne pas écraser les choix existants.
@@ -123,10 +123,11 @@ if (settings.homeV < 2) {
     }
     settings.homeV = 2; saveSettings();
 }
-if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'green'; settings.accent = 'blue'; } settings.skinV = 3; saveSettings(); }
-// Gonzo 02/12 : accent bleu par défaut (au lieu du vert). Une seule fois, l'ancien défaut vert
-// passe en bleu ; le vert reste au choix dans Paramètres > Apparence.
-if (settings.accentV !== 1) { if (settings.accent === 'green') settings.accent = 'blue'; settings.accentV = 1; saveSettings(); }
+if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'green'; settings.accent = 'channel'; } settings.skinV = 3; saveSettings(); }
+// Gonzo 02/12 : par défaut l'accent suit le canal de mise à jour (Stable bleu, Beta vert,
+// Test jaune). Une seule fois, les anciens défauts (vert, puis bleu) passent sur « Selon le canal » ;
+// les autres couleurs restent au choix dans Paramètres > Apparence.
+if (settings.accentV !== 2) { if (settings.accent === 'green' || settings.accent === 'blue') settings.accent = 'channel'; settings.accentV = 2; saveSettings(); }
 let favorites = loadJson('favorites', []);
 const rowData = {};           // key -> [apps] | null (erreur) | undefined (en cours)
 const rowLoading = {};
@@ -714,12 +715,18 @@ let settingsMsg = { text: '', err: false };
 let expandedSettings = null;
 const ACCENTS = {
     default: { label: 'Couleur du skin' },
+    channel: { label: 'Selon le canal' },
     green: { label: 'Vert', rgb: [121, 230, 58] },
     gold: { label: 'Or', rgb: [238, 193, 68] },
     blue: { label: 'Bleu', rgb: [81, 172, 255] },
     purple: { label: 'Violet', rgb: [192, 145, 255] },
     coral: { label: 'Corail', rgb: [255, 132, 120] },
 };
+// Couleur de chaque canal de mise à jour (même teinte que la bannière et les fenêtres MAJ).
+const CHANNEL_ACCENT = { stable: 'blue', beta: 'green', test: 'gold' };
+function accentRgb(id) {
+    return ACCENTS[id === 'channel' ? CHANNEL_ACCENT[updateChannel()] : id]?.rgb;
+}
 
 // Glass clair : variante foncée de l'accent pour les textes et icônes, assez contrastée
 // (rapport ≥ 4,5:1) sur les surfaces gris perle (#c9ced1). Les fonds d'accent gardent l'accent pur.
@@ -753,7 +760,7 @@ function applySkin() {
     const anim = BG_ANIMS.some(([id]) => id === settings.bgAnim) ? settings.bgAnim : 'medium';
     root.classList.toggle('bg-anim-low', anim === 'low');
     root.classList.toggle('bg-anim-off', anim === 'off');
-    const rgb = ACCENTS[settings.accent]?.rgb;
+    const rgb = accentRgb(settings.accent);
     root.classList.toggle('custom-accent', Boolean(rgb));
     for (const property of ['--accent-rgb', '--accent-light-rgb', '--accent-dark']) {
         root.style.removeProperty(property);
@@ -870,7 +877,7 @@ function renderSettings(focusKey) {
             </div>` : ''}
             <div class="set-row set-inline set-spacing" role="group" aria-label="Accent Color">
                 <div class="set-label set-inline-label" data-no-i18n>Accent Color:</div>
-                ${Object.entries(ACCENTS).filter(([id]) => id !== 'default').map(([id, { label, rgb }]) => `
+                ${Object.entries(ACCENTS).filter(([id]) => id !== 'default').map(([id, { label }]) => [id, label, accentRgb(id)]).map(([id, label, rgb]) => `
                     <button type="button" class="chip-toggle focusable ${settings.accent === id ? 'on' : ''}"
                             data-k="accent-${id}" data-accent="${id}" aria-pressed="${settings.accent === id}">
                         ${rgb ? `<span class="accent-swatch" style="background:rgb(${rgb.join(', ')})" aria-hidden="true"></span>` : ''}
@@ -1158,6 +1165,7 @@ function onSettingsAction(b) {
         // se fait dans la tuile du logo et au démarrage.
         const channel = ['stable', 'beta', 'test'].includes(b.dataset.channel) ? b.dataset.channel : 'stable';
         call('setUpdateChannel', channel);
+        applySkin(); // l'accent « Selon le canal » change de couleur avec le canal
         renderSettings('self-update-' + channel);
         return;
     }

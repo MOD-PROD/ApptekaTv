@@ -56,6 +56,7 @@ window.TvI18n = (function () {
         "Profil Store retiré": ["Store profile removed", "Perfil Store quitado", "Store-Profil entfernt", "Profilo Store rimosso", "Perfil Store removido", "Профиль Store удалён", "Store profili kaldırıldı", "تمت إزالة ملف المتجر", "پروفایل Store حذف شد", "स्टोर प्रोफ़ाइल हटाया गया", "پڕۆفایلی Store لابرا", "Store-profiel verwijderd", "Store profili olib tashlandi", "Đã gỡ hồ sơ Store", "已移除 Store 个人资料"],
 
         // ---------------------------------------------------------------- réglages
+        "Selon le canal": ["By channel", "Según el canal", "Nach Kanal", "In base al canale", "Conforme o canal", "По каналу", "Kanala göre", "حسب القناة", "بر اساس کانال", "चैनल के अनुसार", "بەپێی کەناڵ", "Volgens kanaal", "Kanal boʻyicha", "Theo kênh", "按渠道"],
         "Couleur du skin": ["Skin color", "Color del tema", "Designfarbe", "Colore della skin", "Cor do tema", "Цвет темы", "Tema rengi", "لون السمة", "رنگ پوسته", "स्किन रंग", "ڕەنگی ڕووکار", "Themakleur", "Skin rangi", "Màu giao diện", "主题颜色"],
         "Vert": ["Green", "Verde", "Grün", "Verde", "Verde", "Зелёный", "Yeşil", "أخضر", "سبز", "हरा", "سەوز", "Groen", "Yashil", "Xanh lục", "绿色"],
         "Or": ["Gold", "Oro", "Gold", "Oro", "Dourado", "Золото", "Altın", "ذهبي", "طلایی", "सुनहरा", "زێڕ", "Goud", "Oltin", "Vàng", "金色"],
