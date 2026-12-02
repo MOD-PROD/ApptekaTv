@@ -824,6 +824,24 @@ function renderPicker(focusIndex) {
     if (target) target.focus({ preventScroll: true });
 }
 
+// Gonzo 02/12 : mise à jour sur place (coche + mode) sans recréer les cases, sinon la case
+// sélectionnée est retirée de la page et la télécommande perd le focus.
+function refreshPickerCells() {
+    const focused = document.activeElement;
+    pickerItems = pickerSourceList();
+    pickerCells.forEach((cell, j) => {
+        const item = pickerItems[j];
+        if (!item) return;
+        cell.classList.toggle('checked', !!isChecked(item));
+        let sub = cell.querySelector('.cell-sub');
+        if (item.sub) {
+            if (!sub) { sub = document.createElement('div'); sub.className = 'cell-sub'; cell.appendChild(sub); }
+            sub.textContent = item.sub;
+        } else if (sub) sub.remove();
+    });
+    if (focused && pickerCells.includes(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true });
+}
+
 function openPicker(mode) {
     pickerMode = mode || 'rows';
     PICKER_TITLE.textContent = pickerMode === 'filters' ? 'Filtres de contenu' : 'Catégories';
@@ -875,7 +893,7 @@ function toggleCell(i) {
             else f.langs.push(c);
         }
         saveSettings();
-        renderPicker(i);
+        refreshPickerCells();
         return;
     }
     const list = settings.sources;
