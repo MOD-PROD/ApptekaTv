@@ -97,6 +97,7 @@ html.neu-skin.neu-dark {
 .neu-skin .btn:focus,
 .neu-skin .d-block:focus,
 .neu-skin .version:focus,
+.neu-skin .review.focusable:focus,
 .neu-skin .search-box:focus,
 .neu-skin .close-btn:focus {
     box-shadow: var(--focus-glow) !important;

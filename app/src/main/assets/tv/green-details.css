@@ -237,6 +237,15 @@
 .review .stars { color: var(--accent); font-size: 15px; }
 .review .who { color: var(--muted); font-size: 14px; margin-left: 8px; }
 .review .txt { font-size: 15px; color: var(--text); margin-top: 4px; }
+/* Gonzo 02/12 : tous les avis et la discussion, parcourus à la télécommande */
+.rv-tabs { margin: 0 0 8px; flex-wrap: wrap; }
+.review.focusable { padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; transition: transform 0.12s ease, border-color 0.12s ease; }
+.review.focusable:focus { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.6); transform: scale(1.01); }
+.review .when { font-size: 13px; opacity: 0.6; margin-left: 8px; }
+.review.msg .who { margin-left: 0; font-weight: 600; }
+.review.msg.sys .txt { font-style: italic; opacity: 0.75; }
+.review .att { font-size: 13px; opacity: 0.7; margin-top: 4px; }
+.rv-foot { justify-content: flex-start; margin: 8px 0 0; }
 
 .score-bars { display: grid; grid-template-columns: 20px 1fr 50px; gap: 6px 10px; align-items: center; font-size: 14px; color: var(--muted); max-width: 520px; }
 .score-bar { height: 8px; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; }
