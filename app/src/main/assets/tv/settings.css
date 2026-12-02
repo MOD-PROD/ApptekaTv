@@ -110,9 +110,8 @@ html.tv-booting .safe-area { opacity: 0; }
 html:not(.mobile) #settings-panel .focusable:focus,
 html:not(.mobile) #settings-panel .focusable:focus-visible,
 html:not(.mobile) #settings-panel button:focus-visible {
-    outline: 3px solid var(--tv-focus-ring) !important;
-    outline-offset: 3px !important;
-    box-shadow: 0 0 0 2px var(--tv-focus-inner), 0 0 16px rgba(var(--accent-rgb), .7) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--tv-focus-inner), 0 0 0 6px var(--tv-focus-ring), 0 0 18px rgba(var(--accent-rgb), .7) !important;
     position: relative;
     z-index: 2;
 }
@@ -212,9 +211,8 @@ html:not(.mobile) #settings-panel .set-grid-tile .tile-sub {
 }
 html:not(.mobile) #settings-panel .set-grid-tile:focus,
 html:not(.mobile) #settings-panel .set-grid-tile:focus-visible {
-    outline: 3px solid var(--tv-focus-ring) !important;
-    outline-offset: 2px !important;
-    box-shadow: 0 0 0 2px var(--tv-focus-inner), 0 0 16px rgba(var(--accent-rgb), .7) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px var(--tv-focus-inner), 0 0 0 5px var(--tv-focus-ring), 0 0 18px rgba(var(--accent-rgb), .7) !important;
     position: relative;
     z-index: 2;
 }
@@ -245,9 +243,8 @@ html:not(.mobile) #settings-panel .set-pair {
 /* ATV : écrans HTML de gestion (APK, applications installées) — focus à la couleur d'accent, distinct de la sélection. */
 html:not(.mobile) #html-management .focusable:focus,
 html:not(.mobile) #html-management button:focus-visible {
-    outline: 3px solid var(--tv-focus-ring) !important;
-    outline-offset: 2px !important;
-    box-shadow: 0 0 0 2px var(--tv-focus-inner), 0 0 16px rgba(var(--accent-rgb), .7) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px var(--tv-focus-inner), 0 0 0 5px var(--tv-focus-ring), 0 0 18px rgba(var(--accent-rgb), .7) !important;
     position: relative;
     z-index: 2;
 }
@@ -361,6 +358,24 @@ html:not(.mobile) #html-management button:focus-visible {
 .about-capsule[aria-disabled="true"] { opacity: .4; }
 .glass-light .about-capsule.on, .neu-skin .about-capsule.on { border-color: rgba(0, 0, 0, .35); background: rgba(0, 0, 0, .06); }
 .glass-light .about-capsule:focus, .neu-skin .about-capsule:focus { border-color: var(--accent-ink, var(--accent)); }
+
+/* Gonzo 02/12 : « sur les boutons ronds, un rectangle couleur d'accent apparaît derrière le bouton
+   pendant ~1 s ». Deux causes dans la WebView de la box (Android 9) :
+   1. backdrop-filter (verre dépoli) + zoom animé au focus : pendant l'animation, la zone floutée
+      n'est pas découpée par border-radius ; le halo d'accent passe dans le flou -> rectangle teinté.
+      Sur les boutons ronds / gélules / boutons d'action, le flou est invisible (fond sombre derrière) :
+      on le retire. Le fond translucide du verre reste identique.
+   2. outline : les anciennes WebView le dessinent toujours rectangulaire. Les contours de focus
+      (Paramètres, gestion) passent en box-shadow, qui suit la forme arrondie (règles plus haut).
+   + aucun surlignage de tapotement (rectangle bleu/accent au clic OK). */
+html { -webkit-tap-highlight-color: transparent; }
+.hbtn, .search-box, .chip-toggle, .mini-btn, .logo-fun, .row-icon, .btn,
+.hbtn.glass, .search-box.glass, .row-icon.glass {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+.hbtn:focus, .search-box:focus, .chip-toggle:focus, .mini-btn:focus, .logo-fun:focus,
+.row-icon:focus, .btn:focus, .cell:focus, .app-card:focus { outline: none; }
 
 /* Gonzo 02/12 : tout tient dans la tuile ; la gélule choisie devient le bouton de mise à jour. */
 .about-tile .about-status { margin: 10px 0 6px; }
