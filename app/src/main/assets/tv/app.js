@@ -1978,6 +1978,9 @@ window.TvCards = { create: createAppCard };
 
 function start() {
     applySkin();
+    // Gonzo 02/12 : canal de la version installée encore inconnu (1er lancement, mémoire vidée) :
+    // on le demande à GitHub tout de suite ; window.onInstalledChannel réapplique les couleurs.
+    if (!installedChannel()) call('aboutResolveInstalled');
     applyCardScale();
     setupFocusManagement();
     buildRows();
