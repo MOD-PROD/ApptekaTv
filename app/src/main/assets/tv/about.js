@@ -138,11 +138,18 @@ window.TvAbout = (function () {
         const pct = Math.max(0, Math.min(100, state.progress || 0));
         const glyph = act0 === 'cancel' ? `<span class="about-pct">${pct}%</span>` : `<svg viewBox="0 0 100 100" width="54" height="54" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M51.2 41.1L54 43.5V59L59.7 53.8L63.1 56.1L62.7 57.9L51.5 68.2L39.6 57L42.4 53.7L48.7 59V43.2Z M30.7 38.1V68.1Q31 72 38.6 72.3V82Q39 86 43 86Q47.5 86 47.5 82V72.3H53.8V82Q54 86 58 86Q63 86 63 82V72.3Q71 72 71 68V38.1Z M76.9 37.4Q72.5 37.4 72.5 42V61Q72.5 65 76.9 65Q81.3 65 81.3 61V42Q81.3 37.4 76.9 37.4Z M24.5 37.4Q20.1 37.4 20.1 42V61Q20.1 65 24.5 65Q29 65 29 61V42Q29 37.4 24.5 37.4Z M60 26A1.8 1.8 0 1 0 60 29.6A1.8 1.8 0 1 0 60 26Z M41.6 26A1.8 1.8 0 1 0 41.6 29.6A1.8 1.8 0 1 0 41.6 26Z M30.7 36.4H70.8Q70 26 60.7 20.5L63.8 14.9L62.6 14.4L59.4 19.9Q50 16 42 19.9L38.8 14.3L37.7 15.1L40.8 20.4Q32 26 30.7 36.4Z M97 15.8L80.6 13.8Q77 14 77.7 18L78.5 32.3Q81 36 85.1 31.5V27.6A42 42 0 0 1 34 88.6Q28 90 32 95A49 49 0 0 0 90.9 22.3H95.8Q101 20 97 15.8Z M68.1 4.2A49 49 0 0 0 9.4 77H4.5Q-1 80 4 84L19.8 85.6Q23 85 22.5 81L22 67.3Q18 62 15.4 67.2L15.2 71.5A42 42 0 0 1 67 10.6Q72 8 68.1 4.2Z"/></svg>`;
         const tag = c => c === inst ? '<span class="about-capsule-tag">installée</span>' : '';
+        // Logo Android seulement quand il y a quelque chose à installer ; sinon la gélule reste
+        // (nouvel appui = nouvelle recherche). 2e appui sur le logo = installation directe.
+        const showAndroid = ['install', 'cancel'].includes(act0);
+        const armedAct = showAndroid ? act0 : (s === 'checking' ? 'wait' : 'channel');
+        const armedFace = showAndroid
+            ? `<span class="about-action" style="background:${CHANNEL_COLOR[armed] || '#3fae2a'}">${glyph}</span>`
+            : `<img src="capsule-canal.webp" alt="" style="${hue(armed)}" class="${s === 'checking' ? 'about-searching' : ''}">`;
         const cells = allowed().map(c => c === armed
             // Gélule choisie : remplacée par le bouton d'action (rechercher, installer, annuler…).
-            ? `<button type="button" class="about-capsule about-armed focusable on" data-act="${act0}" data-channel="${c}" data-k="ch-${c}"
+            ? `<button type="button" class="about-capsule about-armed focusable on" data-act="${armedAct}" data-channel="${c}" data-k="ch-${c}"
                     aria-label="${esc(label0)} (${esc(CHANNEL_LABELS[c])})" title="${esc(label0)}">
-                    <span class="about-action" style="background:${CHANNEL_COLOR[c]}">${glyph}</span>
+                    ${armedFace}
                     <span class="about-capsule-name">${esc(CHANNEL_LABELS[c])}</span>${tag(c)}
                 </button>`
             : `<button type="button" class="about-capsule focusable" data-act="channel" data-channel="${c}" data-k="ch-${c}"
@@ -160,7 +167,7 @@ window.TvAbout = (function () {
         tile.querySelectorAll('button').forEach(b => b.addEventListener('click', () => act(b.dataset.act, b)));
         const again = (focusKey || focusedKey) && tile.querySelector(`[data-k="${focusKey || focusedKey}"]`);
         focusKey = null;
-        (again || tile.querySelector(`[data-k="ch-${inst}"]`) || tile.querySelector('button')).focus();
+        (again || (armed && tile.querySelector(`[data-k="ch-${armed}"]`)) || tile.querySelector(`[data-k="ch-${inst}"]`) || tile.querySelector('button')).focus();
     }
 
     function act(a, el) {
@@ -170,10 +177,9 @@ window.TvAbout = (function () {
             android('setUpdateChannel', c);
             if (typeof window.applySkin === 'function') window.applySkin();   // accent « Selon le canal »
             armed = c;
-            state = { state: 'idle' };   // une MAJ trouvée sur l'ancien canal n'est plus valable
             focusKey = 'ch-' + c;
             renderedState = null;
-            render();
+            check();   // Gonzo 02/12 : 1er appui = recherche immédiate sur ce canal
             return;
         }
         if (a === 'close') close();
