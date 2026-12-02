@@ -112,7 +112,7 @@ window.TvAbout = (function () {
             status = `Téléchargement… ${state.progress || 0} %`;
             progress = `<div class="about-progress"><div class="about-bar" style="width:${Math.max(0, Math.min(100, state.progress || 0))}%"></div></div>`;
             buttons = [['cancel', 'Annuler']];
-        } else if (s === 'installing') { status = "Confirme l'installation dans la fenêtre Android."; buttons = [['install', 'Télécharger et installer']]; }
+        } else if (s === 'installing') { status = ''; /* Gonzo 02/12 : pas de texte « confirme l'installation » */ buttons = [['install', 'Télécharger et installer']]; }
         else if (s === 'permission') { status = "Autorise l'installation d'applications pour Appteka TV, puis réessaie."; buttons = [['install', 'Réessayer']]; }
         else if (s === 'busy') { status = 'Une recherche est déjà en cours.'; buttons = [['check', 'Réessayer']]; }
         else if (s === 'error') {
