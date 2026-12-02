@@ -335,3 +335,9 @@ html:not(.mobile) #html-management button:focus-visible {
 }
 .content.single .app-card { width: auto !important; flex: none; min-width: 0; }
 
+
+/* Gonzo 02/12 : filtres de contenu — cases de langue (code en lettres) et entonnoir actif */
+.icon-svg.lang .lang-code { font-size: 15px; font-weight: 700; letter-spacing: 0.5px; color: var(--accent); line-height: 1; }
+.cell .icon-svg.lang { opacity: 0.7; }
+.cell.checked .icon-svg.lang, .cell:focus .icon-svg.lang { opacity: 1; }
+#btn-scope.active svg { stroke: var(--accent); }

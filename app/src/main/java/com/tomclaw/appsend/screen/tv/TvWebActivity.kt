@@ -621,10 +621,11 @@ class TvWebActivity : AppCompatActivity() {
      * Charge une rangée. type = "category" (param = id), "all", "profile" (param = n° de profil).
      * Plusieurs pages sont enchaînées ; la 1re s'affiche immédiatement.
      */
-    private fun loadSource(key: String, type: String, param: String) {
+    private fun loadSource(key: String, type: String, param: String, openSource: Boolean? = null, exclusive: Boolean? = null) {
         val fetch: (String?) -> Single<List<AppEntity>> = when (type) {
             "category" -> { offset ->
-                api.getTopList(appId = offset, locale = locale, categoryId = param.toIntOrNull())
+                api.getTopList(appId = offset, locale = locale, categoryId = param.toIntOrNull(),
+                    openSource = openSource, exclusive = exclusive)
                     .map { it.result.files }
             }
             "profile" -> { offset ->
@@ -632,7 +633,8 @@ class TvWebActivity : AppCompatActivity() {
                     .map { it.result.files }
             }
             else -> { offset ->
-                api.getTopList(appId = offset, locale = locale).map { it.result.files }
+                api.getTopList(appId = offset, locale = locale, openSource = openSource, exclusive = exclusive)
+                    .map { it.result.files }
             }
         }
         loadPages(key, fetch, offset = null, accumulated = emptyList(), page = 0)
@@ -704,6 +706,35 @@ class TvWebActivity : AppCompatActivity() {
                 Log.e(TAG, "Search failed", error)
                 if (acc.isEmpty()) js("onSearchError", mapOf("query" to query))
             })
+    }
+
+    // ---------------------------------------------------- Langues des applis
+
+    /**
+     * Gonzo 02/12 : filtre de langue de l'accueil TV. Les listes de l'API ne donnent pas les
+     * langues d'une appli, seule sa fiche (app/info) les donne : la page demande les applis
+     * dont elle ne connaît pas encore les langues, 4 requêtes en parallèle, et garde le résultat.
+     */
+    private fun loadAppLanguages(ids: List<String>) {
+        disposables.add(
+            Observable.fromIterable(ids.distinct().take(MAX_LANGUAGES_INFO))
+                .flatMap({ id: String ->
+                    api.getInfo(appId = id, packageName = null, locale = locale)
+                        .map<Map<String, Any?>> { r ->
+                            mapOf(
+                                "id" to id,
+                                "langs" to r.result.info.languages.orEmpty().map { mapOf("code" to it.code, "name" to it.name) },
+                            )
+                        }
+                        .onErrorReturnItem(mapOf("id" to id, "error" to true))
+                        .toObservable()
+                }, 4)
+                .buffer(400, java.util.concurrent.TimeUnit.MILLISECONDS, 24)
+                .filter { it.isNotEmpty() }
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ batch: List<Map<String, Any?>> -> js("onAppLanguages", batch) }, { e: Throwable -> Log.e(TAG, "app languages", e) })
+        )
     }
 
     // ---------------------------------------------------- Versions
@@ -1468,6 +1499,21 @@ class TvWebActivity : AppCompatActivity() {
         fun loadSource(key: String, type: String, param: String): Unit =
             runOnUiThread { this@TvWebActivity.loadSource(key, type, param) }
 
+        /** Comme loadSource, avec les filtres « os » (open source) et « excl » (exclusive) côté serveur. */
+        @JavascriptInterface
+        fun loadSourceFiltered(key: String, type: String, param: String, flags: String): Unit = runOnUiThread {
+            val f = flags.split(',')
+            this@TvWebActivity.loadSource(key, type, param,
+                openSource = true.takeIf { "os" in f }, exclusive = true.takeIf { "excl" in f })
+        }
+
+        /** Langues d'une liste d'applis (tableau JSON d'identifiants), réponse dans onAppLanguages. */
+        @JavascriptInterface
+        fun loadAppLanguages(idsJson: String): Unit = runOnUiThread {
+            val ids = runCatching { gson.fromJson(idsJson, Array<String>::class.java).toList() }.getOrDefault(emptyList())
+            if (ids.isNotEmpty()) this@TvWebActivity.loadAppLanguages(ids)
+        }
+
         /** Préférences de la page (catégories cochées, favoris, profil Store). */
         @JavascriptInterface
         fun getPref(key: String): String? = prefs.getString("js_$key", null)
@@ -1681,6 +1727,7 @@ class TvWebActivity : AppCompatActivity() {
         private const val KEY_CATEGORIES_CACHE = "categories_cache"
         private const val SEARCH_PAGES = 4
         private const val MAX_VERSIONS_INFO = 40
+        private const val MAX_LANGUAGES_INFO = 600
         private const val MAX_PAGES = 5
         private const val GRAVITY_FALLBACK_MS = 1500L
         private const val PENDING_OPEN_DELAY_MS = 1000L
