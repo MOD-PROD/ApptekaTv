@@ -221,6 +221,9 @@ window.TvAbout = (function () {
     // Réponse d'Android (aboutResolveInstalled) : le canal installé vient d'être déterminé.
     window.onInstalledChannel = function () {
         if (typeof window.applySkin === 'function') window.applySkin();
+        // Paramètres ouverts : les puces de canal (Test seulement sur une version Test) se mettent à jour.
+        const settingsOpen = document.getElementById('settings-panel');
+        if (settingsOpen && settingsOpen.offsetParent !== null && settingsOpen.innerHTML && typeof window.renderSettings === 'function') window.renderSettings();
         if (tile && state.state !== 'downloading') { renderedState = null; render(); }
     };
 
