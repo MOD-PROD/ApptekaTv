@@ -97,17 +97,34 @@ object TvDetailsMapper {
                     "current" to (it.appId == info.appId),
                 )
             },
-            "reviews" to d.ratingsList.orEmpty().take(10).map {
-                mapOf(
-                    "score" to it.score,
-                    "text" to it.text,
-                    "author" to it.user.name,
-                )
-            },
+            "reviews" to d.ratingsList.orEmpty().take(10).map { review(it) },
+            "topicId" to d.topicId,
             "similar" to d.similar.orEmpty().map { card(it) },
             "link" to d.link,
         )
     }
+
+    /** Un avis (rubrique Avis de la fiche TV). */
+    fun review(r: com.tomclaw.appsend.screen.details.api.RatingEntity): Map<String, Any?> = mapOf(
+        "rateId" to r.rateId,
+        "score" to r.score,
+        "text" to r.text,
+        "time" to r.time,
+        "author" to r.user.name,
+        "authorId" to r.user.id,
+    )
+
+    /** Un message de la discussion de l'appli. */
+    fun message(m: com.tomclaw.appsend.dto.MessageEntity): Map<String, Any?> = mapOf(
+        "msgId" to m.msgId,
+        "type" to m.type,
+        "text" to m.text,
+        "translation" to m.translation,
+        "time" to m.time,
+        "author" to m.author.name,
+        "authorId" to m.author.id,
+        "attachments" to m.attachments.orEmpty().size,
+    )
 
     fun formatDownloads(count: Int): String = when {
         count >= 1_000_000 -> String.format(Locale.US, "%.1fM", count / 1_000_000f)

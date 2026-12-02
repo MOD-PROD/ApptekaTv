@@ -987,6 +987,53 @@ class TvWebActivity : AppCompatActivity() {
         )
     }
 
+    // ------------------------------------------- Avis et discussion
+
+    /**
+     * Gonzo 02/12 : rubrique Avis de la fiche TV — tous les avis, page par page.
+     * [afterRateId] = dernier avis affiché (null = première page).
+     */
+    private fun loadReviews(appId: String, afterRateId: Int?) {
+        disposables.add(
+            api.getRatings(appId = appId, rateId = afterRateId, count = null)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ response ->
+                    js("onReviews", mapOf(
+                        "id" to appId,
+                        "after" to afterRateId,
+                        "entries" to response.result.entries.map { TvDetailsMapper.review(it) },
+                    ))
+                }, { error ->
+                    Log.e(TAG, "Reviews failed $appId", error)
+                    js("onReviewsError", mapOf("id" to appId))
+                })
+        )
+    }
+
+    /**
+     * Gonzo 02/12 : discussion de l'appli (même sujet que l'écran Discussion du téléphone).
+     * [tillMsgId] = plus ancien message affiché (-1 = derniers messages).
+     */
+    private fun loadDiscussion(appId: String, topicId: Int, tillMsgId: Int) {
+        disposables.add(
+            api.getChatHistory(topicId = topicId, from = 0, till = tillMsgId, locale = locale)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ response ->
+                    js("onDiscussion", mapOf(
+                        "id" to appId,
+                        "topicId" to topicId,
+                        "till" to tillMsgId,
+                        "messages" to response.result.messages.map { TvDetailsMapper.message(it) },
+                    ))
+                }, { error ->
+                    Log.e(TAG, "Discussion failed $topicId", error)
+                    js("onDiscussionError", mapOf("id" to appId))
+                })
+        )
+    }
+
     private fun ensureAIPolling(details: Details) {
         if (details.meta?.aiStatus != AI_STATUS_PENDING) {
             aiPollSubscription?.dispose()
@@ -1491,6 +1538,17 @@ class TvWebActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun translateDetails(appId: String): Unit = runOnUiThread { this@TvWebActivity.translateDetails(appId) }
+
+        @JavascriptInterface
+        fun loadReviews(appId: String, afterRateId: String): Unit = runOnUiThread {
+            this@TvWebActivity.loadReviews(appId, afterRateId.toIntOrNull()?.takeIf { it > 0 })
+        }
+
+        @JavascriptInterface
+        fun loadDiscussion(appId: String, topicId: String, tillMsgId: String): Unit = runOnUiThread {
+            val topic = topicId.toIntOrNull() ?: return@runOnUiThread
+            this@TvWebActivity.loadDiscussion(appId, topic, tillMsgId.toIntOrNull() ?: -1)
+        }
 
         @JavascriptInterface
         fun loadCategories(): Unit = runOnUiThread { this@TvWebActivity.loadCategories() }

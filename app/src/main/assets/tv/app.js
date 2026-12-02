@@ -208,7 +208,7 @@ function categoryById(id) { return categories.find(c => String(c.id) === String(
 function iconFor(source) {
     if (source === 'all') return { html: ICONS.all, cls: 'line', name: 'Toutes les catégories' };
     if (source === 'fav') return { html: ICONS.fav, cls: 'line', name: 'Favoris' };
-    if (source === 'store') return { html: ICONS.store, cls: 'line', name: 'Store · profil ' + settings.profile };
+    if (source === 'store') return { html: ICONS.store, cls: 'line', name: settings.profileName ? 'Store de ' + settings.profileName : 'Store · profil ' + settings.profile };
     if (source === 'flag:os') return { html: ICONS.code, cls: 'line', name: 'Open source' };
     if (source === 'flag:excl') return { html: ICONS.fav, cls: 'line', name: 'Exclusive' };
     if (source === 'filt:os') return { html: ICONS.code, cls: 'line', name: 'Open source' };
@@ -926,7 +926,24 @@ function saveStore() {
 }
 
 document.getElementById('store-form').addEventListener('submit', (e) => { e.preventDefault(); saveStore(); });
-window.TvStore = { setProfile: (p) => { setStoreProfile(String(p)); buildRows(); } };
+// Gonzo 02/12 : le store d'un profil s'ajoute ET se retire de l'accueil depuis sa page.
+window.TvStore = {
+    getProfile: () => String(settings.profile || ''),
+    setProfile: (p, name) => {
+        if (name) settings.profileName = String(name);
+        setStoreProfile(String(p));
+        buildRows();
+    },
+    clear: () => { settings.profileName = ''; setStoreProfile(''); buildRows(); },
+};
+
+// Gonzo 02/12 : appui court sur l'icône de la rangée Store → page du store, bouton
+// « Supprimer de l'accueil » déjà sélectionné.
+function openStoreRow() {
+    if (!settings.profile || !window.TvAuthor) return false;
+    window.TvAuthor.open(settings.profile, settings.profileName || '', { focusHome: true });
+    return true;
+}
 
 // ------------------------------------------------------------ réglages
 
@@ -1501,7 +1518,7 @@ function onSettingsAction(b) {
             break;
         case 'use-store':
             if (account.profile) {
-                window.TvStore.setProfile(account.profile.userId);
+                window.TvStore.setProfile(account.profile.userId, account.profile.name || '');
                 settingsMsg = { text: 'Ton Store est ajouté à l\'accueil.', err: false };
                 renderSettings();
             }
@@ -1646,6 +1663,7 @@ function setupTouch() {
         if (arrow && movingKey) { e.stopPropagation(); moveRow(arrow.classList.contains('up') ? -1 : 1); return; }
         const icon = e.target.closest('.row-icon');
         if (icon && movingKey) endMove();
+        else if (icon && icon.closest('.row').dataset.key === 'store') openStoreRow();
     });
     SEARCH_BOX.addEventListener('click', () => { if (document.activeElement !== SEARCH_INPUT) startEditing(); });
     document.getElementById('picker-close').addEventListener('click', closePicker);
@@ -1664,6 +1682,7 @@ function setupFocusManagement() {
         pressTimer = null;
         const a = document.activeElement;
         if (a && a.classList.contains('row-icon')) {
+            if (a.closest('.row').dataset.key === 'store' && openStoreRow()) return;
             const c = a.closest('.row').querySelector('.app-card');
             if (c) focusCard(c);
         }
