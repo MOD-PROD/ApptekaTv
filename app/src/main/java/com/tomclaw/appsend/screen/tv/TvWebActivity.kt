@@ -653,7 +653,7 @@ class TvWebActivity : AppCompatActivity() {
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe({ files ->
                     val all = (accumulated + files).distinctBy { it.appId }
-                    js("loadTvAppsJson", mapOf("key" to key, "apps" to all.map(TvDetailsMapper::card)))
+                    js("loadTvAppsJson", mapOf("key" to key, "apps" to all.latestPerPackage().map(TvDetailsMapper::card)))
                     if (all.isNotEmpty()) playStartupAnimation()
                     if (files.isNotEmpty() && page + 1 < MAX_PAGES) {
                         loadPages(key, fetch, files.last().appId, all, page + 1)
@@ -698,7 +698,7 @@ class TvWebActivity : AppCompatActivity() {
             .subscribe({ r ->
                 val files = r.result.files
                 val all = (acc + files).distinctBy { it.appId }
-                js("onSearchResults", all.map(TvDetailsMapper::card))
+                js("onSearchResults", all.latestPerPackage().map(TvDetailsMapper::card))
                 if (files.isNotEmpty() && all.size > acc.size && page + 1 < SEARCH_PAGES) {
                     searchApps(query, all, page + 1)
                 }
