@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="art/appteka-tv-banner.webp" alt="Appteka TV" width="100%">
+  <img src="art/appteka-tv-store-logo.webp" alt="Appteka TV Store" width="80%">
 </p>
 
 <p align="center">

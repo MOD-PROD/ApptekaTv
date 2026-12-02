@@ -36,6 +36,7 @@ class UpdateController(private val activity: Activity) {
                         val dialog = AlertDialog.Builder(activity)
                         .setTitle(text(R.string.atv_update_title, appLabel()))
                         .setMessage(text(R.string.atv_update_versions, com.tomclaw.appsend.BuildConfig.VERSION_NAME + " (" + com.tomclaw.appsend.BuildConfig.VERSION_CODE + ")", update.versionName + " (" + update.versionCode + ")"))
+                        .apply { logoView()?.let { setView(it) } }
                         .setNegativeButton(R.string.atv_update_later, null)
                         .setPositiveButton(R.string.atv_update_download) { _, _ -> busy.set(false); download(update) }
                         .create()
@@ -58,7 +59,13 @@ class UpdateController(private val activity: Activity) {
         if (!busy.compareAndSet(false, true)) return
         val cancelled = AtomicBoolean(false)
         val bar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
-        val dialog = AlertDialog.Builder(activity).setTitle(R.string.atv_update_downloading).setView(bar)
+        val content = android.widget.LinearLayout(activity).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            logoView()?.let { addView(it) }
+            val pad = dp(24)
+            addView(bar, android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(pad, dp(8), pad, dp(8)) })
+        }
+        val dialog = AlertDialog.Builder(activity).setTitle(R.string.atv_update_downloading).setView(content)
             .setNegativeButton(android.R.string.cancel) { _, _ -> cancelled.set(true) }.create()
         dialog.setOnCancelListener { cancelled.set(true) }
         dialog.show()
@@ -155,6 +162,32 @@ class UpdateController(private val activity: Activity) {
     // ------------------------------------------------------------------ commun
 
     @Suppress("DEPRECATION")
+    private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
+
+    // Gonzo 02/12 : logo animé « Appteka TV Store » (assets/tv/logo-store.webp, le même que
+    // l'en-tête et la tuile « À propos » de la TV) dans les fenêtres de mise à jour.
+    // Android 9+ : animation (AnimatedImageDrawable) ; avant : image fixe ou pas de logo.
+    private fun logoView(): android.view.View? = runCatching {
+        val path = "tv/logo-store.webp"
+        val image = android.widget.ImageView(activity)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val drawable = android.graphics.ImageDecoder.decodeDrawable(
+                android.graphics.ImageDecoder.createSource(activity.assets, path))
+            image.setImageDrawable(drawable)
+            (drawable as? android.graphics.drawable.AnimatedImageDrawable)?.start()
+        } else {
+            val bitmap = activity.assets.open(path).use { android.graphics.BitmapFactory.decodeStream(it) }
+                ?: return@runCatching null
+            image.setImageBitmap(bitmap)
+        }
+        image.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        image.adjustViewBounds = true
+        image.contentDescription = "Appteka TV Store"
+        image.layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(72))
+        image.setPadding(dp(24), dp(12), dp(24), 0)
+        image
+    }.onFailure { Log.w("UpdateController", "logo", it) }.getOrNull()
+
     private fun installedCode(): Long {
         val info = activity.packageManager.getPackageInfo(activity.packageName, 0)
         return if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
