@@ -1777,12 +1777,6 @@ class TvWebActivity : AppCompatActivity() {
         }
     }
 
-    override fun onStop() {
-        super.onStop()
-        // Gonzo 02/12 : bannière Android TV à la couleur du canal, changée seulement hors écran.
-        com.tomclaw.appsend.update.UpdateChannel.syncTvLauncher(applicationContext)
-    }
-
     override fun onDestroy() {
         htmlFilesIo.shutdownNow()
         linkHost?.let { TvLinkKeeper.detach(it) }
