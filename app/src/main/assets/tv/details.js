@@ -968,6 +968,20 @@
 
     function authorHomeLabel() { return authorOnHome() ? 'Supprimer de l\'accueil' : 'Afficher sur l\'accueil'; }
 
+    // Gonzo 02/12 : bouton TV / Global de chaque store (TV par défaut), mémorisé par store.
+    function authorScope() { return author && window.TvStore && window.TvStore.scope ? window.TvStore.scope(author.id) : 'global'; }
+    function authorScopeLabel() { return authorScope() === 'tv' ? '📺 TV' : '🌐 Global'; }
+    function toggleAuthorScope() {
+        if (!author || !window.TvStore || !window.TvStore.setScope) return;
+        const next = authorScope() === 'tv' ? 'global' : 'tv';
+        window.TvStore.setScope(author.id, next);
+        const s = document.getElementById('status');
+        if (s) s.textContent = next === 'tv' ? `Store de ${author.name} : applis TV seulement` : `Store de ${author.name} : toutes les applis`;
+        renderAuthor();
+        const b = authorEl.querySelector('[data-fk="author-scope"]');
+        if (b) b.focus({ preventScroll: true });
+    }
+
     // Bouton bascule : Afficher sur l'accueil ↔ Supprimer de l'accueil
     function toggleAuthorHome() {
         if (!author || !window.TvStore) return;
@@ -995,7 +1009,7 @@
         const archOk = all ? all.filter(x => !window.TvArch || window.TvArch.isAllowed(x.abi)) : all;
         const hidden = all && archOk ? all.length - archOk.length : 0;
         // mêmes filtres de contenu que les catégories de l'accueil
-        const f = archOk && window.TvStore && window.TvStore.filter ? window.TvStore.filter(archOk) : { apps: archOk, hidden: 0, pending: 0 };
+        const f = archOk && window.TvStore && window.TvStore.filter ? window.TvStore.filter(archOk, author.id) : { apps: archOk, hidden: 0, pending: 0, catHidden: 0 };
         const apps = f.apps;
         authorEl.innerHTML = `
             <div class="author-head">
@@ -1003,23 +1017,26 @@
               <div style="flex:1;min-width:0">
                 <div class="author-title">Store de ${esc(author.name)}</div>
                 <div class="author-sub">Profil ${esc(author.id)}${apps ? ' · ' + apps.length + ' app(s)' : ''}${hidden ? ' · ' + hidden + ' masquée(s) (architecture)' : ''}</div>
+                ${f.catHidden ? `<div class="author-sub">${f.catHidden} masquée(s) hors catégorie TV (bouton Global pour tout voir)</div>` : ''}
                 ${f.hidden ? `<div class="author-sub">${f.hidden} masquée(s) par les filtres</div>` : ''}
                 ${f.pending ? `<div class="author-sub">Vérification des langues…</div>` : ''}
               </div>
               <div class="d-actions">
+                <button class="btn focusable" data-fk="author-scope" title="Filtre de ce store : TV ou Global">${authorScopeLabel()}</button>
                 <button class="btn focusable ${authorOnHome() ? 'danger' : ''}" data-fk="author-home">${authorHomeLabel()}</button>
               </div>
             </div>
             <div class="author-grid">${
                 all === undefined ? '<div class="d-loading" style="height:auto;padding:40px">Chargement…</div>'
                 : all === null ? '<div class="d-loading" style="height:auto;padding:40px">Erreur réseau</div>'
-                : !apps.length ? `<div class="d-loading" style="height:auto;padding:40px">${f.hidden || f.pending ? 'Aucune application ne correspond aux filtres' : 'Aucune application'}</div>` : ''
+                : !apps.length ? `<div class="d-loading" style="height:auto;padding:40px">${f.hidden || f.pending || f.catHidden ? 'Aucune application ne correspond aux filtres' : 'Aucune application'}</div>` : ''
             }</div>`;
         const grid = authorEl.querySelector('.author-grid');
         (apps || []).forEach(app => grid.appendChild(window.TvCards.create(app)));
         const backBtn = authorEl.querySelector('[data-fk="author-back"]');
         if (backBtn) backBtn.addEventListener('click', () => closeAuthor(true));
         authorEl.querySelector('[data-fk="author-home"]').addEventListener('click', toggleAuthorHome);
+        authorEl.querySelector('[data-fk="author-scope"]').addEventListener('click', toggleAuthorScope);
         let target = keepId && (authorEl.querySelector(`.app-card[data-id="${CSS.escape(keepId)}"]`) ||
             authorEl.querySelector(`[data-fk="${CSS.escape(keepId)}"]`));
         if (!target && author.focusHome) target = authorEl.querySelector('[data-fk="author-home"]');
