@@ -222,12 +222,48 @@
             android:label="${launcherLabel}"
             android:theme="@style/AppTheme.TvStartup"
             android:screenOrientation="${tvOrientation}"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+
+        <!-- Gonzo 02/12 : une entrée Android TV par canal, chacune avec sa bannière (bleu Stable,
+             vert Beta, jaune Test). Une seule est active : UpdateChannel.syncTvLauncher(). -->
+        <activity-alias
+            android:name=".screen.tv.TvLauncherStable"
+            android:targetActivity=".screen.tv.TvWebActivity"
+            android:banner="@drawable/tv_banner"
+            android:enabled="true"
+            android:exported="true"
+            android:label="${launcherLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".screen.tv.TvLauncherBeta"
+            android:targetActivity=".screen.tv.TvWebActivity"
+            android:banner="@drawable/tv_banner_beta"
+            android:enabled="false"
+            android:exported="true"
+            android:label="${launcherLabel}">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".screen.tv.TvLauncherTest"
+            android:targetActivity=".screen.tv.TvWebActivity"
+            android:banner="@drawable/tv_banner_test"
+            android:enabled="false"
+            android:exported="true"
+            android:label="${launcherLabel}">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity android:name=".screen.ratings.RatingsActivity" />
         <activity android:name=".screen.agreement.AgreementActivity" />
