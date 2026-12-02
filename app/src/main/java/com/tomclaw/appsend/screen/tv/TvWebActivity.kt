@@ -158,7 +158,7 @@ class TvWebActivity : AppCompatActivity() {
         setupWebView()
         webView.loadUrl("file:///android_asset/tv/index.html")
         if (isTv) startTvLink()
-        if (savedInstanceState == null) updateController.check(channel = com.tomclaw.appsend.update.UpdateChannel.get(this)) // canal choisi dans Paramètres
+        if (savedInstanceState == null) updateController.check() // Gonzo 02/12 : canal de la version installée uniquement
         handleInvite(intent)
         if (savedInstanceState == null) handleChannelOpen(intent)
         setupHomeChannels()
@@ -1422,17 +1422,31 @@ class TvWebActivity : AppCompatActivity() {
 
         /** Canal de mise à jour mémorisé (stable, beta, test), choisi dans Paramètres › Mise à jour. */
         @JavascriptInterface
-        fun getUpdateChannel(): String = com.tomclaw.appsend.update.UpdateChannel.get(this@TvWebActivity)
+        fun getUpdateChannel(): String = com.tomclaw.appsend.update.UpdateChannel.chosen(this@TvWebActivity)
+
+        /** Canal de la version installée (« stable », « beta », « test »), vide tant qu'il est inconnu. */
+        @JavascriptInterface
+        fun installedChannel(): String = com.tomclaw.appsend.update.UpdateChannel.installed(this@TvWebActivity) ?: ""
+
+        /** Canaux proposés (Test seulement sur une version Test), séparés par des virgules. */
+        @JavascriptInterface
+        fun allowedChannels(): String = com.tomclaw.appsend.update.UpdateChannel.allowed(this@TvWebActivity).joinToString(",")
+
+        /** Détermine le canal installé via GitHub ; la réponse arrive dans window.onInstalledChannel. */
+        @JavascriptInterface
+        fun aboutResolveInstalled(): Unit = runOnUiThread {
+            updateController.resolveInstalledForTile { js("onInstalledChannel", it ?: "") }
+        }
 
         @JavascriptInterface
         fun setUpdateChannel(channel: String) {
-            if (channel in com.tomclaw.appsend.update.UpdateChannel.CHANNELS) com.tomclaw.appsend.update.UpdateChannel.set(this@TvWebActivity, channel)
+            if (channel in com.tomclaw.appsend.update.UpdateChannel.allowed(this@TvWebActivity)) com.tomclaw.appsend.update.UpdateChannel.set(this@TvWebActivity, channel)
         }
 
         /** Tuile « À propos » (clic sur le logo) : l'état arrive dans window.onSelfUpdateState. */
         @JavascriptInterface
         fun aboutCheckUpdate(): Unit = runOnUiThread {
-            updateController.checkForTile(com.tomclaw.appsend.update.UpdateChannel.get(this@TvWebActivity)) { js("onSelfUpdateState", it) }
+            updateController.checkForTile(com.tomclaw.appsend.update.UpdateChannel.chosen(this@TvWebActivity)) { js("onSelfUpdateState", it) }
         }
 
         @JavascriptInterface

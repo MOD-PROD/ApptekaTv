@@ -94,6 +94,16 @@ function updateChannel() {
     const c = call('getUpdateChannel');
     return ['stable', 'beta', 'test'].includes(c) ? c : 'stable';
 }
+// Gonzo 02/12 : canal de la version installée (vide tant qu'inconnu) et canaux proposés
+// (Test réservé aux versions Test ; Bêta et Stable ne proposent que Bêta et Stable).
+function installedChannel() {
+    const c = call('installedChannel');
+    return ['stable', 'beta', 'test'].includes(c) ? c : '';
+}
+function allowedChannels() {
+    const list = String(call('allowedChannels') || 'stable,beta,test').split(',').filter(c => ['stable', 'beta', 'test'].includes(c));
+    return list.length ? list : ['stable', 'beta', 'test'];
+}
 
 function call(fn, ...args) {
     if (window.Android && typeof window.Android[fn] === 'function') return window.Android[fn](...args.map(String));
@@ -947,9 +957,10 @@ const ACCENTS = {
     coral: { label: 'Corail', rgb: [255, 132, 120] },
 };
 // Couleur de chaque canal de mise à jour (même teinte que la bannière et les fenêtres MAJ).
+// Gonzo 02/12 : la couleur suit la VERSION INSTALLÉE (canal choisi tant qu'elle est inconnue).
 const CHANNEL_ACCENT = { stable: 'blue', beta: 'green', test: 'yellow' };
 function accentOf(id) {
-    return ACCENTS[id === 'channel' ? CHANNEL_ACCENT[updateChannel()] : id];
+    return ACCENTS[id === 'channel' ? CHANNEL_ACCENT[installedChannel() || updateChannel()] : id];
 }
 function accentRgb(id) { return accentOf(id)?.rgb; }
 
@@ -1141,7 +1152,7 @@ function renderSettings(focusKey) {
             <div class="set-label">Mise à jour Appteka TV</div>
             <div class="set-sub">Version installée : ${escapeHtml(String(call('installedUpdateVersion') || 'indisponible'))}</div>
             <div class="set-row" role="group" aria-label="Canal de mise à jour">
-                ${[['stable', 'Stable'], ['beta', 'Bêta'], ['test', 'Test']].map(([id, label]) => {
+                ${[['stable', 'Stable'], ['beta', 'Bêta'], ['test', 'Test']].filter(([id]) => allowedChannels().includes(id)).map(([id, label]) => {
                     const cur = updateChannel();
                     return `<button type="button" class="chip-toggle focusable ${cur === id ? 'on' : ''}"
                             data-k="self-update-${id}" data-act="self-update" data-channel="${id}" aria-pressed="${cur === id}">
@@ -1149,7 +1160,7 @@ function renderSettings(focusKey) {
                     </button>`;
                 }).join('')}
             </div>
-            <div class="set-sub">Canal utilisé pour les mises à jour : clic sur le logo de l'accueil pour vérifier et installer.</div>`)}
+            <div class="set-sub">Au démarrage, Appteka TV se met à jour sur le canal de la version installée. Pour changer de canal : clic sur le logo de l'accueil.</div>`)}
         ${call('isTvDisplayForced') ? settingsSection('forcetv', 'Affichage TV forcé', `
             <div class="set-sub">Ce téléphone affiche l'interface TV. Réglage du téléphone : Forcer l'affichage TV.</div>
             <div class="set-row">
@@ -1389,7 +1400,7 @@ function onSettingsAction(b) {
     if (b.dataset.act === 'self-update') {
         // Gonzo 26/11 : les 3 boutons choisissent le canal (mémorisé) ; la vérification
         // se fait dans la tuile du logo et au démarrage.
-        const channel = ['stable', 'beta', 'test'].includes(b.dataset.channel) ? b.dataset.channel : 'stable';
+        const channel = allowedChannels().includes(b.dataset.channel) ? b.dataset.channel : 'stable';
         call('setUpdateChannel', channel);
         applySkin(); // l'accent « Selon le canal » change de couleur avec le canal
         renderSettings('self-update-' + channel);
