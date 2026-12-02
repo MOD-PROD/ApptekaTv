@@ -184,7 +184,7 @@ class UpdateController(private val activity: Activity) {
         // Test jaune), comme l'accent par défaut de la TV ; les reflets chromés restent neutres.
         when (UpdateChannel.get(activity)) {
             "stable" -> 88.6f   // vert ~120° → bleu #51ACFF
-            "test" -> -75.9f    // vert ~120° → jaune #EEC144
+            "test" -> -50f      // vert → jaune (même valeur que l'accent Jaune de la TV)
             else -> null
         }?.let { image.colorFilter = android.graphics.ColorMatrixColorFilter(hueRotation(it)) }
         image.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER

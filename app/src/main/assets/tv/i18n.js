@@ -59,6 +59,7 @@ window.TvI18n = (function () {
         "Selon le canal": ["By channel", "Según el canal", "Nach Kanal", "In base al canale", "Conforme o canal", "По каналу", "Kanala göre", "حسب القناة", "بر اساس کانال", "चैनल के अनुसार", "بەپێی کەناڵ", "Volgens kanaal", "Kanal boʻyicha", "Theo kênh", "按渠道"],
         "Couleur du skin": ["Skin color", "Color del tema", "Designfarbe", "Colore della skin", "Cor do tema", "Цвет темы", "Tema rengi", "لون السمة", "رنگ پوسته", "स्किन रंग", "ڕەنگی ڕووکار", "Themakleur", "Skin rangi", "Màu giao diện", "主题颜色"],
         "Vert": ["Green", "Verde", "Grün", "Verde", "Verde", "Зелёный", "Yeşil", "أخضر", "سبز", "हरा", "سەوز", "Groen", "Yashil", "Xanh lục", "绿色"],
+        "Jaune": ["Yellow", "Amarillo", "Gelb", "Giallo", "Amarelo", "Жёлтый", "Sarı", "أصفر", "زرد", "पीला", "زەرد", "Geel", "Sariq", "Vàng chanh", "黄色"],
         "Or": ["Gold", "Oro", "Gold", "Oro", "Dourado", "Золото", "Altın", "ذهبي", "طلایی", "सुनहरा", "زێڕ", "Goud", "Oltin", "Vàng", "金色"],
         "Bleu": ["Blue", "Azul", "Blau", "Blu", "Azul", "Синий", "Mavi", "أزرق", "آبی", "नीला", "شین", "Blauw", "Ko‘k", "Xanh dương", "蓝色"],
         "Violet": ["Purple", "Violeta", "Violett", "Viola", "Roxo", "Фиолетовый", "Mor", "بنفسجي", "بنفش", "बैंगनी", "مۆر", "Paars", "Binafsha", "Tím", "紫色"],

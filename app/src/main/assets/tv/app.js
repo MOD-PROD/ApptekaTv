@@ -718,15 +718,18 @@ const ACCENTS = {
     channel: { label: 'Selon le canal' },
     green: { label: 'Vert', rgb: [121, 230, 58] },
     gold: { label: 'Or', rgb: [238, 193, 68] },
+    // rot : rotation de teinte du logo imposée (la rotation calculée donnerait de l'orange).
+    yellow: { label: 'Jaune', rgb: [246, 214, 52], rot: -50 },
     blue: { label: 'Bleu', rgb: [81, 172, 255] },
     purple: { label: 'Violet', rgb: [192, 145, 255] },
     coral: { label: 'Corail', rgb: [255, 132, 120] },
 };
 // Couleur de chaque canal de mise à jour (même teinte que la bannière et les fenêtres MAJ).
-const CHANNEL_ACCENT = { stable: 'blue', beta: 'green', test: 'gold' };
-function accentRgb(id) {
-    return ACCENTS[id === 'channel' ? CHANNEL_ACCENT[updateChannel()] : id]?.rgb;
+const CHANNEL_ACCENT = { stable: 'blue', beta: 'green', test: 'yellow' };
+function accentOf(id) {
+    return ACCENTS[id === 'channel' ? CHANNEL_ACCENT[updateChannel()] : id];
 }
+function accentRgb(id) { return accentOf(id)?.rgb; }
 
 // Glass clair : variante foncée de l'accent pour les textes et icônes, assez contrastée
 // (rapport ≥ 4,5:1) sur les surfaces gris perle (#c9ced1). Les fonds d'accent gardent l'accent pur.
@@ -783,7 +786,8 @@ function applySkin() {
             else if (max === g) hue = 60 * ((b - r) / delta + 2);
             else hue = 60 * ((r - g) / delta + 4);
         }
-        root.style.setProperty('--capsule-hue-rotation', (((hue + 360) % 360) - 120).toFixed(1) + 'deg');
+        const rot = rgb ? accentOf(settings.accent)?.rot : undefined;
+        root.style.setProperty('--capsule-hue-rotation', (rot ?? (((hue + 360) % 360) - 120)).toFixed(1) + 'deg');
         root.style.setProperty('--accent-ink', accentInk(activeAccent));
     }
     document.querySelectorAll('link.skin-classic').forEach(link => { link.media = green ? 'not all' : 'all'; });
