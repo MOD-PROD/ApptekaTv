@@ -938,6 +938,24 @@ class TvWebActivity : AppCompatActivity() {
         )
     }
 
+    // ------------------------------------------------------ Traduction
+
+    /** Gonzo 02/12 : bouton Traduire de la fiche TV (même appel que la fiche du téléphone). */
+    private fun translateDetails(appId: String) {
+        disposables.add(
+            api.getInfoTranslation(appId, locale)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ response ->
+                    js("onTranslation", TvDetailsMapper.translationMap(appId, response.result))
+                }, { error ->
+                    Log.e(TAG, "Translation failed $appId", error)
+                    js("onTranslationError", mapOf("id" to appId))
+                    toast(getString(R.string.translation_error))
+                })
+        )
+    }
+
     private fun ensureAIPolling(details: Details) {
         if (details.meta?.aiStatus != AI_STATUS_PENDING) {
             aiPollSubscription?.dispose()
@@ -1439,6 +1457,9 @@ class TvWebActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun requestAISummary(appId: String): Unit = runOnUiThread { this@TvWebActivity.requestAISummary(appId) }
+
+        @JavascriptInterface
+        fun translateDetails(appId: String): Unit = runOnUiThread { this@TvWebActivity.translateDetails(appId) }
 
         @JavascriptInterface
         fun loadCategories(): Unit = runOnUiThread { this@TvWebActivity.loadCategories() }

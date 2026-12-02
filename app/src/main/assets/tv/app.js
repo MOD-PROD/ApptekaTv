@@ -909,6 +909,12 @@ function renderSettings(focusKey) {
         </div>`;
 
 
+    // Téléphone (simulation TV) : mêmes interrupteurs, sous Apparence.
+    if (IS_MOBILE) {
+        const appearance = SETTINGS_PANEL.querySelector('#set-appearance');
+        if (appearance) appearance.insertAdjacentHTML('beforeend', detailSectionsHtml());
+    }
+
     // TV : huit tuiles racines, puis une seule rubrique détaillée.
     // Les formulaires et commandes existants restent inchangés.
     if (!IS_MOBILE) {
@@ -918,6 +924,7 @@ function renderSettings(focusKey) {
         const appearanceBody = SETTINGS_PANEL.querySelector('#set-appearance');
         const displayBody = SETTINGS_PANEL.querySelector('#set-display');
         if (displayBody) displayBody.insertAdjacentHTML('beforeend', `<div class="set-row set-spacing"><button type="button" class="chip-toggle focusable ${settings.splashEnabled !== false ? 'on' : ''}" data-k="splash-toggle" data-act="splash-toggle" role="switch" aria-checked="${settings.splashEnabled !== false}"><span class="dot" aria-hidden="true"></span>Splashscreen au démarrage</button></div>`);
+        if (displayBody) displayBody.insertAdjacentHTML('beforeend', detailSectionsHtml());
         if (appearanceBody && displayBody) {
             const sizing = appearanceBody.querySelector('.set-pair');
             if (sizing) displayBody.appendChild(sizing);
@@ -1089,7 +1096,32 @@ function classicHtml() {
         </div>`;
 }
 
+// Gonzo 02/12 : rubriques affichées sur les fiches d'application (réglage global).
+// Une rubrique désactivée disparaît entièrement de la fiche (bouton compris).
+const DETAIL_SECTIONS = [
+    ['ai', 'Résumé IA'], ['shots', 'Captures d\'écran'], ['desc', 'Description'], ['whatsnew', 'Nouveautés'],
+    ['versions', 'Versions'], ['reviews', 'Avis'], ['info', 'Informations'], ['similar', 'Apps similaires'],
+];
+function detailSectionsHtml() {
+    const hidden = Array.isArray(settings.hiddenSections) ? settings.hiddenSections : [];
+    return `<div class="set-sub set-spacing">Rubriques affichées sur les fiches d'application</div>
+        <div class="set-row set-chips">${DETAIL_SECTIONS.map(([id, label]) => {
+            const on = !hidden.includes(id);
+            return `<button type="button" class="chip-toggle focusable ${on ? 'on' : ''}" data-k="dsec-${id}" data-act="detail-section" data-dsec="${id}" role="switch" aria-checked="${on}"><span class="dot" aria-hidden="true"></span>${label}</button>`;
+        }).join('')}</div>`;
+}
+
 function onSettingsAction(b) {
+    if (b.dataset.act === 'detail-section') {
+        const id = b.dataset.dsec;
+        const hidden = Array.isArray(settings.hiddenSections) ? settings.hiddenSections.slice() : [];
+        const i = hidden.indexOf(id);
+        if (i >= 0) hidden.splice(i, 1); else hidden.push(id);
+        settings.hiddenSections = hidden;
+        saveSettings();
+        renderSettings('dsec-' + id);
+        return;
+    }
     if (b.dataset.act === 'splash-toggle') {
         settings.splashEnabled = settings.splashEnabled === false;
         saveSettings();
@@ -1170,10 +1202,10 @@ function onSettingsAction(b) {
             setTimeout(() => { updatePairButton(); renderSettings('section-tvlink'); }, 200);
             return;
         case 'export-config': {
-            const { skin, accent, bgAnim, cardScale, margin, archs, sources, searchCats, profile } = settings;
+            const { skin, accent, bgAnim, cardScale, margin, archs, sources, searchCats, profile, hiddenSections } = settings;
             const json = JSON.stringify({
                 version: 1,
-                settings: { skin, accent, bgAnim, cardScale, margin, archs, sources, searchCats, profile },
+                settings: { skin, accent, bgAnim, cardScale, margin, archs, sources, searchCats, profile, hiddenSections },
             }, null, 2);
             if (window.Android && typeof window.Android.exportConfig === 'function') {
                 call('exportConfig', json);

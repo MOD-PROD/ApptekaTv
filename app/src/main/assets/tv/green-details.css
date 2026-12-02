@@ -315,3 +315,35 @@
     padding: 10px 6px;
 }
 .author-grid .app-card { width: auto; }
+
+/* ---- Rubriques repliables (Gonzo 02/12) ---- */
+.sec { padding: 0; overflow: hidden; }
+.sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 16px 24px;
+    font-family: inherit;
+    color: inherit;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 18px;
+    outline: none;
+    cursor: pointer;
+}
+.sec-head h3 { margin-bottom: 0; }
+.sec-count { font-weight: 600; opacity: 0.75; }
+.sec-chev { font-size: 20px; color: var(--accent); transition: transform 0.2s ease; }
+.sec.collapsed .sec-chev { transform: rotate(-90deg); }
+.sec-head:focus { background: rgba(var(--accent-rgb), 0.12); box-shadow: inset 0 0 0 2px var(--accent); }
+.sec-body { padding: 0 24px 20px; border-radius: 0 0 18px 18px; outline: none; }
+.sec-body:focus { box-shadow: inset 0 0 0 2px rgba(var(--accent-rgb), 0.6); }
+.sec-body[hidden] { display: none; }
+.mobile .sec-head { padding: 12px 16px; }
+.mobile .sec-body { padding: 0 16px 14px; }
+.btn.tr-on { color: var(--accent-light); border-color: rgba(var(--accent-rgb), 0.6); background: rgba(var(--accent-rgb), 0.14); }
+.glass-light .sec-chev, .glass-light .btn.tr-on { color: var(--accent-ink); }
+.glass-light .sec-head:focus { box-shadow: inset 0 0 0 2px var(--accent-ink); }

@@ -27,6 +27,14 @@ object TvDetailsMapper {
         "openSource" to !app.sourceUrl.isNullOrBlank(),
     )
 
+    fun translationMap(appId: String, t: com.tomclaw.appsend.screen.details.api.TranslationResponse): Map<String, Any?> = mapOf(
+        "id" to appId,
+        "description" to t.description,
+        "whatsNew" to t.whatsNew,
+        "aiNote" to t.aiNote,
+        "aiShort" to t.aiShortDescription,
+    )
+
     fun details(d: Details, locale: String): Map<String, Any?> {
         val info = d.info
         val meta = d.meta
@@ -59,6 +67,9 @@ object TvDetailsMapper {
             "whatsNew" to meta?.whatsNew,
             "aiStatus" to meta?.aiStatus,
             "aiNote" to (translation?.aiNote ?: meta?.aiNote),
+            // Gonzo 02/12 : bouton Traduire / Original de la fiche TV
+            "aiNoteOriginal" to meta?.aiNote,
+            "translation" to translation?.let { translationMap(info.appId, it) },
             "aiShort" to meta?.aiShortDescription,
             "aiTags" to meta?.aiTags.orEmpty(),
             "rating" to meta?.rating,

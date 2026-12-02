@@ -156,6 +156,7 @@
 .mobile .d-actions { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .mobile .stat-value { font-size: 18px; }
 .mobile .d-block { padding: 14px 16px; }
+.mobile .d-block.sec { padding: 0; }
 .mobile .info-grid { grid-template-columns: 1fr; gap: 2px; }
 .mobile .info-grid .k { margin-top: 8px; }
 .mobile .version { flex-direction: column; align-items: flex-start; gap: 4px; }
