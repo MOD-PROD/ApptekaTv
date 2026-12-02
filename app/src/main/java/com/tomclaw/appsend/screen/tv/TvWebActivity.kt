@@ -25,6 +25,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -86,7 +87,7 @@ class TvWebActivity : AppCompatActivity() {
     @Inject
     lateinit var apkStorage: ApkStorage
 
-    private val updateController by lazy { com.tomclaw.appsend.update.UpdateController(this) }
+    private val updateController by lazy { com.tomclaw.appsend.update.UpdateController(this) { text -> runOnUiThread { toast(text, long = true) } } }
     private lateinit var webView: WebView
     private val disposables = CompositeDisposable()
     private val gson = Gson()
@@ -302,7 +303,7 @@ class TvWebActivity : AppCompatActivity() {
                 runOnUiThread { pairingDialog?.takeIf { it.isShowing }?.dismiss() }
                 js("onPaired", mapOf("device" to device))
                 // ATV-01 durcissement : une association ne doit jamais passer inaperçue.
-                Toast.makeText(this@TvWebActivity, getString(R.string.tv_link_paired_notice, device), Toast.LENGTH_LONG).show()
+                runOnUiThread { toast(getString(R.string.tv_link_paired_notice, device), long = true) }
             }
 
             override fun onOpen(appId: String, install: Boolean, device: String) {
@@ -358,7 +359,7 @@ class TvWebActivity : AppCompatActivity() {
 
             override fun onFilesOpened(device: String) {
                 // Gonzo 24/11 : la TV montre quand un téléphone gère ses fichiers.
-                Toast.makeText(this@TvWebActivity, getString(R.string.tv_files_opened, device), Toast.LENGTH_LONG).show()
+                runOnUiThread { toast(getString(R.string.tv_files_opened, device), long = true) }
             }
 
             override fun fsInstall(file: java.io.File, device: String): JSONObject {
@@ -572,16 +573,31 @@ class TvWebActivity : AppCompatActivity() {
         webView.evaluateJavascript("window.$function && window.$function('$json');", null)
     }
 
-    /** Message court, traduit par le dictionnaire de la page (i18n.js) quand il existe. */
-    private fun toast(text: String) {
-        if (!::webView.isInitialized) {
-            Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    /**
+     * Message court. Gonzo 02/12 : « les infos bulles ou toast sont à ajuster au thème ».
+     * Quand l'écran TV est au premier plan, le message s'affiche dans la bulle HTML du thème actif
+     * (window.TvToast, traduite par i18n.js) ; sinon, ou si la page refuse, toast Android traduit.
+     */
+    private fun toast(text: String, long: Boolean = false) {
+        val visible = ::webView.isInitialized && pageReady && !isFinishing && !isDestroyed &&
+            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        if (!visible) return nativeToast(text, long)
+        webView.evaluateJavascript("(window.TvToast ? window.TvToast(${gson.toJson(text)}, $long) : false)") { result ->
+            if (result != "true") nativeToast(text, long)
+        }
+    }
+
+    /** Toast Android, traduit par le dictionnaire de la page (i18n.js) quand il existe. */
+    private fun nativeToast(text: String, long: Boolean) {
+        val duration = if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
+        if (!::webView.isInitialized || isDestroyed) {
+            Toast.makeText(this, text, duration).show()
             return
         }
         val quoted = gson.toJson(text)
         webView.evaluateJavascript("(window.TvI18n ? window.TvI18n.t($quoted) : $quoted)") { result ->
             val translated = runCatching { gson.fromJson(result, String::class.java) }.getOrNull()
-            Toast.makeText(this, translated?.takeIf { it.isNotBlank() } ?: text, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, translated?.takeIf { it.isNotBlank() } ?: text, duration).show()
         }
     }
 
@@ -861,7 +877,7 @@ class TvWebActivity : AppCompatActivity() {
             js("onAuthDone", mapOf("ok" to true))
             loadAccount()
             // Comme pour l'association : un changement de compte ne doit pas passer inaperçu sur la TV.
-            Toast.makeText(this, getString(R.string.tv_account_linked_notice, device), Toast.LENGTH_LONG).show()
+            toast(getString(R.string.tv_account_linked_notice, device), long = true)
         }
         remoteAccountStatus()
     } catch (e: Exception) {
