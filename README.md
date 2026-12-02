@@ -60,7 +60,7 @@ Test builds may contain bugs. A newer Test build cannot always be replaced by an
 | Multi-device file manager: device row (TV, paired phones, devices found on Wi-Fi via mDNS or a local network scan), remote-control navigation, create, rename, delete, copy, cut, paste, install APK, transfers between devices | TV, phone |
 | Local APK management: mosaic with real icons and labels, install, long-press actions | TV |
 | Android TV home screen channels: "New apps" and "Updates available", with diagnostics in "About" | TV |
-| TV home: category rows, TV section as a 6-column mosaic (only the TV section by default on a real TV or box; phones and tablets show every category), search, details, downloads | TV |
+| TV home: category rows, TV section as a 6-column mosaic (only the TV section by default), search, details, downloads | TV |
 | Header shortcuts (files, APKs, installed apps), 2×4 settings grid, optional startup splash | TV |
 | Built-in OTA updates on the Test, Beta or Stable channel, chosen in settings | TV, phone |
 | Linking the TV to your Appteka account from the phone | phone, TV |
@@ -78,6 +78,19 @@ Test builds may contain bugs. A newer Test build cannot always be replaced by an
 | New animated **Appteka TV Store** logo: TV header, "About" tile, update and download windows, this README | TV, phone |
 | Smoother file manager navigation (no blur or zoom animation on tiles) | TV |
 | Paired devices list: a device shows **green only when it actually responds** | phone, tablet |
+| **Default category per device type**: only the TV section on a real TV or box, every category on phones and tablets | TV, phone, tablet |
+| **Color per channel**: Test in yellow, Beta in green, Stable in blue (default accent color, logo, update windows) | TV, phone |
+| **Launcher icon and Android TV banner in the channel color**, set at build time (Beta and Stable are rebuilt when promoted) | TV, phone |
+| **About** tile: logo and pills in the installed channel's color; pressing a pill **starts the update check right away**, and the pill turns into the install button when an update exists; automatic updates stay on the installed channel | TV |
+| **Content filters** (funnel button): Open source, Exclusive and **5 language zones** (Europe, Russia and former USSR, Middle East and North Africa, Asia, Africa; English counts in every zone). Each filter: off, filters the display, or its own row. Search stays limited to the categories ticked in "+" | TV |
+| App details **Reviews** section: all reviews and the **discussion** (tabs), browsable with the remote, with paging | TV |
+| **Stores**: **TV / Global** button on each store (TV by default, remembered per store), **Show / Remove from home** button, **one tile per app** (latest version) | TV |
+| "Updates available" home channel **without system apps** | TV |
+| Message bubbles and toasts **match the theme** (Glass, Neuro) | TV |
+| No more accent-colored rectangle behind **round buttons** on focus | TV |
+| Startup splash **off by default**, can be turned on in Settings › Display | TV |
+| New **TV device icon** (TV with antenna and Android logo) | phone, tablet |
+| Stable release: universal APK **plus one APK per architecture** (arm64-v8a, armeabi-v7a, x86_64), from the next Stable on | — |
 
 These changes are compiled (Test builds) but not all of them have been checked on a real TV yet.
 
