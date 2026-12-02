@@ -165,7 +165,7 @@ class UpdateController(private val activity: Activity) {
     private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
 
     // Gonzo 02/12 : logo animé « Appteka TV Store » (assets/tv/logo-store.webp, le même que
-    // l'en-tête et la tuile « À propos » de la TV) dans les fenêtres de mise à jour.
+    // l'en-tête et la tuile « À propos » de la TV) dans les fenêtres de mise à jour, teinté en bleu.
     // Android 9+ : animation (AnimatedImageDrawable) ; avant : image fixe ou pas de logo.
     private fun logoView(): android.view.View? = runCatching {
         val path = "tv/logo-store.webp"
@@ -180,6 +180,13 @@ class UpdateController(private val activity: Activity) {
                 ?: return@runCatching null
             image.setImageBitmap(bitmap)
         }
+        // Gonzo 02/12 : accent bleu par défaut. Même rotation de teinte que la TV (CSS
+        // hue-rotate 88,6° : vert ~120° → bleu #51ACFF) ; les reflets chromés restent neutres.
+        image.colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(
+            0.0190f, -0.0170f, 0.9980f, 0f, 0f,
+            0.3508f, 0.8618f, -0.2127f, 0f, 0f,
+            -0.5789f, 1.4126f, 0.1663f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f))
         image.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         image.adjustViewBounds = true
         image.contentDescription = "Appteka TV Store"

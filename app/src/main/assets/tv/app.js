@@ -102,7 +102,7 @@ function call(fn, ...args) {
 
 let categories = [];          // [{id, name, icon}]
 const settings = Object.assign(
-    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'green', accent: 'green', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: true },
+    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'green', accent: 'blue', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: true },
     loadJson('settings', {}) || {}
 );
 // Première installation : thème sombre ; ne pas écraser les choix existants.
@@ -123,7 +123,10 @@ if (settings.homeV < 2) {
     }
     settings.homeV = 2; saveSettings();
 }
-if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'green'; settings.accent = 'green'; } settings.skinV = 3; saveSettings(); }
+if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'green'; settings.accent = 'blue'; } settings.skinV = 3; saveSettings(); }
+// Gonzo 02/12 : accent bleu par défaut (au lieu du vert). Une seule fois, l'ancien défaut vert
+// passe en bleu ; le vert reste au choix dans Paramètres > Apparence.
+if (settings.accentV !== 1) { if (settings.accent === 'green') settings.accent = 'blue'; settings.accentV = 1; saveSettings(); }
 let favorites = loadJson('favorites', []);
 const rowData = {};           // key -> [apps] | null (erreur) | undefined (en cours)
 const rowLoading = {};
