@@ -341,3 +341,23 @@ html:not(.mobile) #html-management button:focus-visible {
 .cell .icon-svg.lang { opacity: 0.7; }
 .cell.checked .icon-svg.lang, .cell:focus .icon-svg.lang { opacity: 1; }
 #btn-scope.active svg { stroke: var(--accent); }
+
+/* Gonzo 02/12 : gélules de choix du canal dans la tuile À propos (Stable bleu, Bêta vert, Test jaune). */
+.about-channels { display: flex; justify-content: center; gap: 14px; margin: 8px 0 2px; }
+.about-capsule {
+    position: relative;
+    display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+    width: 104px; padding: 8px 6px 6px;
+    border-radius: 18px; border: 2px solid transparent;
+    background: rgba(127, 127, 127, 0.14); color: var(--muted);
+    font: inherit; cursor: pointer; opacity: .72;
+    transition: transform .15s, opacity .15s, border-color .15s, background .15s;
+}
+.about-capsule img { width: 56px; height: 56px; object-fit: contain; pointer-events: none; }
+.about-capsule-name { font-size: 15px; font-weight: 700; }
+.about-capsule-tag { font-size: 11px; color: var(--muted); }
+.about-capsule.on { opacity: 1; color: var(--text); border-color: rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .12); }
+.about-capsule:focus, .about-capsule:focus-visible { outline: none; opacity: 1; transform: scale(1.08); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb, 121, 230, 58), .35); }
+.about-capsule[aria-disabled="true"] { opacity: .4; }
+.glass-light .about-capsule.on, .neu-skin .about-capsule.on { border-color: rgba(0, 0, 0, .35); background: rgba(0, 0, 0, .06); }
+.glass-light .about-capsule:focus, .neu-skin .about-capsule:focus { border-color: var(--accent-ink, var(--accent)); }

@@ -90,7 +90,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
 
         if (savedInstanceState == null) {
             analytics.trackEvent("open-home-screen")
-            updateController.check(channel = com.tomclaw.appsend.update.UpdateChannel.get(this)) // ATV: canal mémorisé
+            updateController.check() // Gonzo 02/12 : canal de la version installée uniquement
         }
     }
 

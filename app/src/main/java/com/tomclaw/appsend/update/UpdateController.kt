@@ -21,22 +21,29 @@ class UpdateController(private val activity: Activity) {
     private fun text(id: Int, vararg args: Any): String = activity.getString(id, *args)
     private fun appLabel(): String = activity.applicationInfo.loadLabel(activity.packageManager).toString()
 
-    fun check(manual: Boolean = false, channel: String = "stable") {
-        require(channel in setOf("stable", "beta", "test"))
+    /**
+     * [channel] null = mise à jour automatique au démarrage (Gonzo 02/12) : uniquement sur le canal
+     * de la version installée, jamais de changement de canal. Le choix d'un autre canal est manuel
+     * (gélules de la tuile À propos, réglage du téléphone).
+     */
+    fun check(manual: Boolean = false, channel: String? = null) {
+        require(channel == null || channel in UpdateChannel.CHANNELS)
         if (!busy.compareAndSet(false, true)) return
         Thread {
-            val result = runCatching { downloader.check(installedCode(), channel) }
+            val installedChannel = UpdateChannel.resolveInstalled(activity.applicationContext)
+            val ch = channel ?: installedChannel ?: UpdateChannel.installed(activity) ?: UpdateChannel.chosen(activity)
+            val result = runCatching { downloader.check(installedCode(), ch) }
             activity.runOnUiThread {
                 if (!active()) { busy.set(false); return@runOnUiThread }
                 result.onSuccess { update ->
                     if (update == null) {
                         busy.set(false)
-                        if (manual) message(text(R.string.atv_update_none, UpdateChannel.label(activity, channel)))
+                        if (manual) message(text(R.string.atv_update_none, UpdateChannel.label(activity, ch)))
                     } else {
                         val dialog = AlertDialog.Builder(activity)
                         .setTitle(text(R.string.atv_update_title, appLabel()))
                         .setMessage(text(R.string.atv_update_versions, com.tomclaw.appsend.BuildConfig.VERSION_NAME + " (" + com.tomclaw.appsend.BuildConfig.VERSION_CODE + ")", update.versionName + " (" + update.versionCode + ")"))
-                        .apply { logoView()?.let { setView(it) } }
+                        .apply { logoView(ch)?.let { setView(it) } }
                         .setNegativeButton(R.string.atv_update_later, null)
                         .setPositiveButton(R.string.atv_update_download) { _, _ -> busy.set(false); download(update) }
                         .create()
@@ -44,7 +51,7 @@ class UpdateController(private val activity: Activity) {
                         dialog.show()
                         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { busy.set(false); dialog.dismiss() }
                     }
-                }.onFailure { busy.set(false); if (manual) message(text(R.string.atv_update_check_failed, UpdateChannel.label(activity, channel))) }
+                }.onFailure { busy.set(false); if (manual) message(text(R.string.atv_update_check_failed, UpdateChannel.label(activity, ch))) }
             }
         }.start()
     }
@@ -96,6 +103,14 @@ class UpdateController(private val activity: Activity) {
 
     @Volatile private var pending: ReleaseUpdate? = null
     @Volatile private var tileCancel: AtomicBoolean? = null
+
+    /** Tuile À propos : canal de la version installée (null si encore inconnu / hors ligne). */
+    fun resolveInstalledForTile(listener: (String?) -> Unit) {
+        Thread {
+            val ch = UpdateChannel.resolveInstalled(activity.applicationContext)
+            activity.runOnUiThread { if (active()) listener(ch) }
+        }.start()
+    }
 
     fun checkForTile(channel: String, listener: Listener) {
         val ch = channel.takeIf { it in UpdateChannel.CHANNELS } ?: "stable"
@@ -167,7 +182,7 @@ class UpdateController(private val activity: Activity) {
     // Gonzo 02/12 : logo animé « Appteka TV Store » (assets/tv/logo-store.webp, le même que
     // l'en-tête et la tuile « À propos » de la TV) dans les fenêtres de mise à jour.
     // Android 9+ : animation (AnimatedImageDrawable) ; avant : image fixe ou pas de logo.
-    private fun logoView(): android.view.View? = runCatching {
+    private fun logoView(channel: String? = null): android.view.View? = runCatching {
         val path = "tv/logo-store.webp"
         val image = android.widget.ImageView(activity)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -182,7 +197,7 @@ class UpdateController(private val activity: Activity) {
         }
         // Gonzo 02/12 : le logo prend la couleur du canal choisi (Stable bleu, Beta vert d'origine,
         // Test jaune), comme l'accent par défaut de la TV ; les reflets chromés restent neutres.
-        when (UpdateChannel.get(activity)) {
+        when (channel ?: UpdateChannel.installed(activity) ?: UpdateChannel.get(activity)) {
             "stable" -> 88.6f   // vert ~120° → bleu #51ACFF
             "test" -> -50f      // vert → jaune (même valeur que l'accent Jaune de la TV)
             else -> null
