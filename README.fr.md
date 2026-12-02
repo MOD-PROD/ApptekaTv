@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="art/appteka-tv-banner.webp" alt="Appteka TV" width="100%">
+  <img src="art/appteka-tv-store-logo.webp" alt="Appteka TV Store" width="80%">
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/Licence-GPL%20v3-blue.svg" alt="Licence : GPL v3"></a>
   <img src="https://img.shields.io/badge/API-23%2B-brightgreen.svg" alt="API 23+">
   <img src="https://img.shields.io/badge/Android%20TV-Leanback-orange.svg" alt="Android TV">
-  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2324-beta"><img src="https://img.shields.io/badge/Statut-Beta%20publique-orange.svg" alt="Beta publique"></a>
+  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2382"><img src="https://img.shields.io/badge/Stable-2382-brightgreen.svg" alt="Stable 2382"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> | Français</p>
@@ -28,13 +28,13 @@
 
 | Canal | Public | Téléchargement |
 |---|---|---|
-| Stable | Première version officielle à venir | Non disponible |
-| Beta | Versions candidates | [Beta 2324 — APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2324-beta/apptekatv-release.apk) · [Canal Beta](https://github.com/MOD-PROD/ApptekaTv/releases/tag/beta-latest) |
-| Test | Développement et essais | [Canal Test](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
+| Stable | Première version officielle | [Stable 2382 — APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2382/apptekatv-release.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2382) |
+| Test | Développement et essais (branche `develop`, avec les nouveautés ci-dessous) | [Canal Test](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
+| Beta | Ancienne version préliminaire | [Beta 2324 — APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2324-beta/apptekatv-release.apk) · [Canal Beta](https://github.com/MOD-PROD/ApptekaTv/releases/tag/beta-latest) |
 
-**Beta 2324 :** version préliminaire publique, susceptible de contenir des bugs. Aucune version stable finale n’a encore été publiée. L’accès aux autorisations de fichiers et le copier/couper/coller restent à valider.
+**Stable 2382 :** première version officielle, publiée le 1er décembre 2026. Les versions Test peuvent contenir des bugs.
 
-L’interface TV privilégie la qualité graphique, la fluidité et le confort d’utilisation, avec quatre thèmes et des couleurs d’accent personnalisables.
+L’interface TV privilégie la qualité graphique, la fluidité et le confort d’utilisation, avec quatre thèmes et des couleurs d’accent personnalisables ; le contour de focus de la télécommande prend la couleur d’accent.
 
 Les versions peuvent différer selon le canal. Une version Test plus récente ne peut pas nécessairement être remplacée par une Beta plus ancienne sans désinstallation.
 
@@ -49,12 +49,27 @@ Les versions peuvent différer selon le canal. Une version Test plus récente ne
 | Gestionnaire de fichiers multi-appareils : ligne des appareils (TV, téléphones associés, appareils trouvés en Wi-Fi par mDNS ou sondage du réseau local), navigation à la télécommande, créer, renommer, supprimer, copier, couper, coller, installer un APK, transferts entre appareils | TV, téléphone |
 | Gestion des APK locaux : mosaïque avec icônes et noms réels, installation, actions à l'appui long | TV |
 | Chaînes de l'écran d'accueil Android TV : « Nouvelles applications » et « Mises à jour disponibles », avec diagnostic dans « À propos » | TV |
-| Accueil TV : rangées de catégories, rubrique TV en mosaïque, recherche, détails, téléchargements | TV |
+| Accueil TV : rangées de catégories, rubrique TV en mosaïque 6 colonnes (rubrique TV seule par défaut sur une vraie TV ou box ; le téléphone et la tablette affichent toutes les catégories), recherche, détails, téléchargements | TV |
 | Raccourcis d'en-tête (fichiers, APK, applis installées), réglages en grille 2×4, écran de démarrage désactivable | TV |
 | Mise à jour intégrée (OTA) par canal Test, Beta ou Stable, choisi dans les réglages | TV, téléphone |
 | Connexion de la TV au compte Appteka depuis le téléphone | téléphone, TV |
 | Thèmes Neuro sombre/clair et Glass sombre/clair, couleur d’accent | TV |
 | Interface TV multilingue (16 langues ; traductions à vérifier) | tous |
+
+### Nouveautés depuis la Stable 2382 (canal Test, `develop`)
+
+| Nouveauté | Où |
+|---|---|
+| Mosaïque de l'accueil TV conservée en **6 colonnes** avec tous les thèmes (Neuro ou Glass) | TV |
+| Fiche d'appli découpée en **8 rubriques repliables** (Résumé IA, Captures, Description, Nouveautés, Versions, Avis, Informations, Apps similaires) : toutes ouvertes par défaut, état ouvert/fermé mémorisé | TV |
+| Bouton **Traduire / Original** dans la barre d'actions de la fiche | TV |
+| **Paramètres › Affichage TV** : un interrupteur par rubrique de fiche pour l'afficher ou la masquer | TV |
+| Le contour de focus suit la **couleur d'accent** du thème (accueil, paramètres, écrans de gestion) | TV |
+| Nouveau logo animé **Appteka TV Store** : en-tête TV, tuile « À propos », fenêtres de mise à jour et de téléchargement, ce README | TV, téléphone |
+| Navigation plus fluide dans le gestionnaire de fichiers (sans flou ni zoom animé sur les tuiles) | TV |
+| Liste des appareils associés : un appareil n'apparaît **en vert que s'il répond** réellement | téléphone, tablette |
+
+Ces nouveautés sont compilées (versions Test) mais pas encore toutes vérifiées sur une vraie TV.
 
 Le téléphone trouve la TV sur le réseau local par DNS-SD (`_apptekatv._tcp`, port 8336 par défaut). Code de la liaison : `app/src/main/java/com/tomclaw/appsend/tvlink/` et `.../target/`.
 
@@ -69,10 +84,9 @@ L'identifiant `app.modprod.apptekatv` permet de l'installer à côté de l'Appte
 
 ## Organisation du dépôt
 
-- **`main`** : la version de référence. Toute publication stable part de `main`.
-- **`atv/<sujet>`** : une branche courte par sujet, issue de `develop`, avec une pull request. Nettoyage après validation.
-- **`develop`** : intégration, OTA Test automatique et promotion Beta manuelle.
-- Les branches historiques sont conservées jusqu’à vérification de leur contenu.
+- **`main`** : la version Stable (actuellement 2382). Toute publication stable part de `main`.
+- **`develop`** : le développement se fait directement ici ; chaque push publie automatiquement une version Test.
+- Les anciennes branches sont archivées sous des tags `archive-branche/<nom>`.
 
 | Emplacement | Rôle |
 |---|---|

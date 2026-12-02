@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="art/appteka-tv-banner.webp" alt="Appteka TV" width="100%">
+  <img src="art/appteka-tv-store-logo.webp" alt="Appteka TV Store" width="80%">
 </p>
 
 <p align="center">
@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Public%20Beta-orange.svg" alt="In development — Public Beta available">
+  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2382"><img src="https://img.shields.io/badge/Stable-2382-brightgreen.svg" alt="Stable 2382"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License: GPL v3"></a>
   <img src="https://img.shields.io/badge/API-23%2B-brightgreen.svg" alt="API 23+">
   <img src="https://img.shields.io/badge/Android%20TV-Leanback-orange.svg" alt="Android TV">
@@ -17,7 +17,7 @@
 
 ---
 
-**In development — Public Beta available.** No final stable release has been published yet.
+**Stable 2382 available** (first official release). Development continues on `develop`, published automatically on the Test channel.
 
 **Appteka TV** is a modified version of [Appteka](https://github.com/solkin/appteka-android), the free and open-source Android app store, built by **ModProd**. It brings Appteka to the big screen and links it to your phone.
 
@@ -43,11 +43,11 @@ The connection between phone and TV is encrypted, each phone gets its own token,
 
 | Channel | Availability |
 |---|---|
-| Beta | [Download public Beta 2324](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2324-beta/apptekatv-release.apk) — preliminary evaluation release |
-| Test | [Development releases](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) — experimental builds |
-| Stable | Coming soon — no final release yet |
+| Stable | [Download Stable 2382](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2382/apptekatv-release.apk) — first official release ([notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2382)) |
+| Test | [Development releases](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) — built from `develop`, includes the new features below |
+| Beta | [Public Beta 2324](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2324-beta/apptekatv-release.apk) — older preliminary release |
 
-The Beta may contain bugs. File access permissions and copy, cut and paste still require validation.
+Test builds may contain bugs. A newer Test build cannot always be replaced by an older release without uninstalling.
 
 ## Features
 
@@ -60,15 +60,30 @@ The Beta may contain bugs. File access permissions and copy, cut and paste still
 | Multi-device file manager: device row (TV, paired phones, devices found on Wi-Fi via mDNS or a local network scan), remote-control navigation, create, rename, delete, copy, cut, paste, install APK, transfers between devices | TV, phone |
 | Local APK management: mosaic with real icons and labels, install, long-press actions | TV |
 | Android TV home screen channels: "New apps" and "Updates available", with diagnostics in "About" | TV |
-| TV home: category rows, TV section as a mosaic, search, details, downloads | TV |
+| TV home: category rows, TV section as a 6-column mosaic (only the TV section by default on a real TV or box; phones and tablets show every category), search, details, downloads | TV |
 | Header shortcuts (files, APKs, installed apps), 2×4 settings grid, optional startup splash | TV |
 | Built-in OTA updates on the Test, Beta or Stable channel, chosen in settings | TV, phone |
 | Linking the TV to your Appteka account from the phone | phone, TV |
 | 16-language TV interface (translations under review) | all |
 
+### New since Stable 2382 (Test channel, `develop`)
+
+| Feature | Where |
+|---|---|
+| TV home mosaic stays at **6 columns** whatever the theme (Neuro or Glass) | TV |
+| App details split into **8 collapsible sections** (AI summary, screenshots, description, what's new, versions, reviews, information, similar apps): all open by default, open/closed state remembered | TV |
+| **Translate / Original** button in the app details action bar | TV |
+| **Settings › TV display**: one switch per details section to show or hide it | TV |
+| Focus outline follows the theme's **accent color** (home, settings, management screens) | TV |
+| New animated **Appteka TV Store** logo: TV header, "About" tile, update and download windows, this README | TV, phone |
+| Smoother file manager navigation (no blur or zoom animation on tiles) | TV |
+| Paired devices list: a device shows **green only when it actually responds** | phone, tablet |
+
+These changes are compiled (Test builds) but not all of them have been checked on a real TV yet.
+
 ## Design and customization
 
-The TV interface is designed for comfortable use on a large screen, with attention to visual quality, responsiveness and usability. Four themes (Neuro Dark, Neuro Light, Glass Dark and Glass Light) and customizable accent colors are available in the Beta.
+The TV interface is designed for comfortable use on a large screen, with attention to visual quality, responsiveness and usability. Four themes (Neuro Dark, Neuro Light, Glass Dark and Glass Light) and customizable accent colors are available; the remote-control focus outline uses the accent color.
 
 ## Differences from Appteka
 
@@ -78,12 +93,12 @@ The TV interface is designed for comfortable use on a large screen, with attenti
 | TV home | — | Remote-control interface |
 | Phone home | Native Material UI | The same, plus a 📱/📺 target switcher |
 | Phone → TV | — | Install, launch and uninstall apps on the TV over Wi-Fi |
-| Default content on TV | Whole catalog | **TV** and **Entertainment** categories (customizable) |
+| Default content on TV | Whole catalog | **TV** section only, as a mosaic (customizable) |
 | Package name | `com.tomclaw.appsend` | `app.modprod.apptekatv` (installs alongside the original) |
 
 ## Building
 
-Development takes place on `develop`, with automatic Test builds and manual promotion to Beta. `main` is reserved for future stable releases. Temporary feature branches start from `develop`.
+`main` holds the Stable release (currently 2382). Development takes place directly on `develop`: every push builds and publishes a Test release. Stable releases are promoted from `main` only.
 
 Local build (JDK 17, Android SDK with API 37):
 
