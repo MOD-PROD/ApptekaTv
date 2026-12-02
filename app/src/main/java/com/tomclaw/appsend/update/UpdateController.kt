@@ -13,11 +13,21 @@ import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.install.InstallRequest
 import java.util.concurrent.atomic.AtomicBoolean
 
-class UpdateController(private val activity: Activity) {
+/**
+ * [notify] : affichage des messages courts. Par défaut toast Android ; l'écran TV passe sa bulle
+ * HTML pour que les messages de mise à jour suivent le thème (Gonzo 02/12).
+ */
+class UpdateController(
+    private val activity: Activity,
+    private val notify: ((String) -> Unit)? = null,
+) {
     private val busy = AtomicBoolean(false)
     private val downloader = UpdateDownloader(activity.applicationContext)
     private fun active() = !activity.isFinishing && !activity.isDestroyed
-    private fun message(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+    private fun message(text: String) {
+        val custom = notify
+        if (custom != null) custom(text) else Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+    }
     private fun text(id: Int, vararg args: Any): String = activity.getString(id, *args)
     private fun appLabel(): String = activity.applicationInfo.loadLabel(activity.packageManager).toString()
 

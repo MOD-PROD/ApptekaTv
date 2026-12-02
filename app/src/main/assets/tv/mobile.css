@@ -170,7 +170,7 @@
 
 .mobile .modal-box { width: 92%; padding: 20px; }
 .mobile .modal-row { flex-direction: column; }
-.mobile .footer { bottom: max(18px, env(safe-area-inset-bottom)); white-space: normal; text-align: center; }
+.mobile .footer { bottom: max(18px, env(safe-area-inset-bottom)); white-space: normal; text-align: center; border-radius: 22px; }
 
 /* Appui long : pas de sélection de texte ni de menu système sur les cartes */
 .mobile .app-card, .mobile .row-icon, .mobile .cell {

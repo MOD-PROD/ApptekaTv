@@ -524,8 +524,21 @@ new MutationObserver(() => {
     const has = STATUS.textContent.trim().length > 0;
     STATUS.classList.toggle('show', has);
     clearTimeout(statusTimer);
-    if (has && !movingKey) statusTimer = setTimeout(() => STATUS.classList.remove('show'), 3200);
+    if (!has || movingKey) STATUS.classList.remove('long');
+    if (has && !movingKey) statusTimer = setTimeout(() => STATUS.classList.remove('show'), STATUS.classList.contains('long') ? 5200 : 3200);
 }).observe(STATUS, { childList: true, characterData: true, subtree: true });
+
+// Toasts natifs (TvWebActivity, mises à jour…) affichés dans la bulle du thème plutôt qu'en toast
+// Android gris. Renvoie false si la bulle sert déjà d'aide (déplacement d'une rangée) : le natif
+// affiche alors son toast habituel, pour qu'aucun message (association, compte) ne se perde.
+window.TvToast = function (text, long) {
+    const msg = String(text == null ? '' : text).trim();
+    if (!msg || movingKey) return false;
+    STATUS.classList.toggle('long', !!long || msg.length > 60);
+    STATUS.textContent = '';
+    STATUS.textContent = msg;
+    return true;
+};
 
 // ------------------------------------------------------------ déplacement des rangées
 
