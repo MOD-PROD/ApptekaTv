@@ -16,11 +16,13 @@
             }
             // TV : l'interface reste masquée (fond sombre) jusqu'au départ de l'intro Gravity,
             // pour ne pas apparaître une première fois avant l'animation. Sécurité : 2,5 s.
-            var splash = true;
+            // Gonzo 02/12 : intro désactivée par défaut, seulement si activée dans les Paramètres.
+            var splash = false;
             try {
                 var raw = window.Android && typeof window.Android.getPref === 'function' ? window.Android.getPref('settings') : localStorage.getItem('tv_settings');
-                splash = !raw || JSON.parse(raw).splashEnabled !== false;
-            } catch (e) { /* intro activée par défaut */ }
+                var s = raw ? JSON.parse(raw) : {};
+                splash = s.splashV === 1 && s.splashEnabled === true;
+            } catch (e) { /* intro désactivée par défaut */ }
             if (tv && splash) {
                 document.documentElement.classList.add('tv-booting');
                 setTimeout(function () { document.documentElement.classList.remove('tv-booting'); }, 2500);
