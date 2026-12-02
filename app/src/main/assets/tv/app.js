@@ -409,7 +409,7 @@ function buildRows() {
 function filteredApps(key) {
     const apps = rowData[key];
     if (!apps || key === 'fav') return apps;
-    return apps.filter(a => TvArch.isAllowed(a.abi) && passesContentFilters(a));
+    return apps.filter(a => TvArch.isAllowed(a.abi) && passesContentFilters(a) && (key !== 'store' || categoryOk(a)));
 }
 
 function fillRow(key) {
@@ -434,6 +434,7 @@ function fillRow(key) {
         else if (key === 'search' && searchRaw && searchRaw.length && !rowData.search.length) msg = `Aucun résultat dans les catégories affichées (${searchRaw.length} ailleurs : ajoute des catégories avec +).`;
         else if (key.indexOf('filt:lang:') === 0 && langPendingIn(baseApps())) msg = `Vérification des langues… (${langPendingIn(baseApps())} applis restantes)`;
         else if (key.indexOf('filt:') === 0) msg = 'Aucune app de ce filtre dans les catégories affichées.';
+        else if (key === 'store' && raw && raw.length && !storeApps().length) msg = `Aucune app de ce store dans les catégories affichées (${raw.length} ailleurs : ajoute des catégories avec +).`;
         else if (raw && raw.length && langPendingIn(raw)) msg = `Vérification des langues… (${langPendingIn(raw)} applis restantes)`;
         else if (raw && raw.length && contentFiltersOn()) msg = `Aucune app ne correspond aux filtres (${raw.length} masquées : bouton entonnoir à gauche de la recherche).`;
         else if (raw && raw.length) msg = `Aucune app compatible avec les architectures choisies (${raw.length} masquées).`;
@@ -586,6 +587,14 @@ function startEditing() {
 function searchCatKeys() { return settings.sources.filter(s => s.indexOf('cat:') === 0); }
 function searchScopeAll() { return settings.sources.includes('all') || !searchCatKeys().length; }
 
+// Gonzo 02/12 : un store (rangée Store de l'accueil et page d'un store) ne montre que les
+// applis des catégories cochées dans « + », comme la recherche. « Toutes les catégories »
+// ou aucune catégorie cochée = tout le store. Appli sans catégorie connue : gardée.
+function categoryOk(a) {
+    return searchScopeAll() || a.category == null || settings.sources.includes('cat:' + a.category);
+}
+function storeApps() { return rowData.store == null ? rowData.store : rowData.store.filter(categoryOk); }
+
 function applySearchFilter() {
     if (searchRaw === undefined || searchRaw === null) { rowData.search = searchRaw; return; }
     rowData.search = searchScopeAll()
@@ -636,7 +645,7 @@ function langsWanted() { return settings.filters.langs.length > 0 || settings.fi
 function subKeys(k) { return baseSources().filter(s => s === 'all' || s.indexOf('cat:') === 0).map(s => 'sub:' + k + '|' + s); }
 function baseApps() {
     const out = [];
-    baseSources().forEach(s => { if (s !== 'fav' && Array.isArray(rowData[s])) out.push(...rowData[s]); });
+    baseSources().forEach(s => { if (s !== 'fav' && Array.isArray(rowData[s])) out.push(...(s === 'store' ? storeApps() : rowData[s])); });
     return out;
 }
 function ensureFilterRow(k) {
@@ -650,10 +659,10 @@ function computeFilterRow(k) {
     if (k.indexOf('lang:') === 0) {
         const c = k.slice(5);
         parts = baseSources().filter(s => s !== 'fav').map(s => rowData[s] === undefined ? undefined
-            : (rowData[s] || []).filter(a => zoneHas(c, appLangs[a.id])));
+            : ((s === 'store' ? storeApps() : rowData[s]) || []).filter(a => zoneHas(c, appLangs[a.id])));
     }
     else parts = subKeys(k).map(sk => rowData[sk])
-        .concat(baseSources().includes('store') ? [rowData.store === undefined ? undefined : (rowData.store || []).filter(a => a[prop])] : []);
+        .concat(baseSources().includes('store') ? [rowData.store === undefined ? undefined : (storeApps() || []).filter(a => a[prop])] : []);
     if (parts.length && parts.every(x => x === undefined)) { rowData['filt:' + k] = undefined; return; }
     const seen = new Set(), list = [];
     parts.forEach(x => (x || []).forEach(a => { if (!seen.has(a.id)) { seen.add(a.id); list.push(a); } }));
@@ -708,7 +717,7 @@ function requestLanguages() {
     const keys = visibleSources().filter(k => k !== 'fav' && k.indexOf('filt:') !== 0)
         .concat(filterRowKeys().filter(k => k === 'filt:os' || k === 'filt:excl').map(k => k.slice(5)).reduce((acc, k) => acc.concat(subKeys(k)), []));
     keys.forEach(key => {
-        (rowData[key] || []).forEach(a => {
+        ((key === 'store' ? storeApps() : rowData[key]) || []).forEach(a => {
             if (appLangs[a.id] || langPending.has(a.id) || langFailed.has(a.id)) return;
             if (!TvArch.isAllowed(a.abi) || (filterOn('os', 'filter') && !a.openSource) || (filterOn('excl', 'filter') && !a.exclusive)) return;
             langPending.add(a.id);
@@ -986,10 +995,13 @@ window.TvStore = {
         buildRows();
     },
     clear: () => { settings.profileName = ''; setStoreProfile(''); buildRows(); },
-    // Gonzo 02/12 : un store affiché passe par les mêmes filtres de contenu que les catégories
-    // (Open source, Exclusive, Langues en mode « filtre l'affichage »).
+    // Gonzo 02/12 : un store affiché passe par les mêmes filtres que l'accueil : catégories
+    // cochées dans « + », puis Open source, Exclusive, Langues en mode « filtre l'affichage ».
     filter(apps) {
-        if (!Array.isArray(apps)) return { apps, hidden: 0, pending: 0 };
+        if (!Array.isArray(apps)) return { apps, hidden: 0, pending: 0, catHidden: 0 };
+        const total = apps.length;
+        apps = apps.filter(categoryOk);
+        const catHidden = total - apps.length;
         let pending = 0;
         if (filterOn('lang', 'filter')) {
             const ids = [];
@@ -1002,7 +1014,7 @@ window.TvStore = {
             if (ids.length) call('loadAppLanguages', JSON.stringify(ids));
         }
         const ok = apps.filter(passesContentFilters);
-        return { apps: ok, hidden: Math.max(0, apps.length - ok.length - pending), pending };
+        return { apps: ok, hidden: Math.max(0, apps.length - ok.length - pending), pending, catHidden };
     },
 };
 

@@ -995,7 +995,7 @@
         const archOk = all ? all.filter(x => !window.TvArch || window.TvArch.isAllowed(x.abi)) : all;
         const hidden = all && archOk ? all.length - archOk.length : 0;
         // mêmes filtres de contenu que les catégories de l'accueil
-        const f = archOk && window.TvStore && window.TvStore.filter ? window.TvStore.filter(archOk) : { apps: archOk, hidden: 0, pending: 0 };
+        const f = archOk && window.TvStore && window.TvStore.filter ? window.TvStore.filter(archOk) : { apps: archOk, hidden: 0, pending: 0, catHidden: 0 };
         const apps = f.apps;
         authorEl.innerHTML = `
             <div class="author-head">
@@ -1003,6 +1003,7 @@
               <div style="flex:1;min-width:0">
                 <div class="author-title">Store de ${esc(author.name)}</div>
                 <div class="author-sub">Profil ${esc(author.id)}${apps ? ' · ' + apps.length + ' app(s)' : ''}${hidden ? ' · ' + hidden + ' masquée(s) (architecture)' : ''}</div>
+                ${f.catHidden ? `<div class="author-sub">${f.catHidden} masquée(s) : catégories non cochées dans +</div>` : ''}
                 ${f.hidden ? `<div class="author-sub">${f.hidden} masquée(s) par les filtres</div>` : ''}
                 ${f.pending ? `<div class="author-sub">Vérification des langues…</div>` : ''}
               </div>
@@ -1013,7 +1014,7 @@
             <div class="author-grid">${
                 all === undefined ? '<div class="d-loading" style="height:auto;padding:40px">Chargement…</div>'
                 : all === null ? '<div class="d-loading" style="height:auto;padding:40px">Erreur réseau</div>'
-                : !apps.length ? `<div class="d-loading" style="height:auto;padding:40px">${f.hidden || f.pending ? 'Aucune application ne correspond aux filtres' : 'Aucune application'}</div>` : ''
+                : !apps.length ? `<div class="d-loading" style="height:auto;padding:40px">${f.hidden || f.pending || f.catHidden ? 'Aucune application ne correspond aux filtres' : 'Aucune application'}</div>` : ''
             }</div>`;
         const grid = authorEl.querySelector('.author-grid');
         (apps || []).forEach(app => grid.appendChild(window.TvCards.create(app)));
