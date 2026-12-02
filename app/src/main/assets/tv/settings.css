@@ -387,3 +387,6 @@ html { -webkit-tap-highlight-color: transparent; }
 }
 .about-armed { opacity: 1; }
 .about-armed .about-action svg { width: 44px; height: 44px; }
+/* Recherche en cours sur la gélule choisie. */
+.about-capsule img.about-searching { animation: about-search 1s ease-in-out infinite; }
+@keyframes about-search { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-18deg); } 75% { transform: rotate(18deg); } }
