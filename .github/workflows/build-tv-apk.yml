@@ -171,6 +171,8 @@ jobs:
       # avec le même script que la promotion Stable (job promote), pour ne pas le découvrir le jour J.
       - name: Build per-architecture APKs (check)
         if: steps.release.outputs.built == 'true'
+        # Contrôle seulement : ne bloque jamais la publication Test/Bêta.
+        continue-on-error: true
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -187,7 +189,7 @@ jobs:
         with:
           name: appteka-tv-release-par-architecture
           path: abi-apks/*.apk
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Upload release APK

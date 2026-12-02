@@ -17,9 +17,13 @@ echo "$ANDROID_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$KS"
 export KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
 export KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
 
-cert() { "$BT/apksigner" verify --print-certs "$1" | grep -m1 'SHA-256 digest'; }
+# Pas de grep -m1 dans un tube : avec pipefail, apksigner reçoit SIGPIPE et la commande échoue.
+cert() { "$BT/apksigner" verify --print-certs "$1" > "$OUT/.certs.txt"; grep 'certificate SHA-256 digest' "$OUT/.certs.txt" | head -n 1; }
+info() { "$BT/aapt" dump badging "$1" > "$OUT/.badging.txt"; head -n 1 "$OUT/.badging.txt"; }
+fail() { echo "::error::$*"; exit 1; }
 REF_CERT=$(cert "$IN")
-REF_INFO=$("$BT/aapt" dump badging "$IN" | head -n 1)
+REF_INFO=$(info "$IN")
+echo "Référence : $REF_CERT"
 ALL=$(unzip -Z1 "$IN" | sed -n 's#^lib/\([^/]*\)/.*#\1#p' | sort -u)
 echo "Architectures de l'APK universel : $(echo $ALL)"
 
@@ -38,9 +42,10 @@ for ABI in $ABIS; do
     --key-pass env:KEY_PASS --out "$DEST" "$ALIGNED"
   rm -f "$TMP" "$ALIGNED" "$DEST.idsig"
   # Contrôles : même certificat, même paquet/versionCode, une seule architecture.
-  test "$(cert "$DEST")" = "$REF_CERT"
-  test "$("$BT/aapt" dump badging "$DEST" | head -n 1)" = "$REF_INFO"
-  test "$(unzip -Z1 "$DEST" | sed -n 's#^lib/\([^/]*\)/.*#\1#p' | sort -u)" = "$ABI"
-  "$BT/zipalign" -c -p 4 "$DEST"
+  GOT=$(cert "$DEST"); [ "$GOT" = "$REF_CERT" ] || fail "$ABI : certificat différent ($GOT)"
+  GOT=$(info "$DEST"); [ "$GOT" = "$REF_INFO" ] || fail "$ABI : paquet/version différents ($GOT)"
+  GOT=$(unzip -Z1 "$DEST" | sed -n 's#^lib/\([^/]*\)/.*#\1#p' | sort -u); [ "$GOT" = "$ABI" ] || fail "$ABI : bibliothèques présentes : $GOT"
+  "$BT/zipalign" -c -p 4 "$DEST" > /dev/null || fail "$ABI : alignement incorrect"
+  rm -f "$OUT/.certs.txt" "$OUT/.badging.txt"
   echo "OK $DEST ($(stat -c %s "$DEST") octets)"
 done
