@@ -68,7 +68,9 @@ object UpdateChannel {
                 false -> "test"   // publiée en Test, ou build de dev jamais publiée
             }
         }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_INSTALLED, "$code:$found").apply()
+        val changed = installed(context) != found
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_INSTALLED, "$code:$found").commit()
+        if (changed) syncTvLauncher(context)   // bannière Android TV du bon canal dès qu'il est connu
         return found
     }
 

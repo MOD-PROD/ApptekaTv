@@ -71,6 +71,17 @@ const ICONS = {
     globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>',
 };
 
+// Gonzo 02/12 : filtre par zone plutôt que par langue. Une appli passe une zone si elle est
+// disponible dans au moins une de ses langues, ou en anglais (inclus par défaut dans toutes les zones).
+const LANG_ZONES = {
+    eu: { name: 'Europe', short: 'EU', codes: ['fr', 'de', 'es', 'it', 'pt', 'nl', 'pl', 'cs', 'sk', 'hu', 'ro', 'bg', 'el', 'hr', 'sr', 'sl', 'bs', 'mk', 'sq', 'sv', 'da', 'no', 'nb', 'nn', 'fi', 'is', 'et', 'lv', 'lt', 'ga', 'cy', 'ca', 'eu', 'gl', 'mt', 'lb', 'rm', 'fy', 'br', 'oc', 'co', 'gd'] },
+    cis: { name: 'Russie et ex-URSS', short: 'RU', codes: ['ru', 'uk', 'be', 'kk', 'uz', 'ky', 'tg', 'tk', 'ka', 'hy', 'az', 'mo', 'tt', 'ba', 'cv', 'sah'] },
+    mena: { name: 'Moyen-Orient et Afrique du Nord', short: 'MO', codes: ['ar', 'fa', 'tr', 'he', 'iw', 'ku', 'ckb', 'ur', 'ps', 'ber', 'kab'] },
+    asia: { name: 'Asie', short: 'AS', codes: ['zh', 'ja', 'ko', 'vi', 'th', 'id', 'in', 'ms', 'fil', 'tl', 'km', 'lo', 'my', 'mn', 'hi', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'or', 'si', 'ne', 'as', 'jv', 'su'] },
+    afr: { name: 'Afrique', short: 'AF', codes: ['sw', 'am', 'ha', 'yo', 'ig', 'zu', 'xh', 'af', 'so', 'rw', 'mg', 'sn', 'ny', 'st', 'tn', 'om', 'ti', 'wo', 'ln', 'lg'] },
+};
+function zoneHas(zone, codes) { const z = LANG_ZONES[zone]; return !!z && !!codes && codes.some(c => c === 'en' || z.codes.includes(c)); }
+
 // ------------------------------------------------------------ préférences
 
 function getPref(key) {
@@ -144,6 +155,9 @@ if (!Array.isArray(settings.filters.langs)) settings.filters.langs = [];
 if (!settings.filters.modes || typeof settings.filters.modes !== 'object') settings.filters.modes = { os: 'filter', excl: 'filter' };
 if (!Array.isArray(settings.filters.langRows)) settings.filters.langRows = [];
 if (settings.filters.modes.lang === 'row') { settings.filters.langRows = settings.filters.langs; settings.filters.langs = []; }
+// Gonzo 02/12 : les langues sont regroupées en zones ; langs / langRows contiennent des ids de zone.
+settings.filters.langs = settings.filters.langs.filter(z => LANG_ZONES[z]);
+settings.filters.langRows = settings.filters.langRows.filter(z => LANG_ZONES[z]);
 delete settings.filters.modes.lang;
 if (Array.isArray(settings.searchCats)) {
     if (settings.searchCats.includes('flag:os')) settings.filters.os = true;
@@ -224,10 +238,11 @@ function iconFor(source) {
     if (source === 'filt:os') return { html: ICONS.code, cls: 'line', name: 'Open source' };
     if (source === 'filt:excl') return { html: ICONS.fav, cls: 'line', name: 'Exclusive' };
     if (source.indexOf('filt:lang:') === 0) return iconFor('lang:' + source.slice(10));
-    if (source === 'lang:all') return { html: ICONS.globe, cls: 'line', name: 'Toutes les langues' };
+    if (source === 'lang:all') return { html: ICONS.globe, cls: 'line', name: 'Toutes les zones' };
     if (source.indexOf('lang:') === 0) {
         const code = source.slice(5);
-        return { html: `<span class="lang-code" data-no-i18n>${escapeHtml(code.toUpperCase())}</span>`, cls: 'line lang', name: langName(code) };
+        const z = LANG_ZONES[code] || { short: code.toUpperCase(), name: code };
+        return { html: `<span class="lang-code" data-no-i18n>${escapeHtml(z.short)}</span>`, cls: 'line lang', name: z.name };
     }
     if (source === 'search') return { html: ICONS.search, cls: 'line', name: 'Résultats : ' + searchQuery };
     const c = categoryById(source.slice(4));
@@ -631,7 +646,7 @@ function computeFilterRow(k) {
     if (k.indexOf('lang:') === 0) {
         const c = k.slice(5);
         parts = baseSources().filter(s => s !== 'fav').map(s => rowData[s] === undefined ? undefined
-            : (rowData[s] || []).filter(a => (appLangs[a.id] || []).includes(c)));
+            : (rowData[s] || []).filter(a => zoneHas(c, appLangs[a.id])));
     }
     else parts = subKeys(k).map(sk => rowData[sk])
         .concat(baseSources().includes('store') ? [rowData.store === undefined ? undefined : (rowData.store || []).filter(a => a[prop])] : []);
@@ -663,10 +678,10 @@ function langName(code) {
 }
 
 function langOk(a) {
-    const want = settings.filters.langs;
+    const want = settings.filters.langs;   // zones
     if (!want.length) return true;
     const have = appLangs[a.id];
-    return !!have && have.some(c => want.includes(c));
+    return !!have && want.some(z => zoneHas(z, have));
 }
 
 function passesContentFilters(a) {
@@ -728,9 +743,8 @@ window.onAppLanguages = function (json) {
     if (!langRefreshTimer) langRefreshTimer = setTimeout(() => { langRefreshTimer = null; if (PICKER.classList.contains('hidden')) refreshAllRows(); }, 1200);
 };
 
-// Langues proposées : les 20 plus courantes (liste fixe validée par Gonzo).
 const COMMON_LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt', 'ru', 'uk', 'pl', 'nl', 'tr', 'ar', 'fa', 'hi', 'zh', 'ja', 'ko', 'vi', 'id', 'uz'];
-function availableLangs() { return COMMON_LANGS.slice(); }   // Gonzo 02/12 : liste fixe de 20 langues
+function availableLangs() { return Object.keys(LANG_ZONES); }   // Gonzo 02/12 : zones au lieu des langues
 
 function updateScopeBadge() {
     const badge = document.getElementById('scope-count');
@@ -742,8 +756,9 @@ function updateScopeBadge() {
     const tag = k => filterMode(k) === 'row' ? ' (rangée)' : '';
     if (f.os) parts.push('Open source' + tag('os'));
     if (f.excl) parts.push('Exclusive' + tag('excl'));
-    if (f.langs.length) parts.push(f.langs.map(langName).join(', '));
-    if (f.langRows.length) parts.push(f.langRows.map(langName).join(', ') + ' (rangées)');
+    const zn = z => (LANG_ZONES[z] || {}).name || z;
+    if (f.langs.length) parts.push(f.langs.map(zn).join(', '));
+    if (f.langRows.length) parts.push(f.langRows.map(zn).join(', ') + ' (rangées)');
     BTN_SCOPE.title = n ? 'Filtres : ' + parts.join(' + ') : 'Filtres de contenu';
 }
 
@@ -763,14 +778,14 @@ function pickerSourceList() {
     const cats = categories.slice().sort((a, b) => categoryRank(a) - categoryRank(b) || a.id - b.id)
         .map(c => ({ source: 'cat:' + c.id, name: c.name, icon: iconFor('cat:' + c.id) }));
     if (pickerMode === 'filters') {
-        // Open source et Exclusive (autre couleur), « Toutes les langues », puis les langues.
+        // Open source et Exclusive (autre couleur), « Toutes les zones », puis les zones de langues.
         // OK sur Open source / Exclusive : désactivé → filtre l'affichage → rangée dédiée → désactivé.
         const modeSub = k => !filterActive(k) ? '' : (filterMode(k) === 'row' ? 'Rangée dédiée' : "Filtre l'affichage");
         return [
             { source: 'flag:os', name: 'Open source', icon: iconFor('flag:os'), special: true, flag: true, sub: modeSub('os') },
             { source: 'flag:excl', name: 'Exclusive', icon: iconFor('flag:excl'), special: true, flag: true, sub: modeSub('excl') },
-            { source: 'lang:all', name: 'Toutes les langues', icon: iconFor('lang:all'), special: true },
-        ].concat(availableLangs().map(c => ({ source: 'lang:' + c, name: langName(c), icon: iconFor('lang:' + c),
+            { source: 'lang:all', name: 'Toutes les zones', icon: iconFor('lang:all'), special: true },
+        ].concat(availableLangs().map(c => ({ source: 'lang:' + c, name: LANG_ZONES[c].name, icon: iconFor('lang:' + c),
             sub: settings.filters.langRows.includes(c) ? 'Rangée dédiée' : settings.filters.langs.includes(c) ? "Filtre l'affichage" : '' })));
     }
     return cats.concat([
@@ -824,6 +839,24 @@ function renderPicker(focusIndex) {
     if (target) target.focus({ preventScroll: true });
 }
 
+// Gonzo 02/12 : mise à jour sur place (coche + mode) sans recréer les cases, sinon la case
+// sélectionnée est retirée de la page et la télécommande perd le focus.
+function refreshPickerCells() {
+    const focused = document.activeElement;
+    pickerItems = pickerSourceList();
+    pickerCells.forEach((cell, j) => {
+        const item = pickerItems[j];
+        if (!item) return;
+        cell.classList.toggle('checked', !!isChecked(item));
+        let sub = cell.querySelector('.cell-sub');
+        if (item.sub) {
+            if (!sub) { sub = document.createElement('div'); sub.className = 'cell-sub'; cell.appendChild(sub); }
+            sub.textContent = item.sub;
+        } else if (sub) sub.remove();
+    });
+    if (focused && pickerCells.includes(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true });
+}
+
 function openPicker(mode) {
     pickerMode = mode || 'rows';
     PICKER_TITLE.textContent = pickerMode === 'filters' ? 'Filtres de contenu' : 'Catégories';
@@ -875,7 +908,7 @@ function toggleCell(i) {
             else f.langs.push(c);
         }
         saveSettings();
-        renderPicker(i);
+        refreshPickerCells();
         return;
     }
     const list = settings.sources;
@@ -1978,6 +2011,9 @@ window.TvCards = { create: createAppCard };
 
 function start() {
     applySkin();
+    // Gonzo 02/12 : canal de la version installée encore inconnu (1er lancement, mémoire vidée) :
+    // on le demande à GitHub tout de suite ; window.onInstalledChannel réapplique les couleurs.
+    if (!installedChannel()) call('aboutResolveInstalled');
     applyCardScale();
     setupFocusManagement();
     buildRows();

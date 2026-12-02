@@ -166,7 +166,7 @@ html:not(.mobile) #settings-panel .set-section-body:not([hidden]) {
     box-sizing: border-box;
     text-align: center;
 }
-.about-logo { display: block; height: 54px; max-width: 80%; margin: 0 auto 10px; object-fit: contain; }
+.about-logo { display: block; height: 46px; max-width: 80%; margin: 0 auto 6px; object-fit: contain; }
 .about-line { font-size: 14px; color: var(--muted); margin: 2px 0; }
 .about-status { font-size: 16px; font-weight: 700; color: var(--text); margin: 14px 0 12px; }
 .about-status.err { color: #fca5a5; }
@@ -376,3 +376,14 @@ html { -webkit-tap-highlight-color: transparent; }
 }
 .hbtn:focus, .search-box:focus, .chip-toggle:focus, .mini-btn:focus, .logo-fun:focus,
 .row-icon:focus, .btn:focus, .cell:focus, .app-card:focus { outline: none; }
+
+/* Gonzo 02/12 : tout tient dans la tuile ; la gélule choisie devient le bouton de mise à jour. */
+.about-tile .about-status { margin: 10px 0 6px; }
+.about-capsule .about-action {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 800; font-size: 15px;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .6) inset;
+}
+.about-armed { opacity: 1; }
+.about-armed .about-action svg { width: 44px; height: 44px; }
