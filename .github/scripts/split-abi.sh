@@ -18,7 +18,8 @@ export KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
 export KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
 
 # Pas de grep -m1 dans un tube : avec pipefail, apksigner reçoit SIGPIPE et la commande échoue.
-cert() { "$BT/apksigner" verify --print-certs "$1" > "$OUT/.certs.txt"; grep 'certificate SHA-256 digest' "$OUT/.certs.txt" | head -n 1; }
+cert() { "$BT/apksigner" verify --print-certs "$1" > "$OUT/.certs.txt"; grep 'certificate SHA-256 digest' "$OUT/.certs.txt" | head -n 1 | sed 's/.*digest: //'; }
+# (on ne compare que l'empreinte : la ligne dit « V2 Signer » ou « V3.0 Signer » selon le schéma)
 info() { "$BT/aapt" dump badging "$1" > "$OUT/.badging.txt"; head -n 1 "$OUT/.badging.txt"; }
 fail() { echo "::error::$*"; exit 1; }
 REF_CERT=$(cert "$IN")
