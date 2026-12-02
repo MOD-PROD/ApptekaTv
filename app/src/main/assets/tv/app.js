@@ -41,7 +41,15 @@ if (IS_MOBILE) {
     }, 0), true);
 }
 const PAIR_MODAL = document.getElementById('pair-modal');
-const DEFAULT_SOURCES = ['cat:37']; // TV seulement (Gonzo 01/12) : une seule rubrique = affichage mosaïque
+// Gonzo 02/12 : seule une vraie TV ou box Android TV affiche la rubrique TV seule par défaut.
+// Téléphone ou tablette (interface ouverte par un appareil associé, ou affichage TV forcé) :
+// toutes les catégories par défaut.
+const IS_REAL_TV = (function () {
+    if (IS_MOBILE) return false;
+    try { return !(window.Android && typeof window.Android.isTvDisplayForced === 'function' && window.Android.isTvDisplayForced()); }
+    catch (e) { return true; }
+})();
+const DEFAULT_SOURCES = IS_REAL_TV ? ['cat:37'] : ['all']; // TV : une seule rubrique = affichage mosaïque
 const LONG_PRESS_MS = 600;
 const ALL_ABIS = [
     ['arm64-v8a', 'ARM 64 bits'],
@@ -104,6 +112,16 @@ if (settings.homeV !== 1) {
     const old = settings.sources;
     if (Array.isArray(old) && old.length === 2 && old[0] === 'cat:37' && old[1] === 'cat:27') settings.sources = ['cat:37'];
     settings.homeV = 1; saveSettings();
+}
+// Gonzo 02/12 : sur téléphone ou tablette, l'ancien défaut « TV seule » repasse une fois sur
+// toutes les catégories (accueil et recherche). Une vraie TV/box garde la rubrique TV seule.
+if (settings.homeV < 2) {
+    const onlyTv = l => Array.isArray(l) && l.length === 1 && l[0] === 'cat:37';
+    if (!IS_REAL_TV) {
+        if (onlyTv(settings.sources)) settings.sources = ['all'];
+        if (onlyTv(settings.searchCats)) settings.searchCats = ['all'];
+    }
+    settings.homeV = 2; saveSettings();
 }
 if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'green'; settings.accent = 'green'; } settings.skinV = 3; saveSettings(); }
 let favorites = loadJson('favorites', []);
