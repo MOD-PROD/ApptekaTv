@@ -96,13 +96,23 @@ html.tv-booting .safe-area { opacity: 0; }
 }
 .footer.show, .footer.sticky { opacity: 1; transform: translate(-50%, 0); }
 
-/* ATV: télécommande — focus indépendant de la couleur d'accent et de l'état sélectionné. */
+/* ATV : télécommande — le contour de focus suit la couleur d'accent du thème (comme l'accueil).
+   Il reste distinct de l'état sélectionné (fond teinté + bordure fine) : contour plein 3 px,
+   liseré sombre (clair en Glass clair) et halo. Gonzo 02/12 : « le focus reste bleu ». */
+:root {
+    --tv-focus-ring: var(--accent);
+    --tv-focus-inner: rgba(4, 20, 30, .9);
+}
+.glass-light {
+    --tv-focus-ring: var(--accent-ink, var(--accent));
+    --tv-focus-inner: rgba(255, 255, 255, .9);
+}
 html:not(.mobile) #settings-panel .focusable:focus,
 html:not(.mobile) #settings-panel .focusable:focus-visible,
 html:not(.mobile) #settings-panel button:focus-visible {
-    outline: 3px solid #52dfff !important;
+    outline: 3px solid var(--tv-focus-ring) !important;
     outline-offset: 3px !important;
-    box-shadow: 0 0 0 2px rgba(4, 20, 30, .9), 0 0 16px rgba(82, 223, 255, .7) !important;
+    box-shadow: 0 0 0 2px var(--tv-focus-inner), 0 0 16px rgba(var(--accent-rgb), .7) !important;
     position: relative;
     z-index: 2;
 }
@@ -202,9 +212,9 @@ html:not(.mobile) #settings-panel .set-grid-tile .tile-sub {
 }
 html:not(.mobile) #settings-panel .set-grid-tile:focus,
 html:not(.mobile) #settings-panel .set-grid-tile:focus-visible {
-    outline: 3px solid #52dfff !important;
+    outline: 3px solid var(--tv-focus-ring) !important;
     outline-offset: 2px !important;
-    box-shadow: 0 0 0 2px rgba(4, 20, 30, .9), 0 0 16px rgba(82, 223, 255, .7) !important;
+    box-shadow: 0 0 0 2px var(--tv-focus-inner), 0 0 16px rgba(var(--accent-rgb), .7) !important;
     position: relative;
     z-index: 2;
 }
@@ -232,12 +242,12 @@ html:not(.mobile) #settings-panel .set-pair {
 .hbtn .hbtn-icon.i-installed { -webkit-mask-image: url("data:image/png;base64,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"); mask-image: url("data:image/png;base64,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"); }
 .glass-light .hbtn .hbtn-icon { background-color: var(--accent-ink, var(--accent)); }
 
-/* ATV : écrans HTML de gestion (APK, applications installées) — focus cyan distinct de la sélection. */
+/* ATV : écrans HTML de gestion (APK, applications installées) — focus à la couleur d'accent, distinct de la sélection. */
 html:not(.mobile) #html-management .focusable:focus,
 html:not(.mobile) #html-management button:focus-visible {
-    outline: 3px solid #52dfff !important;
+    outline: 3px solid var(--tv-focus-ring) !important;
     outline-offset: 2px !important;
-    box-shadow: 0 0 0 2px rgba(4, 20, 30, .9), 0 0 16px rgba(82, 223, 255, .7) !important;
+    box-shadow: 0 0 0 2px var(--tv-focus-inner), 0 0 16px rgba(var(--accent-rgb), .7) !important;
     position: relative;
     z-index: 2;
 }
