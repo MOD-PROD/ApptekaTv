@@ -49,7 +49,7 @@ Les versions peuvent différer selon le canal. Une version Test plus récente ne
 | Gestionnaire de fichiers multi-appareils : ligne des appareils (TV, téléphones associés, appareils trouvés en Wi-Fi par mDNS ou sondage du réseau local), navigation à la télécommande, créer, renommer, supprimer, copier, couper, coller, installer un APK, transferts entre appareils | TV, téléphone |
 | Gestion des APK locaux : mosaïque avec icônes et noms réels, installation, actions à l'appui long | TV |
 | Chaînes de l'écran d'accueil Android TV : « Nouvelles applications » et « Mises à jour disponibles », avec diagnostic dans « À propos » | TV |
-| Accueil TV : rangées de catégories, rubrique TV en mosaïque 6 colonnes (rubrique TV seule par défaut sur une vraie TV ou box ; le téléphone et la tablette affichent toutes les catégories), recherche, détails, téléchargements | TV |
+| Accueil TV : rangées de catégories, rubrique TV en mosaïque 6 colonnes (rubrique TV seule par défaut), recherche, détails, téléchargements | TV |
 | Raccourcis d'en-tête (fichiers, APK, applis installées), réglages en grille 2×4, écran de démarrage désactivable | TV |
 | Mise à jour intégrée (OTA) par canal Test, Beta ou Stable, choisi dans les réglages | TV, téléphone |
 | Connexion de la TV au compte Appteka depuis le téléphone | téléphone, TV |
@@ -68,6 +68,19 @@ Les versions peuvent différer selon le canal. Une version Test plus récente ne
 | Nouveau logo animé **Appteka TV Store** : en-tête TV, tuile « À propos », fenêtres de mise à jour et de téléchargement, ce README | TV, téléphone |
 | Navigation plus fluide dans le gestionnaire de fichiers (sans flou ni zoom animé sur les tuiles) | TV |
 | Liste des appareils associés : un appareil n'apparaît **en vert que s'il répond** réellement | téléphone, tablette |
+| **Catégorie par défaut selon l'appareil** : rubrique TV seule sur une vraie TV ou box, toutes les catégories sur téléphone et tablette | TV, téléphone, tablette |
+| **Couleur par canal** : Test en jaune, Beta en vert, Stable en bleu (couleur d'accent par défaut, logo, fenêtres de mise à jour) | TV, téléphone |
+| **Icône de lancement et bannière Android TV à la couleur du canal**, fixées à la compilation (Beta et Stable sont recompilés lors de la promotion) | TV, téléphone |
+| Tuile **À propos** : logo et gélules aux couleurs du canal installé ; un appui sur une gélule lance **directement la recherche de mise à jour**, la gélule devient le bouton d'installation quand une MAJ existe ; mise à jour automatique limitée au canal installé | TV |
+| **Filtres de contenu** (bouton entonnoir) : Open source, Exclusive et **5 zones de langue** (Europe, Russie et ex-URSS, Moyen-Orient et Afrique du Nord, Asie, Afrique ; l'anglais compte dans toutes les zones). Chaque filtre : désactivé, filtre l'affichage ou rangée dédiée. La recherche reste limitée aux catégories cochées dans « + » | TV |
+| Rubrique **Avis** de la fiche : tous les avis et la **discussion** (onglets), navigables à la télécommande, avec chargement des pages suivantes | TV |
+| **Stores** : bouton **TV / Global** sur chaque store (TV par défaut, mémorisé par store), bouton **Afficher / Supprimer de l'accueil**, **une seule tuile par appli** (version la plus récente) | TV |
+| Chaîne d'accueil « Mises à jour disponibles » **sans les applis système** | TV |
+| Bulles de message et toasts **accordés au thème** (Glass, Neuro) | TV |
+| Plus de rectangle de couleur d'accent derrière les **boutons ronds** au focus | TV |
+| Écran de démarrage (splash) **désactivé par défaut**, réactivable dans Paramètres › Affichage | TV |
+| Nouvelle **icône d'appareil TV** (TV à antenne avec logo Android) | téléphone, tablette |
+| Release Stable : APK universel **et un APK par architecture** (arm64-v8a, armeabi-v7a, x86_64), à partir de la prochaine Stable | — |
 
 Ces nouveautés sont compilées (versions Test) mais pas encore toutes vérifiées sur une vraie TV.
 
@@ -98,7 +111,7 @@ L'identifiant `app.modprod.apptekatv` permet de l'installer à côté de l'Appte
 
 ## Compilation
 
-Le workflow **Build TV APK** (`.github/workflows/build-tv-apk.yml`) se lance à chaque push sur `main`, `develop` et les branches `atv/...` (workflow actuel de développement). Il produit un APK de débogage et un APK de production signé avec la clé ModProd (secrets du dépôt). Sur `develop`, un push réussi publie Test ; la promotion Beta manuelle réutilise le même APK signé et vérifie son SHA-256. Stable est réservé à `main` : un lancement manuel du workflow sur `main` promeut une Beta existante sans recompilation, après avoir vérifié que le code de l'application est identique. Les branches temporaires ne doivent pas publier d’OTA.
+Le workflow **Build TV APK** (`.github/workflows/build-tv-apk.yml`) se lance à chaque push sur `main`, `develop` et les branches `atv/...` (workflow actuel de développement). Il produit un APK de débogage et un APK de production signé avec la clé ModProd (secrets du dépôt). Sur `develop`, un push réussi publie Test ; la promotion Beta manuelle recompile le même commit avec le canal Beta (icône et bannière vertes, même numéro de version, même certificat vérifié). Stable est réservé à `main` : un lancement manuel du workflow sur `main` promeut une Beta existante en la recompilant au même commit avec le canal Stable, après avoir vérifié que le code de l'application est identique. Les branches temporaires ne doivent pas publier d’OTA.
 
 En local (JDK 17, SDK Android plateforme 37) :
 
