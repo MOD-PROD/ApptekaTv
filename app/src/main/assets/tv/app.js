@@ -104,7 +104,7 @@ function call(fn, ...args) {
 
 let categories = [];          // [{id, name, icon}]
 const settings = Object.assign(
-    { sources: DEFAULT_SOURCES.slice(), profile: '', filters: { os: false, excl: false, langs: [] }, cardScale: 1, skin: 'green', accent: 'channel', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: true },
+    { sources: DEFAULT_SOURCES.slice(), profile: '', filters: { os: false, excl: false, langs: [], langRows: [] }, cardScale: 1, skin: 'green', accent: 'channel', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: true },
     loadJson('settings', {}) || {}
 );
 // Première installation : thème sombre ; ne pas écraser les choix existants.
@@ -130,7 +130,11 @@ if (settings.homeV < 2) {
 if (!settings.filters || typeof settings.filters !== 'object') settings.filters = { os: false, excl: false, langs: [] };
 if (!Array.isArray(settings.filters.langs)) settings.filters.langs = [];
 // Chaque filtre a deux modes : 'filter' (masque dans les rangées) ou 'row' (rangée dédiée).
-if (!settings.filters.modes || typeof settings.filters.modes !== 'object') settings.filters.modes = { os: 'filter', excl: 'filter', lang: 'filter' };
+// Langues : chaque langue cochée est soit un filtre (langs), soit une rangée à part entière (langRows).
+if (!settings.filters.modes || typeof settings.filters.modes !== 'object') settings.filters.modes = { os: 'filter', excl: 'filter' };
+if (!Array.isArray(settings.filters.langRows)) settings.filters.langRows = [];
+if (settings.filters.modes.lang === 'row') { settings.filters.langRows = settings.filters.langs; settings.filters.langs = []; }
+delete settings.filters.modes.lang;
 if (Array.isArray(settings.searchCats)) {
     if (settings.searchCats.includes('flag:os')) settings.filters.os = true;
     if (settings.searchCats.includes('flag:excl')) settings.filters.excl = true;
@@ -209,8 +213,7 @@ function iconFor(source) {
     if (source === 'flag:excl') return { html: ICONS.fav, cls: 'line', name: 'Exclusive' };
     if (source === 'filt:os') return { html: ICONS.code, cls: 'line', name: 'Open source' };
     if (source === 'filt:excl') return { html: ICONS.fav, cls: 'line', name: 'Exclusive' };
-    if (source === 'filt:lang') return { html: ICONS.globe, cls: 'line', name: 'Langues : ' + settings.filters.langs.map(langName).join(', ') };
-    if (source === 'lang:mode') return { html: ICONS.globe, cls: 'line', name: 'Mode des langues' };
+    if (source.indexOf('filt:lang:') === 0) return iconFor('lang:' + source.slice(10));
     if (source === 'lang:all') return { html: ICONS.globe, cls: 'line', name: 'Toutes les langues' };
     if (source.indexOf('lang:') === 0) {
         const code = source.slice(5);
@@ -400,8 +403,8 @@ function fillRow(key) {
         let msg = 'Aucune application';
         if (key === 'fav') msg = 'Aucun favori. Dans une fiche, choisis « Favori » (ou touche jaune sur une carte).';
         else if (key === 'search' && searchRaw && searchRaw.length && !rowData.search.length) msg = `Aucun résultat dans les catégories affichées (${searchRaw.length} ailleurs : ajoute des catégories avec +).`;
-        else if (key === 'filt:lang' && langPendingIn(baseApps())) msg = `Vérification des langues… (${langPendingIn(baseApps())} applis restantes)`;
-        else if (key === 'filt:lang' || key === 'filt:os' || key === 'filt:excl') msg = 'Aucune app de ce filtre dans les catégories affichées.';
+        else if (key.indexOf('filt:lang:') === 0 && langPendingIn(baseApps())) msg = `Vérification des langues… (${langPendingIn(baseApps())} applis restantes)`;
+        else if (key.indexOf('filt:') === 0) msg = 'Aucune app de ce filtre dans les catégories affichées.';
         else if (raw && raw.length && langPendingIn(raw)) msg = `Vérification des langues… (${langPendingIn(raw)} applis restantes)`;
         else if (raw && raw.length && contentFiltersOn()) msg = `Aucune app ne correspond aux filtres (${raw.length} masquées : bouton entonnoir à gauche de la recherche).`;
         else if (raw && raw.length) msg = `Aucune app compatible avec les architectures choisies (${raw.length} masquées).`;
@@ -590,13 +593,17 @@ function closeSearch() {
 // (sauf Favoris) et à la recherche ; ils se cumulent (ex. open source ET français).
 
 function filterActive(k) { const f = settings.filters; return k === 'lang' ? f.langs.length > 0 : !!f[k]; }
-function filterMode(k) { return settings.filters.modes[k] === 'row' ? 'row' : 'filter'; }
+function filterMode(k) { return k !== 'lang' && settings.filters.modes[k] === 'row' ? 'row' : 'filter'; }
 function filterOn(k, mode) { return filterActive(k) && filterMode(k) === mode; }
 function contentFiltersOn() { return ['os', 'excl', 'lang'].some(k => filterOn(k, 'filter')); }
 
 // Mode « rangée dédiée » : une rangée par filtre, en haut, avec les applis des catégories
 // affichées qui passent ce filtre (ex. TV cochée dans + → rangée Open source = applis TV open source).
-function filterRowKeys() { return ['os', 'excl', 'lang'].filter(k => filterOn(k, 'row')).map(k => 'filt:' + k); }
+function filterRowKeys() {
+    return ['os', 'excl'].filter(k => filterOn(k, 'row')).map(k => 'filt:' + k)
+        .concat(settings.filters.langRows.map(c => 'filt:lang:' + c));
+}
+function langsWanted() { return settings.filters.langs.length > 0 || settings.filters.langRows.length > 0; }
 function subKeys(k) { return baseSources().filter(s => s === 'all' || s.indexOf('cat:') === 0).map(s => 'sub:' + k + '|' + s); }
 function baseApps() {
     const out = [];
@@ -611,7 +618,11 @@ function ensureFilterRow(k) {
 function computeFilterRow(k) {
     const prop = k === 'os' ? 'openSource' : 'exclusive';
     let parts;
-    if (k === 'lang') parts = baseSources().filter(s => s !== 'fav').map(s => rowData[s] === undefined ? undefined : (rowData[s] || []).filter(langOk));
+    if (k.indexOf('lang:') === 0) {
+        const c = k.slice(5);
+        parts = baseSources().filter(s => s !== 'fav').map(s => rowData[s] === undefined ? undefined
+            : (rowData[s] || []).filter(a => (appLangs[a.id] || []).includes(c)));
+    }
     else parts = subKeys(k).map(sk => rowData[sk])
         .concat(baseSources().includes('store') ? [rowData.store === undefined ? undefined : (rowData.store || []).filter(a => a[prop])] : []);
     if (parts.length && parts.every(x => x === undefined)) { rowData['filt:' + k] = undefined; return; }
@@ -656,17 +667,17 @@ function passesContentFilters(a) {
 
 /** Nombre d'applis (compatibles, open source / exclusive OK) dont la langue n'est pas encore connue. */
 function langPendingIn(apps) {
-    if (!settings.filters.langs.length || !apps) return 0;
+    if (!langsWanted() || !apps) return 0;
     return apps.filter(a => !appLangs[a.id] && !langFailed.has(a.id) && TvArch.isAllowed(a.abi)
         && (!filterOn('os', 'filter') || a.openSource) && (!filterOn('excl', 'filter') || a.exclusive)).length;
 }
 
 function requestLanguages() {
-    if (!settings.filters.langs.length) return;
+    if (!langsWanted()) return;
     const ids = [];
     // Rangées affichées (+ celles cachées des rangées Open source / Exclusive), pas la rangée Langues elle-même.
-    const keys = visibleSources().filter(k => k !== 'fav' && k !== 'filt:lang' && k.indexOf('filt:') !== 0)
-        .concat(filterRowKeys().filter(k => k !== 'filt:lang').map(k => k.slice(5)).reduce((acc, k) => acc.concat(subKeys(k)), []));
+    const keys = visibleSources().filter(k => k !== 'fav' && k.indexOf('filt:') !== 0)
+        .concat(filterRowKeys().filter(k => k === 'filt:os' || k === 'filt:excl').map(k => k.slice(5)).reduce((acc, k) => acc.concat(subKeys(k)), []));
     keys.forEach(key => {
         (rowData[key] || []).forEach(a => {
             if (appLangs[a.id] || langPending.has(a.id) || langFailed.has(a.id)) return;
@@ -707,27 +718,22 @@ window.onAppLanguages = function (json) {
     if (!langRefreshTimer) langRefreshTimer = setTimeout(() => { langRefreshTimer = null; if (PICKER.classList.contains('hidden')) refreshAllRows(); }, 1200);
 };
 
-// Langues proposées : les plus courantes, puis toutes celles déjà vues dans les fiches.
+// Langues proposées : les 20 plus courantes (liste fixe validée par Gonzo).
 const COMMON_LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt', 'ru', 'uk', 'pl', 'nl', 'tr', 'ar', 'fa', 'hi', 'zh', 'ja', 'ko', 'vi', 'id', 'uz'];
-function availableLangs() {
-    const seen = new Set(COMMON_LANGS);
-    Object.keys(appLangs).forEach(id => appLangs[id].forEach(c => seen.add(c)));
-    settings.filters.langs.forEach(c => seen.add(c));
-    const extra = Array.from(seen).filter(c => !COMMON_LANGS.includes(c)).sort((a, b) => langName(a).localeCompare(langName(b)));
-    return COMMON_LANGS.concat(extra);
-}
+function availableLangs() { return COMMON_LANGS.slice(); }   // Gonzo 02/12 : liste fixe de 20 langues
 
 function updateScopeBadge() {
     const badge = document.getElementById('scope-count');
     const f = settings.filters;
-    const n = (f.os ? 1 : 0) + (f.excl ? 1 : 0) + f.langs.length;
+    const n = (f.os ? 1 : 0) + (f.excl ? 1 : 0) + f.langs.length + f.langRows.length;
     badge.textContent = n ? String(n) : '';
     BTN_SCOPE.classList.toggle('active', n > 0);
     const parts = [];
     const tag = k => filterMode(k) === 'row' ? ' (rangée)' : '';
     if (f.os) parts.push('Open source' + tag('os'));
     if (f.excl) parts.push('Exclusive' + tag('excl'));
-    if (f.langs.length) parts.push(f.langs.map(langName).join(', ') + tag('lang'));
+    if (f.langs.length) parts.push(f.langs.map(langName).join(', '));
+    if (f.langRows.length) parts.push(f.langRows.map(langName).join(', ') + ' (rangées)');
     BTN_SCOPE.title = n ? 'Filtres : ' + parts.join(' + ') : 'Filtres de contenu';
 }
 
@@ -749,13 +755,13 @@ function pickerSourceList() {
     if (pickerMode === 'filters') {
         // Open source et Exclusive (autre couleur), « Toutes les langues », puis les langues.
         // OK sur Open source / Exclusive : désactivé → filtre l'affichage → rangée dédiée → désactivé.
-        const modeSub = k => !filterActive(k) && k !== 'lang' ? '' : (filterMode(k) === 'row' ? 'Rangée dédiée' : "Filtre l'affichage");
+        const modeSub = k => !filterActive(k) ? '' : (filterMode(k) === 'row' ? 'Rangée dédiée' : "Filtre l'affichage");
         return [
             { source: 'flag:os', name: 'Open source', icon: iconFor('flag:os'), special: true, flag: true, sub: modeSub('os') },
             { source: 'flag:excl', name: 'Exclusive', icon: iconFor('flag:excl'), special: true, flag: true, sub: modeSub('excl') },
-            { source: 'lang:mode', name: 'Langues', icon: iconFor('lang:mode'), special: true, flag: true, sub: modeSub('lang') },
             { source: 'lang:all', name: 'Toutes les langues', icon: iconFor('lang:all'), special: true },
-        ].concat(availableLangs().map(c => ({ source: 'lang:' + c, name: langName(c), icon: iconFor('lang:' + c) })));
+        ].concat(availableLangs().map(c => ({ source: 'lang:' + c, name: langName(c), icon: iconFor('lang:' + c),
+            sub: settings.filters.langRows.includes(c) ? 'Rangée dédiée' : settings.filters.langs.includes(c) ? "Filtre l'affichage" : '' })));
     }
     return cats.concat([
         { source: 'all', name: 'Toutes les catégories', icon: iconFor('all'), special: true },
@@ -769,9 +775,9 @@ function isChecked(item) {
         const f = settings.filters;
         if (item.source === 'flag:os') return f.os;
         if (item.source === 'flag:excl') return f.excl;
-        if (item.source === 'lang:all') return !f.langs.length;
-        if (item.source === 'lang:mode') return filterMode('lang') === 'row';
-        return f.langs.includes(item.source.slice(5));
+        if (item.source === 'lang:all') return !f.langs.length && !f.langRows.length;
+        const c = item.source.slice(5);
+        return f.langs.includes(c) || f.langRows.includes(c);
     }
     return settings.sources.includes(item.source) && (item.source !== 'store' || settings.profile);
 }
@@ -850,11 +856,13 @@ function toggleCell(i) {
         };
         if (item.source === 'flag:os') cycle('os');
         else if (item.source === 'flag:excl') cycle('excl');
-        else if (item.source === 'lang:mode') f.modes.lang = f.modes.lang === 'row' ? 'filter' : 'row';
-        else if (item.source === 'lang:all') f.langs = [];
+        else if (item.source === 'lang:all') { f.langs = []; f.langRows = []; }
         else {
-            const c = item.source.slice(5), k = f.langs.indexOf(c);
-            if (k >= 0) f.langs.splice(k, 1); else f.langs.push(c);
+            // Chaque langue : désactivée → filtre l'affichage → rangée à part entière → désactivée.
+            const c = item.source.slice(5), k = f.langs.indexOf(c), r = f.langRows.indexOf(c);
+            if (k >= 0) { f.langs.splice(k, 1); f.langRows.push(c); }
+            else if (r >= 0) f.langRows.splice(r, 1);
+            else f.langs.push(c);
         }
         saveSettings();
         renderPicker(i);
