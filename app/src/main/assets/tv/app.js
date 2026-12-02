@@ -125,7 +125,7 @@ function call(fn, ...args) {
 
 let categories = [];          // [{id, name, icon}]
 const settings = Object.assign(
-    { sources: DEFAULT_SOURCES.slice(), profile: '', filters: { os: false, excl: false, langs: [], langRows: [] }, cardScale: 1, skin: 'green', accent: 'channel', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: true },
+    { sources: DEFAULT_SOURCES.slice(), profile: '', filters: { os: false, excl: false, langs: [], langRows: [] }, cardScale: 1, skin: 'green', accent: 'channel', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: false },
     loadJson('settings', {}) || {}
 );
 // Première installation : thème sombre ; ne pas écraser les choix existants.
@@ -145,6 +145,10 @@ if (settings.homeV < 2) {
     }
     settings.homeV = 2; saveSettings();
 }
+// Gonzo 02/12 : le splash de démarrage est désactivé par défaut. Une seule fois, l'ancien
+// « activé » enregistré par défaut repasse à désactivé ; ensuite le choix fait dans
+// Paramètres › Affichage est respecté (splashV = 1 marque un choix réel).
+if (settings.splashV !== 1) { settings.splashEnabled = false; settings.splashV = 1; saveSettings(); }
 // Gonzo 02/12 : la recherche suit les catégories affichées (« + ») ; le bouton entonnoir devient
 // le panneau des filtres de contenu (Open source, Exclusive, Langues). Une seule fois, les anciens
 // filtres de la recherche (flag:os, flag:excl) passent dans les nouveaux filtres.
@@ -1260,7 +1264,7 @@ function renderSettings(focusKey) {
             settingsSection('display', 'Affichage TV', '<div class="set-sub">Taille des cartes et marges d’écran.</div>'));
         const appearanceBody = SETTINGS_PANEL.querySelector('#set-appearance');
         const displayBody = SETTINGS_PANEL.querySelector('#set-display');
-        if (displayBody) displayBody.insertAdjacentHTML('beforeend', `<div class="set-row set-spacing"><button type="button" class="chip-toggle focusable ${settings.splashEnabled !== false ? 'on' : ''}" data-k="splash-toggle" data-act="splash-toggle" role="switch" aria-checked="${settings.splashEnabled !== false}"><span class="dot" aria-hidden="true"></span>Splashscreen au démarrage</button></div>`);
+        if (displayBody) displayBody.insertAdjacentHTML('beforeend', `<div class="set-row set-spacing"><button type="button" class="chip-toggle focusable ${settings.splashEnabled === true ? 'on' : ''}" data-k="splash-toggle" data-act="splash-toggle" role="switch" aria-checked="${settings.splashEnabled === true}"><span class="dot" aria-hidden="true"></span>Splashscreen au démarrage</button></div>`);
         if (displayBody) displayBody.insertAdjacentHTML('beforeend', detailSectionsHtml());
         if (appearanceBody && displayBody) {
             const sizing = appearanceBody.querySelector('.set-pair');
@@ -1460,7 +1464,7 @@ function onSettingsAction(b) {
         return;
     }
     if (b.dataset.act === 'splash-toggle') {
-        settings.splashEnabled = settings.splashEnabled === false;
+        settings.splashEnabled = settings.splashEnabled !== true; settings.splashV = 1;
         saveSettings();
         renderSettings('splash-toggle');
         return;
