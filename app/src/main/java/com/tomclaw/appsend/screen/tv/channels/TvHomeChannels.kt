@@ -204,7 +204,7 @@ object TvHomeChannels {
                 .setIntent(openIntent(context, tile.appId))
             // Sans image, le lanceur peut masquer la tuile : icône d'Appteka TV en secours.
             val poster = tile.icon?.takeIf { it.startsWith("http") }
-                ?: "android.resource://${context.packageName}/${R.mipmap.ic_launcher}"
+                ?: "android.resource://${context.packageName}/${context.applicationInfo.icon}"
             builder.setPosterArtUri(poster.toUri())
             runCatching { helper.publishPreviewProgram(builder.build()) }
                 .onFailure { Log.w(TAG, "Tuile ${tile.appId} non publiée", it) }
@@ -230,7 +230,7 @@ object TvHomeChannels {
     private fun channelLogo(context: Context): Bitmap {
         val size = 160
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val drawable = ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
+        val drawable = ContextCompat.getDrawable(context, context.applicationInfo.icon)
         if (drawable != null) {
             drawable.setBounds(0, 0, size, size)
             drawable.draw(Canvas(bitmap))
