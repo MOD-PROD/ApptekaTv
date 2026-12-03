@@ -163,14 +163,18 @@
                 '<div id="versions-block"></div>'));
         }
 
-        // Gonzo 02/12 : tous les avis et toute la discussion dans la rubrique, à la télécommande
-        if (d.scores || (d.reviews && d.reviews.length) || d.topicId) {
+        // Gonzo 03/12 : retour à l'état d'avant la PR #43, les avis de la fiche s'affichent
+        // directement, sans onglets Avis / Discussion / Écrire un avis.
+        if (d.scores || (d.reviews && d.reviews.length)) {
             const total = (d.scores || []).reduce((a, b) => a + b, 0) || 1;
             html.push(section('reviews', 'Avis', `
                 ${d.scores ? `<div class="score-bars">${d.scores.map((n, i) =>
                     `<span>${5 - i}</span><div class="score-bar"><div style="width:${(n / total * 100).toFixed(0)}%"></div></div><span>${n}</span>`
                 ).join('')}</div>` : ''}
-                <div id="reviews-block"></div>`));
+                ${(d.reviews || []).map(r => `
+                  <div class="review"><span class="stars">${stars(r.score)}</span><span class="who">${esc(r.author || '')}</span>
+                  ${r.time ? `<span class="when">${esc(fmtDate(r.time))}</span>` : ''}
+                  ${r.text ? `<div class="txt">${esc(r.text)}</div>` : ''}</div>`).join('')}`, { focusBody: true }));
         }
 
         const perms = d.permissions || [];
@@ -205,7 +209,6 @@
         }
 
         bindEvents();
-        renderReviews();
         renderVersions();
         requestVersionsInfo();
         renderActions();
@@ -436,166 +439,6 @@
         }
     }
 
-    // ------------------------------------------------------------ avis et discussion
-
-    // Gonzo 02/12 : la rubrique Avis montre tous les avis (page par page) et la discussion
-    // de l'appli, sans quitter l'interface TV. Écrire reste dans l'écran Appteka classique.
-    let rv = { id: null };
-
-    function resetReviews(d) {
-        const first = (d.reviews || []).slice();
-        rv = {
-            id: d.id,
-            tab: 'reviews',
-            reviews: first,
-            reviewsMore: first.length >= 10 || (d.rateCount || 0) > first.length,
-            reviewsLoading: false,
-            reviewsError: false,
-            chat: null,            // null = pas encore chargée
-            chatMore: true,
-            chatLoading: false,
-            chatError: false,
-        };
-    }
-
-    function fmtTime(t) {
-        if (!t) return '';
-        const ms = t > 1e12 ? t : t * 1000;
-        const loc = (window.TvI18n && window.TvI18n.locale) || 'fr-FR';
-        return new Date(ms).toLocaleString(loc, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    }
-
-    function requestReviews() {
-        if (!data || rv.reviewsLoading || !rv.reviewsMore) return;
-        const last = rv.reviews[rv.reviews.length - 1];
-        rv.reviewsLoading = true; rv.reviewsError = false;
-        call('loadReviews', data.id, last && last.rateId ? last.rateId : '');
-    }
-
-    function requestDiscussion() {
-        if (!data || !data.topicId || rv.chatLoading || !rv.chatMore) return;
-        const oldest = rv.chat && rv.chat.length ? rv.chat[rv.chat.length - 1].msgId : -1;
-        rv.chatLoading = true; rv.chatError = false;
-        call('loadDiscussion', data.id, data.topicId, oldest);
-    }
-
-    function reviewsTab(tab) {
-        rv.tab = tab;
-        if (tab === 'chat' && rv.chat === null) requestDiscussion();
-        renderReviews(tab === 'chat' ? 'rv-tab-chat' : 'rv-tab-reviews');
-    }
-
-    function renderReviews(focusKey) {
-        const block = root.querySelector('#reviews-block');
-        if (!block || !data) return;
-        if (rv.id !== data.id) resetReviews(data);
-        const a = document.activeElement;
-        const keep = focusKey || (a && block.contains(a) ? a.dataset.fk : null);
-        const onChat = rv.tab === 'chat';
-        const count = Math.max(data.rateCount || 0, rv.reviews.length);
-
-        // fiche sans avis dans sa réponse mais avec des notes : première page tout de suite
-        if (!onChat && !rv.reviews.length && rv.reviewsMore && !rv.reviewsLoading && !rv.reviewsError) requestReviews();
-
-        let list = '', foot = '';
-        if (!onChat) {
-            list = rv.reviews.map(r => `
-              <div class="review focusable" tabindex="0" data-fk="rv-${esc(r.rateId || '')}-${esc(r.time || '')}">
-                <span class="stars">${stars(r.score)}</span><span class="who">${esc(r.author || '')}</span>
-                ${r.time ? `<span class="when">${esc(fmtDate(r.time))}</span>` : ''}
-                ${r.text ? `<div class="txt">${esc(r.text)}</div>` : ''}
-              </div>`).join('');
-            if (!rv.reviews.length && !rv.reviewsLoading) list = '<div class="d-more">Aucun avis pour l\'instant.</div>';
-            if (rv.reviewsLoading) foot = '<div class="d-more">Chargement…</div>';
-            else if (rv.reviewsError) foot = '<button class="mini-btn focusable" data-fk="rv-more" data-action="rv-more">Réessayer</button>';
-            else if (rv.reviewsMore) foot = '<button class="mini-btn focusable" data-fk="rv-more" data-action="rv-more">Voir plus d\'avis</button>';
-        } else if (!data.topicId) {
-            list = '<div class="d-more">Aucun message dans la discussion.</div>';
-        } else {
-            list = (rv.chat || []).map(m => {
-                const text = m.text || '';
-                const att = m.attachments ? `<div class="att">📎 ${m.attachments} image(s)</div>` : '';
-                return `
-                  <div class="review msg focusable ${m.type ? 'sys' : ''}" tabindex="0" data-fk="msg-${esc(m.msgId)}">
-                    <span class="who">${esc(m.author || '')}</span><span class="when">${esc(fmtTime(m.time))}</span>
-                    ${text ? `<div class="txt">${esc(text)}</div>` : ''}${att}
-                  </div>`;
-            }).join('');
-            if (rv.chat && !rv.chat.length && !rv.chatLoading) list = '<div class="d-more">Aucun message dans la discussion.</div>';
-            if (rv.chatLoading) foot = '<div class="d-more">Chargement…</div>';
-            else if (rv.chatError) foot = '<button class="mini-btn focusable" data-fk="msg-more" data-action="msg-more">Réessayer</button>';
-            else if (rv.chatMore && rv.chat && rv.chat.length) foot = '<button class="mini-btn focusable" data-fk="msg-more" data-action="msg-more">Messages plus anciens</button>';
-        }
-
-        block.innerHTML = `
-            <div class="v-tools rv-tabs">
-              <button class="mini-btn focusable ${onChat ? '' : 'on'}" data-fk="rv-tab-reviews" data-action="rv-reviews">Avis (${count})</button>
-              <button class="mini-btn focusable ${onChat ? 'on' : ''}" data-fk="rv-tab-chat" data-action="rv-chat">Discussion</button>
-              <button class="mini-btn focusable" data-fk="classic-reviews" data-action="classic-reviews">Écrire un avis ou un message</button>
-            </div>
-            <div class="rv-list">${list}</div>
-            ${foot ? `<div class="mini-row rv-foot">${foot}</div>` : ''}`;
-
-        block.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', (e) => {
-            e.stopPropagation(); onAction(b.dataset.action);
-        }));
-        if (keep) {
-            const el = block.querySelector(`[data-fk="${CSS.escape(keep)}"]`);
-            if (el) el.focus({ preventScroll: true });
-            else if (a && !document.body.contains(a)) {
-                const f = block.querySelector('.rv-foot .focusable') || block.querySelector('.rv-list .focusable:last-child') ||
-                    block.querySelector('.focusable');
-                if (f) f.focus({ preventScroll: true });
-            }
-        }
-    }
-
-    function focusInReviews() {
-        const block = root.querySelector('#reviews-block');
-        return !!(block && block.contains(document.activeElement));
-    }
-
-    window.onReviews = function (json) {
-        const o = typeof json === 'string' ? JSON.parse(json) : json;
-        if (!data || String(o.id) !== String(data.id) || rv.id !== data.id) return;
-        const seen = new Set(rv.reviews.map(r => String(r.rateId)));
-        const fresh = (o.entries || []).filter(r => !seen.has(String(r.rateId)));
-        rv.reviews = rv.reviews.concat(fresh);
-        rv.reviewsLoading = false;
-        if (!fresh.length) rv.reviewsMore = false;
-        // la sélection passe au 1er avis ajouté, seulement si elle était déjà dans la rubrique
-        // (« Voir plus d'avis ») : le chargement automatique ne vole plus le focus.
-        renderReviews(fresh.length && focusInReviews() ? `rv-${fresh[0].rateId || ''}-${fresh[0].time || ''}` : null);
-    };
-
-    window.onReviewsError = function (json) {
-        const o = typeof json === 'string' ? JSON.parse(json) : json;
-        if (!data || String(o.id) !== String(data.id)) return;
-        rv.reviewsLoading = false; rv.reviewsError = true;
-        renderReviews();
-    };
-
-    window.onDiscussion = function (json) {
-        const o = typeof json === 'string' ? JSON.parse(json) : json;
-        if (!data || String(o.id) !== String(data.id) || rv.id !== data.id) return;
-        const seen = new Set((rv.chat || []).map(m => String(m.msgId)));
-        // les plus récents en haut
-        const fresh = (o.messages || []).filter(m => !seen.has(String(m.msgId))).sort((x, y) => y.msgId - x.msgId);
-        const firstPage = rv.chat === null;
-        rv.chat = (rv.chat || []).concat(fresh);
-        rv.chatLoading = false;
-        if (!fresh.length) rv.chatMore = false;
-        renderReviews(!firstPage && fresh.length && focusInReviews() ? 'msg-' + fresh[0].msgId : null);
-    };
-
-    window.onDiscussionError = function (json) {
-        const o = typeof json === 'string' ? JSON.parse(json) : json;
-        if (!data || String(o.id) !== String(data.id)) return;
-        rv.chatLoading = false; rv.chatError = true;
-        if (rv.chat === null) rv.chat = [];
-        renderReviews();
-    };
-
     function requestVersionsInfo() {
         if (!data || !data.versions || !data.versions.length) return;
         if (versionsRequestedFor === data.id) return;
@@ -752,10 +595,6 @@
             case 'send-tv': call('sendToTv', d.id, d.name || ''); break;
             case 'back': back(); break;
             case 'classic-reviews': call('openClassic', 'details', d.id); break;
-            case 'rv-reviews': reviewsTab('reviews'); break;
-            case 'rv-chat': reviewsTab('chat'); break;
-            case 'rv-more': requestReviews(); renderReviews('rv-more'); break;
-            case 'msg-more': requestDiscussion(); renderReviews('msg-more'); break;
             case 'author': if (window.TvAuthor) window.TvAuthor.open(d.authorId, d.author); break;
             case 'translate': onTranslateClick(); break;
             case 'fav':
@@ -845,7 +684,7 @@
             let main, cross;
             // Haut/bas : écart horizontal entre les deux éléments (0 s'ils se chevauchent), pas
             // entre leurs centres. Sinon un titre ou une carte pleine largeur « saute » les petits
-            // boutons alignés à gauche (onglets Avis / Discussion / Écrire, Gonzo 03/12).
+            // boutons alignés à gauche (Gonzo 03/12).
             const gapX = Math.max(0, e.left - r.right, r.left - e.right);
             const tie = Math.abs(e.left - r.left) * 0.05;
             if (dir === 'down') { if (e.top < r.bottom - 4) continue; main = e.top - r.bottom; cross = gapX * 2 + tie; }
@@ -916,7 +755,6 @@
         const first = !data || data.id !== d.id;
         data = d;
         if (first || tr.id !== d.id) resetTranslation(d);
-        if (rv.id !== d.id) resetReviews(d);
         else if (!tr.data && hasContent(d.translation)) tr.data = d.translation;
         render(!first);
     };
