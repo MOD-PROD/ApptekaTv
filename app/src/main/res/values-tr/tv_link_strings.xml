@@ -13,6 +13,6 @@
     <string name="tv_link_action_install">TV\'ye yükle</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">%1$s cihazına gönderildi</string>
-    <string name="tv_link_failed">TV isteği reddetti.</string>
+    <string name="tv_link_failed">Cihaz isteği reddetti.</string>
     <string name="tv_link_unreachable">Cihaza ulaşılamıyor. Appteka cihazda açık mı? İki cihaz aynı Wi-Fi ağına bağlı mı?</string>
 </resources>

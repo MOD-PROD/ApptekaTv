@@ -279,6 +279,7 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
                     // Les appareils déjà associés restent listés : si la TV a oublié ce téléphone (ou a changé
                     // d'adresse), un appui la réassocie (Gonzo 26/11 : la TV n'apparaissait pas).
                     .filter { it.host != self }
+                    .let { com.tomclaw.appsend.target.TvReconnect.onePerDevice(it) }
                 activity?.runOnUiThread {
                     if (!popup.isShowing || !isAdded) return@runOnUiThread
                     val nearby = found.map { device ->

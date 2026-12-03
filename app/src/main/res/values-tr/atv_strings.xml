@@ -20,7 +20,7 @@
     <string name="atv_update_install_failed">Yükleme başarısız: %1$s</string>
     <string name="atv_update_confirm">Açılan Android ekranında kurulumu onaylayın</string>
     <string name="tv_connected_to">%1$s cihazına bağlanıldı</string>
-    <string name="tv_connected_back">TV bağlandı: %1$s. Telefona dön.</string>
+    <string name="tv_connected_back">Cihaz bağlandı: %1$s. Bu cihaza dön.</string>
     <string name="atv_internal_storage">Dahili depolama</string>
     <string name="atv_force_tv_title">TV görünümünü zorla</string>
     <string name="atv_force_tv_summary">TV arayüzünü bu telefonda veya tablette yatay olarak gösterir. Geri dönmek için: TV ayarları, Telefon görünümüne dön.</string>

@@ -110,9 +110,9 @@
     <string name="tv_not_apk">%1$s não conseguiu ler este APK</string>
     <string name="tv_refused">%1$s recusou (%2$s)</string>
     <string name="tv_reconnecting">Conectando a %1$s…</string>
-    <string name="tv_reconnect_forgotten">%1$s não reconhece mais este celular: vincule novamente</string>
+    <string name="tv_reconnect_forgotten">%1$s não reconhece mais este dispositivo: vincule novamente</string>
     <string name="tv_reconnect_retry">Tentar %1$s de novo</string>
-    <string name="tv_reconnect_unreachable">%1$s está inacessível. Mantenha o Appteka TV aberto na TV, no mesmo Wi-Fi.</string>
+    <string name="tv_reconnect_unreachable">%1$s está inacessível. Mantenha o Appteka aberto nesse dispositivo, no mesmo Wi-Fi.</string>
     <string name="tv_press_back_again">Pressione Voltar de novo para sair</string>
     <string name="tv_install_confirm_on">Confirme a instalação em %1$s</string>
     <string name="tv_download_deleted">Excluído de %1$s</string>
@@ -129,7 +129,7 @@
     <string name="tv_link_action_install">Instalar na TV</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">Enviado para %1$s</string>
-    <string name="tv_link_failed">A TV recusou a solicitação.</string>
+    <string name="tv_link_failed">O dispositivo recusou a solicitação.</string>
     <string name="tv_link_unreachable">TV inacessível. O Appteka TV está aberto?</string>
     <string name="tv_pair_title">Vincular uma TV</string>
     <string name="tv_pair_scan">Ler código QR</string>
@@ -141,7 +141,7 @@
     <string name="tv_pair_display_code">Código de vínculo: %1$s</string>
     <string name="tv_pair_display_address">Endereço da TV: %1$s</string>
     <string name="tv_link_paired_notice">Celular vinculado: %1$s. Se não foi você, remova-o em Configurações → Vínculo com o celular.</string>
-    <string name="tv_pair_confirm_on_tv">Aceite o vínculo na TV…</string>
+    <string name="tv_pair_confirm_on_tv">Aceite o vínculo no dispositivo…</string>
     <string name="tv_pair_confirm_title">Vincular este celular?</string>
     <string name="tv_pair_confirm_message">%1$s quer controlar o Appteka TV. Aceite só se for o seu celular.</string>
     <string name="tv_pair_confirm_accept">Aceitar</string>
@@ -166,7 +166,7 @@
     <string name="atv_update_install_failed">Instalação impossível: %1$s</string>
     <string name="atv_update_confirm">Confirme a instalação na tela do Android que vai abrir</string>
     <string name="tv_connected_to">Conectado a %1$s</string>
-    <string name="tv_connected_back">TV conectada: %1$s. Voltar ao celular.</string>
+    <string name="tv_connected_back">Dispositivo conectado: %1$s. Voltar a este dispositivo.</string>
     <string name="atv_internal_storage">Armazenamento interno</string>
     <string name="atv_force_tv_title">Forçar exibição de TV</string>
     <string name="atv_force_tv_summary">Mostra a interface de TV neste telefone ou tablet, na horizontal. Para voltar: Configurações da TV, Voltar à exibição do telefone.</string>

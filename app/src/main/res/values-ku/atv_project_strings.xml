@@ -110,9 +110,9 @@
     <string name="tv_not_apk">%1$s نەیتوانی ئەم APK ـە بخوێنێتەوە</string>
     <string name="tv_refused">%1$s ڕەتیکردەوە (%2$s)</string>
     <string name="tv_reconnecting">پەیوەندیکردن بە %1$s…</string>
-    <string name="tv_reconnect_forgotten">%1$s چیتر ئەم مۆبایلە ناناسێت: دووبارە ببەستەوە</string>
+    <string name="tv_reconnect_forgotten">%1$s چیتر ئەم ئامێرە ناناسێت: دووبارە ببەستەوە</string>
     <string name="tv_reconnect_retry">هەوڵدانەوە لەگەڵ %1$s</string>
-    <string name="tv_reconnect_unreachable">%1$s بەردەست نییە. Appteka TV لەسەر تەلەفزیۆن کراوە بهێڵەوە، لەسەر هەمان Wi-Fi.</string>
+    <string name="tv_reconnect_unreachable">%1$s بەردەست نییە. Appteka لەسەر ئەو ئامێرە کراوە بهێڵەوە، لەسەر هەمان Wi-Fi.</string>
     <string name="tv_press_back_again">دووبارە «گەڕانەوە» دابگرە بۆ دەرچوون</string>
     <string name="tv_install_confirm_on">دامەزراندن لەسەر %1$s پشتڕاست بکەرەوە</string>
     <string name="tv_download_deleted">لە %1$s سڕایەوە</string>
@@ -129,7 +129,7 @@
     <string name="tv_link_action_install">دامەزراندن لەسەر تەلەفزیۆن</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">نێردرا بۆ %1$s</string>
-    <string name="tv_link_failed">تەلەفزیۆن داواکارییەکەی ڕەتکردەوە.</string>
+    <string name="tv_link_failed">ئامێرەکە داواکارییەکەی ڕەتکردەوە.</string>
     <string name="tv_link_unreachable">تەلەفزیۆن بەردەست نییە. Appteka TV کراوەیە؟</string>
     <string name="tv_pair_title">بەستنەوەی تەلەفزیۆن</string>
     <string name="tv_pair_scan">سکانکردنی کۆدی QR</string>
@@ -141,7 +141,7 @@
     <string name="tv_pair_display_code">کۆدی بەستنەوە: %1$s</string>
     <string name="tv_pair_display_address">ناونیشانی تەلەفزیۆن: %1$s</string>
     <string name="tv_link_paired_notice">مۆبایل بەسترایەوە: %1$s. ئەگەر تۆ نەبوویت، لە ڕێکخستنەکان ← بەستنەوەی مۆبایل لای ببە.</string>
-    <string name="tv_pair_confirm_on_tv">بەستنەوەکە لەسەر تەلەفزیۆن قبووڵ بکە…</string>
+    <string name="tv_pair_confirm_on_tv">بەستنەوەکە لەسەر ئامێرەکە قبووڵ بکە…</string>
     <string name="tv_pair_confirm_title">ئەم مۆبایلە ببەسترێتەوە؟</string>
     <string name="tv_pair_confirm_message">%1$s دەیەوێت Appteka TV کۆنترۆڵ بکات. تەنها ئەگەر مۆبایلی خۆتە قبووڵی بکە.</string>
     <string name="tv_pair_confirm_accept">قبووڵکردن</string>
@@ -166,7 +166,7 @@
     <string name="atv_update_install_failed">دامەزراندن نەکرا: %1$s</string>
     <string name="atv_update_confirm">دامەزراندنەکە لەسەر پەڕەی Android کە دەکرێتەوە پشتڕاست بکەرەوە</string>
     <string name="tv_connected_to">پەیوەستە بە %1$s</string>
-    <string name="tv_connected_back">تەلەفزیۆن پەیوەستە: %1$s. گەڕانەوە بۆ مۆبایل.</string>
+    <string name="tv_connected_back">ئامێر پەیوەستە: %1$s. گەڕانەوە بۆ ئەم ئامێرە.</string>
     <string name="atv_internal_storage">بیرگەی ناوخۆ</string>
     <string name="atv_force_tv_title">ناچارکردنی پیشاندانی تەلەفزیۆن</string>
     <string name="atv_force_tv_summary">ڕووکاری تەلەفزیۆن لەسەر ئەم مۆبایل یان تابلێتە بە ئاسۆیی پیشان دەدات. بۆ گەڕانەوە: ڕێکخستنەکانی تەلەفزیۆن، گەڕانەوە بۆ پیشاندانی مۆبایل.</string>

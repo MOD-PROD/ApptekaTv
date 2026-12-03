@@ -20,7 +20,7 @@
     <string name="atv_update_install_failed">Installation impossible : %1$s</string>
     <string name="atv_update_confirm">Confirme l\'installation sur l\'écran Android qui s\'ouvre</string>
     <string name="tv_connected_to">Connecté à %1$s</string>
-    <string name="tv_connected_back">TV connectée : %1$s. Revenir au téléphone.</string>
+    <string name="tv_connected_back">Appareil connecté : %1$s. Revenir à cet appareil.</string>
     <string name="atv_internal_storage">Stockage interne</string>
     <string name="atv_force_tv_title">Forcer l\'affichage TV</string>
     <string name="atv_force_tv_summary">Affiche l\'interface TV sur ce téléphone ou cette tablette, en paysage. Pour revenir : Paramètres de la TV, Revenir à l\'affichage téléphone.</string>

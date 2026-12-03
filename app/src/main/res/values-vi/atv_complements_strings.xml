@@ -60,7 +60,7 @@
     <string name="pref_title_arch_filter">Chỉ ứng dụng tương thích</string>
     <string name="pref_summary_arch_filter">Store ẩn các ứng dụng không chạy được trên bộ xử lý của thiết bị đang dùng (thiết bị này hoặc thiết bị bạn điều khiển).</string>
     <string name="device_add">Thêm thiết bị</string>
-    <string name="tv_nearby_none">Không tìm thấy thiết bị nào. Mở Appteka trên TV, cùng mạng Wi‑Fi.</string>
+    <string name="tv_nearby_none">Không tìm thấy thiết bị nào. Mở Appteka trên thiết bị kia, cùng mạng Wi‑Fi.</string>
     <string name="local_target_title">Điều khiển thiết bị này từ xa</string>
     <string name="local_target_switch">Cho phép thiết bị khác điều khiển thiết bị này</string>
     <string name="local_target_info">Điện thoại hoặc máy tính bảng đã ghép nối có thể cài ứng dụng tại đây, duyệt Tệp, Đã cài và Đã tải, và gửi ứng dụng (Gửi đến). Hai thiết bị phải cùng mạng Wi‑Fi và Appteka phải đang mở ở đây khi ghép nối.</string>

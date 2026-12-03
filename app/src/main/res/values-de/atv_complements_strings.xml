@@ -91,9 +91,9 @@
     <string name="tv_not_apk">%1$s konnte diese APK nicht lesen</string>
     <string name="tv_refused">%1$s hat abgelehnt (%2$s)</string>
     <string name="tv_reconnecting">Verbindung mit %1$s…</string>
-    <string name="tv_reconnect_forgotten">%1$s kennt dieses Telefon nicht mehr: erneut koppeln</string>
+    <string name="tv_reconnect_forgotten">%1$s kennt dieses Gerät nicht mehr: erneut koppeln</string>
     <string name="tv_reconnect_retry">%1$s erneut versuchen</string>
-    <string name="tv_reconnect_unreachable">%1$s ist nicht erreichbar. Lassen Sie Appteka TV auf dem TV geöffnet, im selben WLAN.</string>
+    <string name="tv_reconnect_unreachable">%1$s ist nicht erreichbar. Lassen Sie Appteka auf diesem Gerät geöffnet, im selben WLAN.</string>
     <string name="tv_press_back_again">Zum Beenden erneut Zurück drücken</string>
     <string name="tv_install_confirm_on">Bestätigen Sie die Installation auf %1$s</string>
     <string name="tv_download_deleted">Gelöscht von %1$s</string>
@@ -113,7 +113,7 @@
     <string name="pref_title_arch_filter">Nur kompatible Apps</string>
     <string name="pref_summary_arch_filter">Der Store blendet Apps aus, die nicht auf dem Prozessor des aktiven Geräts laufen (dieses Gerät oder das von Ihnen gesteuerte).</string>
     <string name="device_add">Gerät hinzufügen</string>
-    <string name="tv_nearby_none">Kein Gerät gefunden. Öffnen Sie Appteka auf dem TV, im selben WLAN.</string>
+    <string name="tv_nearby_none">Kein Gerät gefunden. Öffnen Sie Appteka auf dem anderen Gerät, im selben WLAN.</string>
     <string name="local_target_switch">Steuerung durch ein anderes Gerät erlauben</string>
     <string name="local_target_info">Ein gekoppeltes Telefon oder Tablet kann hier Apps installieren, Dateien, Installiert und Heruntergeladen durchsuchen und Apps senden (Senden an). Beide Geräte müssen im selben WLAN sein und Appteka muss hier während der Kopplung geöffnet sein.</string>
     <string name="local_target_address">%1$s · %2$s</string>

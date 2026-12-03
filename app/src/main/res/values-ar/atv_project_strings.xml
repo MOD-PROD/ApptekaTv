@@ -110,9 +110,9 @@
     <string name="tv_not_apk">تعذّر على %1$s قراءة ملف APK هذا</string>
     <string name="tv_refused">رفض %1$s (%2$s)</string>
     <string name="tv_reconnecting">جارٍ الاتصال بـ %1$s…</string>
-    <string name="tv_reconnect_forgotten">لم يعد %1$s يعرف هذا الهاتف: اربطه مجدداً</string>
+    <string name="tv_reconnect_forgotten">لم يعد %1$s يعرف هذا الجهاز: اربطه مجدداً</string>
     <string name="tv_reconnect_retry">إعادة المحاولة مع %1$s</string>
-    <string name="tv_reconnect_unreachable">تعذّر الوصول إلى %1$s. أبقِ Appteka TV مفتوحاً على التلفاز وعلى شبكة Wi-Fi نفسها.</string>
+    <string name="tv_reconnect_unreachable">تعذّر الوصول إلى %1$s. أبقِ Appteka مفتوحاً على ذلك الجهاز وعلى شبكة Wi-Fi نفسها.</string>
     <string name="tv_press_back_again">اضغط رجوع مرة أخرى للخروج</string>
     <string name="tv_install_confirm_on">أكّد التثبيت على %1$s</string>
     <string name="tv_download_deleted">حُذف من %1$s</string>
@@ -129,7 +129,7 @@
     <string name="tv_link_action_install">تثبيت على التلفاز</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">أُرسل إلى %1$s</string>
-    <string name="tv_link_failed">رفض التلفاز الطلب.</string>
+    <string name="tv_link_failed">رفض الجهاز الطلب.</string>
     <string name="tv_link_unreachable">تعذّر الوصول إلى التلفاز. هل Appteka TV مفتوح؟</string>
     <string name="tv_pair_title">ربط تلفاز</string>
     <string name="tv_pair_scan">مسح رمز QR</string>
@@ -141,7 +141,7 @@
     <string name="tv_pair_display_code">رمز الربط: %1$s</string>
     <string name="tv_pair_display_address">عنوان التلفاز: %1$s</string>
     <string name="tv_link_paired_notice">تم ربط الهاتف: %1$s. إن لم تكن أنت، احذفه من الإعدادات ← ربط الهاتف.</string>
-    <string name="tv_pair_confirm_on_tv">اقبل الربط على التلفاز…</string>
+    <string name="tv_pair_confirm_on_tv">اقبل الربط على الجهاز…</string>
     <string name="tv_pair_confirm_title">ربط هذا الهاتف؟</string>
     <string name="tv_pair_confirm_message">يريد %1$s التحكم في Appteka TV. اقبل فقط إن كان هاتفك.</string>
     <string name="tv_pair_confirm_accept">قبول</string>
@@ -166,7 +166,7 @@
     <string name="atv_update_install_failed">تعذّر التثبيت: %1$s</string>
     <string name="atv_update_confirm">أكّد التثبيت على شاشة Android التي ستفتح</string>
     <string name="tv_connected_to">متصل بـ %1$s</string>
-    <string name="tv_connected_back">التلفاز متصل: %1$s. العودة إلى الهاتف.</string>
+    <string name="tv_connected_back">الجهاز متصل: %1$s. العودة إلى هذا الجهاز.</string>
     <string name="atv_internal_storage">التخزين الداخلي</string>
     <string name="atv_force_tv_title">فرض عرض التلفاز</string>
     <string name="atv_force_tv_summary">يعرض واجهة التلفاز على هذا الهاتف أو الجهاز اللوحي بالوضع الأفقي. للعودة: إعدادات التلفاز، العودة إلى عرض الهاتف.</string>

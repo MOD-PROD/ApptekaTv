@@ -110,9 +110,9 @@
     <string name="tv_not_apk">%1$s نتوانست این APK را بخواند</string>
     <string name="tv_refused">%1$s رد کرد (%2$s)</string>
     <string name="tv_reconnecting">در حال اتصال به %1$s…</string>
-    <string name="tv_reconnect_forgotten">%1$s دیگر این گوشی را نمی‌شناسد: دوباره جفت کنید</string>
+    <string name="tv_reconnect_forgotten">%1$s دیگر این دستگاه را نمی‌شناسد: دوباره جفت کنید</string>
     <string name="tv_reconnect_retry">تلاش دوباره با %1$s</string>
-    <string name="tv_reconnect_unreachable">%1$s در دسترس نیست. Appteka TV را روی تلویزیون و در همان Wi-Fi باز نگه دارید.</string>
+    <string name="tv_reconnect_unreachable">%1$s در دسترس نیست. Appteka را روی آن دستگاه و در همان Wi-Fi باز نگه دارید.</string>
     <string name="tv_press_back_again">برای خروج دوباره «بازگشت» را بزنید</string>
     <string name="tv_install_confirm_on">نصب را روی %1$s تأیید کنید</string>
     <string name="tv_download_deleted">از %1$s حذف شد</string>
@@ -129,7 +129,7 @@
     <string name="tv_link_action_install">نصب روی تلویزیون</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">به %1$s ارسال شد</string>
-    <string name="tv_link_failed">تلویزیون درخواست را رد کرد.</string>
+    <string name="tv_link_failed">دستگاه درخواست را رد کرد.</string>
     <string name="tv_link_unreachable">تلویزیون در دسترس نیست. آیا Appteka TV باز است؟</string>
     <string name="tv_pair_title">جفت کردن تلویزیون</string>
     <string name="tv_pair_scan">اسکن کد QR</string>
@@ -141,7 +141,7 @@
     <string name="tv_pair_display_code">کد جفت‌سازی: %1$s</string>
     <string name="tv_pair_display_address">نشانی تلویزیون: %1$s</string>
     <string name="tv_link_paired_notice">گوشی جفت شد: %1$s. اگر شما نبودید، آن را در تنظیمات ← اتصال گوشی فراموش کنید.</string>
-    <string name="tv_pair_confirm_on_tv">جفت‌سازی را روی تلویزیون بپذیرید…</string>
+    <string name="tv_pair_confirm_on_tv">جفت‌سازی را روی دستگاه بپذیرید…</string>
     <string name="tv_pair_confirm_title">این گوشی جفت شود؟</string>
     <string name="tv_pair_confirm_message">%1$s می‌خواهد Appteka TV را کنترل کند. فقط اگر گوشی خودتان است بپذیرید.</string>
     <string name="tv_pair_confirm_accept">پذیرفتن</string>
@@ -166,7 +166,7 @@
     <string name="atv_update_install_failed">نصب ممکن نشد: %1$s</string>
     <string name="atv_update_confirm">نصب را در صفحهٔ Android که باز می‌شود تأیید کنید</string>
     <string name="tv_connected_to">متصل به %1$s</string>
-    <string name="tv_connected_back">تلویزیون متصل: %1$s. بازگشت به گوشی.</string>
+    <string name="tv_connected_back">دستگاه متصل: %1$s. بازگشت به این دستگاه.</string>
     <string name="atv_internal_storage">حافظهٔ داخلی</string>
     <string name="atv_force_tv_title">اجبار نمایش تلویزیون</string>
     <string name="atv_force_tv_summary">رابط تلویزیون را روی این گوشی یا تبلت به صورت افقی نشان می‌دهد. برای بازگشت: تنظیمات تلویزیون، بازگشت به نمای گوشی.</string>
