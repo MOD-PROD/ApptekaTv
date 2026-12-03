@@ -167,6 +167,31 @@ jobs:
           STD_INFO=$("$BT/aapt" dump badging app/build/outputs/apk/standard/release/*.apk)
           grep -q "package: name='app.modprod.apptekatv'" <<< "$STD_INFO"
 
+      # Gonzo 02/12 : la Stable publie aussi un APK par architecture. Vérifié à chaque build
+      # avec le même script que la promotion Stable (job promote), pour ne pas le découvrir le jour J.
+      - name: Build per-architecture APKs (check)
+        if: steps.release.outputs.built == 'true'
+        # Contrôle seulement : ne bloque jamais la publication Test/Bêta.
+        continue-on-error: true
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/standard/release -name "*.apk" | head -n 1)
+          .github/scripts/split-abi.sh "$APK" abi-apks apptekatv-stable
+
+      - name: Upload per-architecture APKs
+        if: steps.release.outputs.built == 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: appteka-tv-release-par-architecture
+          path: abi-apks/*.apk
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload release APK
         if: steps.release.outputs.built == 'true'
         uses: actions/upload-artifact@v5
@@ -235,11 +260,18 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       CHANNEL: ${{ inputs.channel }}
       VERSION_CODE: ${{ inputs.version_code }}
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - name: Promote exact signed APK
+      # Gonzo 02/12 : chaque canal a sa bannière (jaune Test, vert Beta, bleu Stable) fixée à la
+      # compilation. Beta et Stable sont donc RECOMPILÉS au commit exact de la version promue
+      # (même code, même versionCode, même clé), avec -PatvChannel=<canal>.
+      - name: Resolve promoted version
         run: |
           set -euo pipefail
           [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]
@@ -260,9 +292,48 @@ jobs:
           if [ "$CHANNEL" = stable ]; then
             git diff --quiet "$SOURCE_SHA" "$GITHUB_SHA" -- app build.gradle.kts settings.gradle.kts gradle gradle.properties
           fi
+          # Scripts de la branche courante (le commit source peut être plus ancien).
+          cp -r .github/scripts "$RUNNER_TEMP/atv-scripts"
+          { echo "SOURCE=$SOURCE"; echo "DEST=$DEST"; echo "SOURCE_SHA=$SOURCE_SHA"; echo "ATV_SCRIPTS=$RUNNER_TEMP/atv-scripts"; } >> "$GITHUB_ENV"
+          git checkout --detach "$SOURCE_SHA"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android build tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" || echo "platform 37 indisponible, AGP tentera le téléchargement"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.3.13750724" "cmake;3.22.1"
+
+      - name: Rebuild signed APK for the channel
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          echo "$ANDROID_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > modprod-release.keystore
+          ./gradlew assembleStandardRelease --stacktrace -PversionCode="$VERSION_CODE" -PatvChannel="$CHANNEL" \
+            -PstoreFile=modprod-release.keystore \
+            -PstorePassword="$ANDROID_KEYSTORE_PASSWORD" \
+            -PkeyAlias="$ANDROID_KEY_ALIAS" \
+            -PkeyPassword="$KEY_PASS"
+          rm -f modprod-release.keystore
           mkdir -p release
-          gh release download "$SOURCE" --pattern apptekatv-release.apk --pattern update.json --dir release
-          export SOURCE DEST
+          cp "$(find app/build/outputs/apk/standard/release -name '*.apk' | head -n 1)" release/apptekatv-release.apk
+
+      - name: Publish promoted channel
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          # Même clé que la version source (sinon la mise à jour serait refusée par Android).
+          mkdir -p source
+          gh release download "$SOURCE" --pattern apptekatv-release.apk --pattern update.json --dir source
+          cert() { "$BT/apksigner" verify --print-certs "$1" | grep -m1 'certificate SHA-256 digest' | sed 's/.*: //'; }
+          test "$(cert source/apptekatv-release.apk)" = "$(cert release/apptekatv-release.apk)"
+          cp source/update.json release/update.json
           python3 - <<'PY'
           import hashlib,json,os,pathlib
           p=pathlib.Path("release/apptekatv-release.apk")
@@ -271,14 +342,12 @@ jobs:
           assert d["packageName"]=="app.modprod.apptekatv"
           assert d["versionCode"]==int(os.environ["VERSION_CODE"])
           assert d["channel"]==("test" if os.environ["CHANNEL"]=="beta" else "beta")
-          assert d["size"]==p.stat().st_size
-          assert d["sha256"]==hashlib.sha256(p.read_bytes()).hexdigest()
           d["channel"]=os.environ["CHANNEL"]
+          d["size"]=p.stat().st_size
+          d["sha256"]=hashlib.sha256(p.read_bytes()).hexdigest()
           d["url"]="https://github.com/MOD-PROD/ApptekaTv/releases/download/"+os.environ["DEST"]+"/apptekatv-release.apk"
           m.write_text(json.dumps(d))
           PY
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" verify --print-certs release/apptekatv-release.apk
           INFO=$("$BT/aapt" dump badging release/apptekatv-release.apk)
           grep -q "package: name='app.modprod.apptekatv' versionCode='$VERSION_CODE'" <<< "$INFO"
           if [ "$CHANNEL" = beta ]; then
@@ -286,7 +355,7 @@ jobs:
               OLD=$(gh release download beta-latest --pattern update.json --output - | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
               test "$VERSION_CODE" -gt "$OLD"
             fi
-            gh release create "$DEST" release/apptekatv-release.apk release/update.json --target "$SOURCE_SHA" --title "Appteka TV Beta $VERSION_CODE" --notes "APK Test promu sans recompilation. Autorisations explorateur et copier/couper/coller restent à valider." --prerelease --latest=false
+            gh release create "$DEST" release/apptekatv-release.apk release/update.json --target "$SOURCE_SHA" --title "Appteka TV Beta $VERSION_CODE" --notes "Recompilé au commit de la Test $VERSION_CODE avec la bannière Bêta (verte). Autorisations explorateur et copier/couper/coller restent à valider." --prerelease --latest=false
             if gh release view beta-latest >/dev/null 2>&1; then
               gh release upload beta-latest release/update.json --clobber
             else
@@ -298,5 +367,20 @@ jobs:
               OLD=$(gh release download --pattern update.json --output - | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
               test "$VERSION_CODE" -gt "$OLD"
             fi
-            gh release create "$DEST" release/apptekatv-release.apk release/update.json --target "$SOURCE_SHA" --title "Appteka TV $VERSION_CODE" --generate-notes --latest
+            # Gonzo 02/12 : un APK par architecture + l'universel sous un nom clair.
+            # apptekatv-release.apk reste l'APK universel de la mise à jour OTA (update.json).
+            "$ATV_SCRIPTS/split-abi.sh" release/apptekatv-release.apk release apptekatv-stable
+            cp release/apptekatv-release.apk release/apptekatv-stable-universal.apk
+            NOTES=$(printf '%s\n' \
+              "**Quel APK choisir ?**" \
+              "- \`apptekatv-stable-arm64-v8a.apk\` : téléphones récents et TV/box Android 64 bits" \
+              "- \`apptekatv-stable-armeabi-v7a.apk\` : beaucoup de box Android TV (ex. Mi Box 4, Android 32 bits) et appareils plus anciens" \
+              "- \`apptekatv-stable-x86_64.apk\` : émulateurs" \
+              "- \`apptekatv-stable-universal.apk\` : fonctionne partout (en cas de doute)" \
+              "" \
+              "Tous sont signés avec la clé ModProd et ont le même numéro de version ; la mise à jour automatique utilise l'APK universel.")
+            gh release create "$DEST" release/apptekatv-release.apk release/update.json \
+              release/apptekatv-stable-universal.apk release/apptekatv-stable-arm64-v8a.apk \
+              release/apptekatv-stable-armeabi-v7a.apk release/apptekatv-stable-x86_64.apk \
+              --target "$SOURCE_SHA" --title "Appteka TV $VERSION_CODE" --notes "$NOTES" --generate-notes --latest
           fi

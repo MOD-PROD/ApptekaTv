@@ -115,15 +115,16 @@ class SettingsFragment : PreferenceFragmentCompat(),
                 fun refresh() {
                     summary = getString(R.string.atv_update_summary, getString(R.string.app_name_phone),
                         com.tomclaw.appsend.BuildConfig.VERSION_NAME, com.tomclaw.appsend.BuildConfig.VERSION_CODE,
-                        com.tomclaw.appsend.update.UpdateChannel.label(requireContext(), com.tomclaw.appsend.update.UpdateChannel.get(requireContext())))
+                        com.tomclaw.appsend.update.UpdateChannel.label(requireContext(), com.tomclaw.appsend.update.UpdateChannel.chosen(requireContext())))
                 }
                 refresh()
                 setOnPreferenceClickListener {
-                    val channels = com.tomclaw.appsend.update.UpdateChannel.CHANNELS
-                    val current = channels.indexOf(com.tomclaw.appsend.update.UpdateChannel.get(requireContext()))
+                    // Gonzo 02/12 : Test réservé aux versions Test ; Bêta et Stable ne proposent que Bêta et Stable.
+                    val channels = com.tomclaw.appsend.update.UpdateChannel.allowed(requireContext())
+                    val current = channels.indexOf(com.tomclaw.appsend.update.UpdateChannel.chosen(requireContext()))
                     com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                         .setTitle(R.string.atv_update_channel_title)
-                        .setSingleChoiceItems(com.tomclaw.appsend.update.UpdateChannel.labels(requireContext()).toTypedArray(), current) { dialog, which ->
+                        .setSingleChoiceItems(channels.map { com.tomclaw.appsend.update.UpdateChannel.label(requireContext(), it) }.toTypedArray(), current) { dialog, which ->
                             com.tomclaw.appsend.update.UpdateChannel.set(requireContext(), channels[which])
                             refresh()
                             dialog.dismiss()

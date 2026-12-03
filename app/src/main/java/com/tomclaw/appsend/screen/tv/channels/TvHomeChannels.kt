@@ -72,12 +72,13 @@ object TvHomeChannels {
             val certs = installed.mapNotNull { app -> app.editionKey?.let { app.packageName to it } }.toMap()
             val byPackage = installed.associateBy { it.packageName }
             val entries = api.checkUpdates(
-                CheckUpdatesRequest(locale, installed.associate { it.packageName to it.verCode }, certs)
+                CheckUpdatesRequest(locale, installed.associate { it.packageName to it.verCode }, certs, com.tomclaw.appsend.dto.DeviceInfo(abis = android.os.Build.SUPPORTED_ABIS.toList(), sdk = android.os.Build.VERSION.SDK_INT))
             ).timeout(CALL_TIMEOUT_S, TimeUnit.SECONDS).blockingGet().result.entries.orEmpty()
             val tiles = entries
                 .filter { e ->
                     val local = byPackage[e.packageName]
-                    local != null && certs.containsKey(e.packageName) && e.verCode.toLong() > local.verCode
+                    local != null && certs.containsKey(e.packageName) && e.verCode.toLong() > local.verCode &&
+                        !isSystemApp(context, e.packageName)
                 }
                 .distinctBy { it.packageName }
                 .take(MAX_PROGRAMS)
@@ -90,6 +91,13 @@ object TvHomeChannels {
         }.also { record(prefs, CHANNEL_UPDATES, it) }.onFailure { Log.w(TAG, "Mises à jour disponibles : échec", it) }
         prefs.edit().putLong(KEY_LAST_SYNC, System.currentTimeMillis()).apply()
     }
+
+    // Gonzo 02/12 : les applis système ne peuvent pas être mises à jour depuis Appteka TV,
+    // inutile de les proposer dans la chaîne « Mises à jour disponibles ».
+    private fun isSystemApp(context: Context, packageName: String): Boolean = runCatching {
+        val flags = context.packageManager.getApplicationInfo(packageName, 0).flags
+        (flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+    }.getOrDefault(false)
 
     private fun record(prefs: android.content.SharedPreferences, key: String, result: Result<*>) {
         val error = result.exceptionOrNull()?.let { (it.javaClass.simpleName + " " + (it.message ?: "")).trim().take(120) }
@@ -196,7 +204,7 @@ object TvHomeChannels {
                 .setIntent(openIntent(context, tile.appId))
             // Sans image, le lanceur peut masquer la tuile : icône d'Appteka TV en secours.
             val poster = tile.icon?.takeIf { it.startsWith("http") }
-                ?: "android.resource://${context.packageName}/${R.mipmap.ic_launcher}"
+                ?: "android.resource://${context.packageName}/${context.applicationInfo.icon}"
             builder.setPosterArtUri(poster.toUri())
             runCatching { helper.publishPreviewProgram(builder.build()) }
                 .onFailure { Log.w(TAG, "Tuile ${tile.appId} non publiée", it) }
@@ -222,7 +230,7 @@ object TvHomeChannels {
     private fun channelLogo(context: Context): Bitmap {
         val size = 160
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val drawable = ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
+        val drawable = ContextCompat.getDrawable(context, context.applicationInfo.icon)
         if (drawable != null) {
             drawable.setBounds(0, 0, size, size)
             drawable.draw(Canvas(bitmap))

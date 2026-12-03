@@ -21,9 +21,17 @@ android {
         minSdkVersion 23
         targetSdkVersion 36
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1195
+        versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1206
         versionName = "24.0"
-        manifestPlaceholders = [tvOrientation: "unspecified", launcherLabel: "@string/app_name", phoneLabel: "@string/app_name_phone"]
+        // Gonzo 02/12 : canal fixé à la compilation (-PatvChannel=test|beta|stable, test par défaut).
+        // Il choisit la bannière Android TV (jaune Test, vert Beta, bleu Stable) et BuildConfig.ATV_CHANNEL.
+        def atvChannel = (project.findProperty("atvChannel") ?: "test").toString()
+        if (!(atvChannel in ["test", "beta", "stable"])) throw new GradleException("atvChannel invalide : " + atvChannel)
+        buildConfigField "String", "ATV_CHANNEL", "\"" + atvChannel + "\""
+        manifestPlaceholders = [tvOrientation: "unspecified", launcherLabel: "@string/app_name", phoneLabel: "@string/app_name_phone",
+                                tvBanner: atvChannel == "stable" ? "@drawable/tv_banner" : "@drawable/tv_banner_" + atvChannel,
+                                // Icône de lancement à la couleur du canal (jaune Test, vert Beta, bleu Stable), comme la bannière.
+                                launcherIcon: atvChannel == "beta" ? "@mipmap/ic_launcher" : "@mipmap/ic_launcher_" + atvChannel]
     }
 
     // ATV: "standard" = Appteka TV (app.modprod.apptekatv, phone + real TV).

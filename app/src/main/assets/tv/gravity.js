@@ -14,8 +14,10 @@ window.playGravitySplash = function (force, options) {
         try {
             const raw = window.Android && typeof window.Android.getPref === 'function'
                 ? window.Android.getPref('settings') : localStorage.getItem('tv_settings');
-            if (JSON.parse(raw || '{}')?.splashEnabled === false) return;
-        } catch (e) { /* default: enabled */ }
+            const s = JSON.parse(raw || '{}') || {};
+            // Gonzo 02/12 : désactivé par défaut, joue seulement si activé dans les Paramètres.
+            if (!(s.splashV === 1 && s.splashEnabled === true)) return;
+        } catch (e) { return; /* désactivé par défaut */ }
     }
     if (!Element.prototype.animate) { console.log('[gravity] Web Animations indisponible'); return; }
     const tv = !document.documentElement.classList.contains('mobile');

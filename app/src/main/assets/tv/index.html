@@ -16,11 +16,13 @@
             }
             // TV : l'interface reste masquée (fond sombre) jusqu'au départ de l'intro Gravity,
             // pour ne pas apparaître une première fois avant l'animation. Sécurité : 2,5 s.
-            var splash = true;
+            // Gonzo 02/12 : intro désactivée par défaut, seulement si activée dans les Paramètres.
+            var splash = false;
             try {
                 var raw = window.Android && typeof window.Android.getPref === 'function' ? window.Android.getPref('settings') : localStorage.getItem('tv_settings');
-                splash = !raw || JSON.parse(raw).splashEnabled !== false;
-            } catch (e) { /* intro activée par défaut */ }
+                var s = raw ? JSON.parse(raw) : {};
+                splash = s.splashV === 1 && s.splashEnabled === true;
+            } catch (e) { /* intro désactivée par défaut */ }
             if (tv && splash) {
                 document.documentElement.classList.add('tv-booting');
                 setTimeout(function () { document.documentElement.classList.remove('tv-booting'); }, 2500);
@@ -57,7 +59,7 @@
                 <button class="hbtn glass tv-only" id="btn-pair" type="button" title="Associer un portable">
                     <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>
                 </button>
-                <button class="hbtn glass" id="btn-scope" type="button" title="Catégories de recherche">
+                <button class="hbtn glass" id="btn-scope" type="button" title="Filtres de contenu">
                     <svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg>
                     <span class="hbtn-badge" id="scope-count"></span>
                 </button>

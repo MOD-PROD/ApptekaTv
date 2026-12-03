@@ -73,19 +73,28 @@ html.tv-booting .safe-area { opacity: 0; }
 
 /* ---- Plus de textes d'aide permanents ---- */
 .picker-hint { display: none !important; }
+/* Bulle de message (toasts de l'interface TV et messages natifs relayés par TvWebActivity).
+   Gonzo 02/12 : « les infos bulles ou toast sont à ajuster au thème ».
+   Glass sombre = verre fumé flouté + liseré d'accent ; Glass clair = verre perle + encre d'accent ;
+   Neuro sombre/clair = surface en relief (neu.css). Pastille d'accent devant le texte dans tous les thèmes. */
 .footer {
     position: fixed;
     left: 50%;
     bottom: 18px;
     transform: translate(-50%, 12px);
     max-width: 80%;
-    padding: 9px 18px !important;
+    padding: 10px 20px 10px 16px !important;
     border-radius: 999px;
     font-size: 13px !important;
-    color: #f1ece0 !important;
-    background: rgba(8, 8, 10, 0.82);
-    border: 1px solid rgba(var(--accent-rgb, 212, 175, 55), 0.35);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    color: var(--text) !important;
+    background: rgba(10, 10, 14, 0.66);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid rgba(var(--accent-rgb, 212, 175, 55), 0.5);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(var(--accent-rgb, 212, 175, 55), 0.18),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
     opacity: 0;
     pointer-events: none;
     z-index: 300;
@@ -94,15 +103,47 @@ html.tv-booting .safe-area { opacity: 0; }
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.footer::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin: 0 10px 1px 0;
+    border-radius: 50%;
+    vertical-align: middle;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(var(--accent-rgb, 212, 175, 55), 0.7);
+}
 .footer.show, .footer.sticky { opacity: 1; transform: translate(-50%, 0); }
+/* Message long (association, compte, mise à jour…) : sur deux lignes plutôt que coupé. */
+.footer.long { white-space: normal; text-align: center; border-radius: 22px; max-width: 70%; line-height: 1.4; }
+/* Glass clair : verre perle, texte sombre, liseré et pastille à l'encre d'accent (contraste ≥ 4,5:1). */
+.glass-light .footer {
+    background: rgba(213, 218, 219, 0.8);
+    border-color: var(--accent-ink, var(--accent));
+    box-shadow: 0 8px 24px rgba(48, 57, 64, 0.22), inset 0 1px 0 rgba(236, 239, 240, 0.7);
+}
+.glass-light .footer::before { background: var(--accent-ink, var(--accent)); box-shadow: none; }
+/* Arrière-plan non animé (Mi Box lente) : pas de flou, fond plus opaque. */
+html.bg-anim-off:not(.neu-skin) .footer { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 10, 14, 0.9); }
+html.bg-anim-off.glass-light .footer { background: rgba(213, 218, 219, 0.96); }
 
-/* ATV: télécommande — focus indépendant de la couleur d'accent et de l'état sélectionné. */
+/* ATV : télécommande — le contour de focus suit la couleur d'accent du thème (comme l'accueil).
+   Il reste distinct de l'état sélectionné (fond teinté + bordure fine) : contour plein 3 px,
+   liseré sombre (clair en Glass clair) et halo. Gonzo 02/12 : « le focus reste bleu ». */
+:root {
+    --tv-focus-ring: var(--accent);
+    --tv-focus-inner: rgba(4, 20, 30, .9);
+}
+.glass-light {
+    --tv-focus-ring: var(--accent-ink, var(--accent));
+    --tv-focus-inner: rgba(255, 255, 255, .9);
+}
 html:not(.mobile) #settings-panel .focusable:focus,
 html:not(.mobile) #settings-panel .focusable:focus-visible,
 html:not(.mobile) #settings-panel button:focus-visible {
-    outline: 3px solid #52dfff !important;
-    outline-offset: 3px !important;
-    box-shadow: 0 0 0 2px rgba(4, 20, 30, .9), 0 0 16px rgba(82, 223, 255, .7) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--tv-focus-inner), 0 0 0 6px var(--tv-focus-ring), 0 0 18px rgba(var(--accent-rgb), .7) !important;
     position: relative;
     z-index: 2;
 }
@@ -157,7 +198,7 @@ html:not(.mobile) #settings-panel .set-section-body:not([hidden]) {
     box-sizing: border-box;
     text-align: center;
 }
-.about-logo { display: block; height: 54px; max-width: 80%; margin: 0 auto 10px; object-fit: contain; }
+.about-logo { display: block; height: 46px; max-width: 80%; margin: 0 auto 6px; object-fit: contain; }
 .about-line { font-size: 14px; color: var(--muted); margin: 2px 0; }
 .about-status { font-size: 16px; font-weight: 700; color: var(--text); margin: 14px 0 12px; }
 .about-status.err { color: #fca5a5; }
@@ -202,9 +243,8 @@ html:not(.mobile) #settings-panel .set-grid-tile .tile-sub {
 }
 html:not(.mobile) #settings-panel .set-grid-tile:focus,
 html:not(.mobile) #settings-panel .set-grid-tile:focus-visible {
-    outline: 3px solid #52dfff !important;
-    outline-offset: 2px !important;
-    box-shadow: 0 0 0 2px rgba(4, 20, 30, .9), 0 0 16px rgba(82, 223, 255, .7) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px var(--tv-focus-inner), 0 0 0 5px var(--tv-focus-ring), 0 0 18px rgba(var(--accent-rgb), .7) !important;
     position: relative;
     z-index: 2;
 }
@@ -232,12 +272,11 @@ html:not(.mobile) #settings-panel .set-pair {
 .hbtn .hbtn-icon.i-installed { -webkit-mask-image: url("data:image/png;base64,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"); mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAALGklEQVR42u2de6wcVR3HPzN7by301hZa2wBCrIjx1WoUQjX4KFiL4iMmPkAbqtRHiCYKUUqs1ESrUSNqolGIghpjVbQNr5AIIkSj/KFVUVBTsbRqkVKB9vZh793dGf84v1/3dw9n5+5jZna7uyeZ3LmzZ+f8zu97zu91fudshCvzgU3ARcA84CQgAiaBE4ExIKX1EgGHgCPAQeB7wFeAWN6TBurr3w3AO4WmOcDCNtv231sDngT+B9wOfBo4LJ+F3hsDCXApcDmwBFgAPE0+1/fNE96kbdByWPhxH3ANsBvp4G8MY4q6rjMdDHU6BraUQMc9wrjYAK+lIn+vLoGOh4AzAa6VB9OCvF6pd9/upd+tA1V5dqHXUXt/saGj3mXbIToSYEqebZA2x7xBAPBCqVOX0e7TkXRBm35vWv6/IxaxkwgjInPh3Xcy/SPTsQR4sydy7P1qqROZ0dlp2yE6IuljAqwxNPkArDKfVQJ0RF3Qpt8bl/e/KhYRFOfU2awSA4vl3spNvT+5RDqy5PZ4FzqnXTrGYlEmlNBxmnRMn01QXpk3Cz1RWYTEJaHdKThFlUqf9DlokQxDmSxx1o8A6Od+x0MKQl8BcLAHMrhXRUXO4oAZ2jMAxvpFHpao6Pf3kw6YO4QiaKqfAEiHEIC+me3DagWNrIHRDBhOAJTxi/rJChrGMgpF9Ik5OgJgpIRHZQTAEHniQQCSPmFyrU/oKFM/pDFwoKSGUxqBvygwCx8nnLJShPI9mAFEpUQQ4hjYR2O1vsiOR8C/MursoXmuTp50JNJWMxH8aAniULMuJiPgPcB35EFaUGO60L0CeMATfXq/ArhfnlULYoJmRrwJl6RVkX7b2XAysEP+ThekJ5Unn9cHX6LYJKRp4H0Zo06fXS66oEhavtACHRfist+KpOOnwNzIjMDzgdcBS3FZA2kOo+1J4D/ANuBPsyh9/exluPyhZ+LSE/Og4wiwF7gTuHsWUad0LAMukb8LcqLjKPAYLhNxW9nmaJxTnUGhIwKiyNP+Uc4Wkb6vHSVv16nzpiM1Mr8XdGBmX51RGZWhL1GTKVeE7d1OHn1R4eJ6m3QUlav6FJFcRny8X5RfpU/oiC3KCXAq8BpczkweCaqp8XB/htsd0ooZ+nSxw5e2ELdpxwt/ArhLzNEsOlRJxsAbxAzNk44jYob+xb7zMiGwKKdjB7CyBQdoFfBwgXTsA97dAh1nAb8tkI4qbksYEXAB8HNpuIiIpLrdjwIvEqDtDNHUmNMkTLGgwFCEJqG9ArdPKxSKOAHYDjyvQDrU5P8wIh4SGtuIigpFpMCHPEbY+2ukzlQJdHw3QIfqhou8ukVcdbl2jgHPKdjysHL1BRl1nmtkb5GKL5W28JyhyKMjKpgOgNNi3I7BskzeRQHPUpXhYvLbF5bp/ouYa+bhlrlDJolpbA0qo9F6C/J5qPywsnND92WAPYw5qqOsiBEAIwD6prQTLxoBUAANO0Q3VGkcVTACoKSRHwHfxKWmzBWfJDbe+cDOjLJNvzQDgL8CZwNrgeVyPd/QWKePspqPVwAqGcBEwC5gs6n7ElzwbB0uTSQpwVkbaBH031lmh+7a1CDZduBKXM7QDTQWSNJBAqCMfcI6Ym/zwg8hEGrC/MgAsgeXV7SemUHDgQBgP43oXOLd51GqMqK3AH+gcWaPpWHMG9mqhBUQrXMj8DapOxBmawx8Xzo8Jv9XAlZIp2DUcGsBf8aFov2VKAVDLZ2KUbh1oxu0zhzgVuDjASCPWyX8RRmlb8cdTHcAlxl3qlydWiF1+e4O3AlV+5m5L1nl/Om4FbkLcMuQU2IR/RiXPZYa4KryzmtxJ2ytGVTrCFyU9Gzc0tk/mHnu2WwLDjqidwBnBCwgBfW9zExL96+7zfdj855IFHPNzJRWF0JS4MEMi/CjNJYNiz647yhepyCcijEBfMZ0oJ4D8z/CzDXSmhE9NcOAh3BHR8YeCOBW82ybxy0AzSyX2PMVVosoaQaCMmJXE+aPe8yvzgKmLk9u9WaBKu11gwRAJETYy56eqMx7eRMQlAm6+O47evr9taZ+O+LspZ6FBC5lZKoN0dgKAFf0AoC4RWetGQh1w/zlGcx/V5vMV0YkuEV7vIExB9jZglhMPR/jV4G+Kb0fpPgkBR0why0Rc8Xt/zrwbSFkQYYMtyC0wvyLDaPaOfRUGfEDjxal+z5PZ2R1+KjcfzZAp75vuScekwIYrxkX92rjL8ZtDwodr7syQKzer8Rlek2JxdSs3hoaJ+LWaT+JKQV+4gGg7/5km+/7G80TABSEb5QgfiaVZ4uBf9LIhanKpSgdwCUyNWPu+cBrMz5fLSMv6YD5VgRdF2hD9daXZzFnU4lD/Qi386aZ2LUJuZuEL9UCGH8vcI42uBnYKA2NB5ypioCwSkIJYzQy6EKb7TB1zsXlY86XzzoJ/tXkfe+QWWDbt2WROI6VJk7hIwISbQT0ThRH8YQcw/H7hJZjg+CPs4xOtUL20kis8mVnSEecQyPftN7haNG2/y5MaBaKbtUTrrQRyi46Ue3YYNzVghmnjNgjiyTN1hLGjE7plvmJiQGd1wJTIuOsha6oC0bleT2Fjp0t2tEWhNBMUOacZXRKrQvm67H3by1hRPa0PNxBjMeCUPGYvzsn5qcSem4226LAdVzOgHYAaCaO8mS+fne950cQALzd0i864FhcKxIAnkV7SalqHe0SS2dalg+f3UV4WAGoAB8AvpVhcSntz/DamiB8/v9hcRonW7SC7Oenk8/R+ppy84SxxuJOZoA/Ex4QSyqvkf/+wMi35utbZHXtQTGPDwmDD2W0fwS3Y/963OI+GYNN21ovzunhHH2AmjD/FuT3Y7oBwP9ON9ZONYP5OsLPBH6ZAxO2y4JTyKTVtjaW4AnvVhC6ASDtMLwQYv6VGcy3+sWuHSSBK8uk1VhQ1o/4LJP31wj/iE8ePyikEdxb8gAgzYH5n8hg/jKP+d2KgDrwi4xo6GUlhaPrwMFepSamZs14I/A5ua9668VLcef6nGFCEnl4oEvk/9Ci/kLK+xGf8V4BoMzfZJhvrR1l/l3ib9TJN4svmoW2Un/Ep+yiI/mrss48RmPrkpqaC3Fn+yyX+mV6waWmPcY9ZP4VRtTY/J8JXO7PipzETl+XMjuXBJifGOZHsip3O/DKYWB+mTNAza/rA8zH/H818GoaCViMAMjH4tHDMq7ynvv355WtBIcBAI2rLMElUk0Ik0Nt30Dj4NR0BEC+7dRxi/g34dJJ7LEEGsDbgks/GWdIzlQr0wqqiGJ9PS7pdrwJCJtxCcPWMRsBkKPVVcOdSBICQcPRG0QcjVPuod4DDwBmZFsQlBZ/TeAOqZ+MAMi3jBsQthqFGzEzWHcJbn05GlQQerlPWEF4I+4AJbsDUp22SeBTDNjGvH4BwIJwqQcCxh+4CZfIVBnEWdAPO+UVhHW43PzE+AIxbjnxTqOkRwAUZKImwMdw8aA6M9NNfj/ISjjtEzpi4BQai9X2wO3HvGeDUtKYxga8pE+AmBMitEQaylT4cYzLv+m1laED4BDw7wDT5+Q0QLSdvRki+BGKP4/i2A6ZWKyMm42XmvSA+VVhxjZc+rb/S0azHXvcajsaBLw5AIDGnu6RgWAPdc27v7r7f6tOufm4hZC0h9evcUlTNn9SR+KEKOI82rkVtyE9lKepS59rKf63bLYDizVXcgoXidyL2+SwgJnnRhR11aTNG3GHcewPiJ9Y6LsNl0J5itDcSTtfwx2ZMN1Et6jpez/wO9whriflyAvNjPuhmN2P/x96trc1ku/OywAAAABJRU5ErkJggg=="); }
 .glass-light .hbtn .hbtn-icon { background-color: var(--accent-ink, var(--accent)); }
 
-/* ATV : écrans HTML de gestion (APK, applications installées) — focus cyan distinct de la sélection. */
+/* ATV : écrans HTML de gestion (APK, applications installées) — focus à la couleur d'accent, distinct de la sélection. */
 html:not(.mobile) #html-management .focusable:focus,
 html:not(.mobile) #html-management button:focus-visible {
-    outline: 3px solid #52dfff !important;
-    outline-offset: 2px !important;
-    box-shadow: 0 0 0 2px rgba(4, 20, 30, .9), 0 0 16px rgba(82, 223, 255, .7) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px var(--tv-focus-inner), 0 0 0 5px var(--tv-focus-ring), 0 0 18px rgba(var(--accent-rgb), .7) !important;
     position: relative;
     z-index: 2;
 }
@@ -308,3 +347,78 @@ html:not(.mobile) #html-management button:focus-visible {
     background: rgba(255, 255, 255, 0.16);
 }
 #html-files .file-tile { content-visibility: auto; contain-intrinsic-size: 110px; contain: layout paint; }
+
+/* Mosaïque : une seule rubrique affichée -> grille verticale de 6 tuiles, sans icône de catégorie.
+   Placée ici (feuille toujours chargée) et non dans style.css, désactivée avec les thèmes
+   néumorphiques : la mosaïque doit rester la même quel que soit le thème. */
+.content.single .row { display: block !important; margin-bottom: 0; }
+.content.single .row-icon { display: none !important; }
+.content.single .row-label { display: none !important; }
+.content.single .apps-row {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+    flex: none;
+    overflow: visible;
+    padding: 18px var(--sx) 22px 16px;
+}
+.content.single .app-card { width: auto !important; flex: none; min-width: 0; }
+
+
+/* Gonzo 02/12 : filtres de contenu — cases de langue (code en lettres) et entonnoir actif */
+.icon-svg.lang .lang-code { font-size: 15px; font-weight: 700; letter-spacing: 0.5px; color: var(--accent); line-height: 1; }
+.cell .icon-svg.lang { opacity: 0.7; }
+.cell.checked .icon-svg.lang, .cell:focus .icon-svg.lang { opacity: 1; }
+#btn-scope.active svg { stroke: var(--accent); }
+
+/* Gonzo 02/12 : gélules de choix du canal dans la tuile À propos (Stable bleu, Bêta vert, Test jaune). */
+.about-channels { display: flex; justify-content: center; gap: 14px; margin: 8px 0 2px; }
+.about-capsule {
+    position: relative;
+    display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+    width: 104px; padding: 8px 6px 6px;
+    border-radius: 18px; border: 2px solid transparent;
+    background: rgba(127, 127, 127, 0.14); color: var(--muted);
+    font: inherit; cursor: pointer; opacity: .72;
+    transition: transform .15s, opacity .15s, border-color .15s, background .15s;
+}
+.about-capsule img { width: 56px; height: 56px; object-fit: contain; pointer-events: none; }
+.about-capsule-name { font-size: 15px; font-weight: 700; }
+.about-capsule-tag { font-size: 11px; color: var(--muted); }
+.about-capsule.on { opacity: 1; color: var(--text); border-color: rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .12); }
+.about-capsule:focus, .about-capsule:focus-visible { outline: none; opacity: 1; transform: scale(1.08); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb, 121, 230, 58), .35); }
+.about-capsule[aria-disabled="true"] { opacity: .4; }
+.glass-light .about-capsule.on, .neu-skin .about-capsule.on { border-color: rgba(0, 0, 0, .35); background: rgba(0, 0, 0, .06); }
+.glass-light .about-capsule:focus, .neu-skin .about-capsule:focus { border-color: var(--accent-ink, var(--accent)); }
+
+/* Gonzo 02/12 : « sur les boutons ronds, un rectangle couleur d'accent apparaît derrière le bouton
+   pendant ~1 s ». Deux causes dans la WebView de la box (Android 9) :
+   1. backdrop-filter (verre dépoli) + zoom animé au focus : pendant l'animation, la zone floutée
+      n'est pas découpée par border-radius ; le halo d'accent passe dans le flou -> rectangle teinté.
+      Sur les boutons ronds / gélules / boutons d'action, le flou est invisible (fond sombre derrière) :
+      on le retire. Le fond translucide du verre reste identique.
+   2. outline : les anciennes WebView le dessinent toujours rectangulaire. Les contours de focus
+      (Paramètres, gestion) passent en box-shadow, qui suit la forme arrondie (règles plus haut).
+   + aucun surlignage de tapotement (rectangle bleu/accent au clic OK). */
+html { -webkit-tap-highlight-color: transparent; }
+.hbtn, .search-box, .chip-toggle, .mini-btn, .logo-fun, .row-icon, .btn,
+.hbtn.glass, .search-box.glass, .row-icon.glass {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+.hbtn:focus, .search-box:focus, .chip-toggle:focus, .mini-btn:focus, .logo-fun:focus,
+.row-icon:focus, .btn:focus, .cell:focus, .app-card:focus { outline: none; }
+
+/* Gonzo 02/12 : tout tient dans la tuile ; la gélule choisie devient le bouton de mise à jour. */
+.about-tile .about-status { margin: 10px 0 6px; }
+.about-capsule .about-action {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 800; font-size: 15px;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .6) inset;
+}
+.about-armed { opacity: 1; }
+.about-armed .about-action svg { width: 44px; height: 44px; }
+/* Recherche en cours sur la gélule choisie. */
+.about-capsule img.about-searching { animation: about-search 1s ease-in-out infinite; }
+@keyframes about-search { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-18deg); } 75% { transform: rotate(18deg); } }

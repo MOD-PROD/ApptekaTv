@@ -25,6 +25,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -86,7 +87,7 @@ class TvWebActivity : AppCompatActivity() {
     @Inject
     lateinit var apkStorage: ApkStorage
 
-    private val updateController by lazy { com.tomclaw.appsend.update.UpdateController(this) }
+    private val updateController by lazy { com.tomclaw.appsend.update.UpdateController(this) { text -> runOnUiThread { toast(text, long = true) } } }
     private lateinit var webView: WebView
     private val disposables = CompositeDisposable()
     private val gson = Gson()
@@ -152,16 +153,31 @@ class TvWebActivity : AppCompatActivity() {
 
         webView = WebView(this)
         webView.setBackgroundColor(0xff050507.toInt())
-        setContentView(webView)
+        // Gonzo 03/12 : affichage TV forcé sur téléphone/tablette → cadre 16/9 comme un écran de TV.
+        if (isTvDisplayForced() && !isRealTvDevice()) {
+            setContentView(TvAspectFrame(this, webView) { exitForcedTvDisplay() })
+        } else {
+            setContentView(webView)
+        }
         webView.requestFocus()
 
         setupWebView()
         webView.loadUrl("file:///android_asset/tv/index.html")
         if (isTv) startTvLink()
-        if (savedInstanceState == null) updateController.check(channel = com.tomclaw.appsend.update.UpdateChannel.get(this)) // canal choisi dans Paramètres
+        if (savedInstanceState == null) updateController.check() // Gonzo 02/12 : canal de la version installée uniquement
         handleInvite(intent)
         if (savedInstanceState == null) handleChannelOpen(intent)
         setupHomeChannels()
+    }
+
+    /** ATV : quitte l'affichage TV forcé et rouvre l'Appteka du téléphone. */
+    private fun exitForcedTvDisplay() {
+        setTvDisplayForced(false)
+        startActivity(
+            com.tomclaw.appsend.screen.home.createHomeActivityIntent(this)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        finish()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -302,7 +318,7 @@ class TvWebActivity : AppCompatActivity() {
                 runOnUiThread { pairingDialog?.takeIf { it.isShowing }?.dismiss() }
                 js("onPaired", mapOf("device" to device))
                 // ATV-01 durcissement : une association ne doit jamais passer inaperçue.
-                Toast.makeText(this@TvWebActivity, getString(R.string.tv_link_paired_notice, device), Toast.LENGTH_LONG).show()
+                runOnUiThread { toast(getString(R.string.tv_link_paired_notice, device), long = true) }
             }
 
             override fun onOpen(appId: String, install: Boolean, device: String) {
@@ -358,7 +374,7 @@ class TvWebActivity : AppCompatActivity() {
 
             override fun onFilesOpened(device: String) {
                 // Gonzo 24/11 : la TV montre quand un téléphone gère ses fichiers.
-                Toast.makeText(this@TvWebActivity, getString(R.string.tv_files_opened, device), Toast.LENGTH_LONG).show()
+                runOnUiThread { toast(getString(R.string.tv_files_opened, device), long = true) }
             }
 
             override fun fsInstall(file: java.io.File, device: String): JSONObject {
@@ -572,16 +588,31 @@ class TvWebActivity : AppCompatActivity() {
         webView.evaluateJavascript("window.$function && window.$function('$json');", null)
     }
 
-    /** Message court, traduit par le dictionnaire de la page (i18n.js) quand il existe. */
-    private fun toast(text: String) {
-        if (!::webView.isInitialized) {
-            Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    /**
+     * Message court. Gonzo 02/12 : « les infos bulles ou toast sont à ajuster au thème ».
+     * Quand l'écran TV est au premier plan, le message s'affiche dans la bulle HTML du thème actif
+     * (window.TvToast, traduite par i18n.js) ; sinon, ou si la page refuse, toast Android traduit.
+     */
+    private fun toast(text: String, long: Boolean = false) {
+        val visible = ::webView.isInitialized && pageReady && !isFinishing && !isDestroyed &&
+            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        if (!visible) return nativeToast(text, long)
+        webView.evaluateJavascript("(window.TvToast ? window.TvToast(${gson.toJson(text)}, $long) : false)") { result ->
+            if (result != "true") nativeToast(text, long)
+        }
+    }
+
+    /** Toast Android, traduit par le dictionnaire de la page (i18n.js) quand il existe. */
+    private fun nativeToast(text: String, long: Boolean) {
+        val duration = if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
+        if (!::webView.isInitialized || isDestroyed) {
+            Toast.makeText(this, text, duration).show()
             return
         }
         val quoted = gson.toJson(text)
         webView.evaluateJavascript("(window.TvI18n ? window.TvI18n.t($quoted) : $quoted)") { result ->
             val translated = runCatching { gson.fromJson(result, String::class.java) }.getOrNull()
-            Toast.makeText(this, translated?.takeIf { it.isNotBlank() } ?: text, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, translated?.takeIf { it.isNotBlank() } ?: text, duration).show()
         }
     }
 
@@ -621,10 +652,11 @@ class TvWebActivity : AppCompatActivity() {
      * Charge une rangée. type = "category" (param = id), "all", "profile" (param = n° de profil).
      * Plusieurs pages sont enchaînées ; la 1re s'affiche immédiatement.
      */
-    private fun loadSource(key: String, type: String, param: String) {
+    private fun loadSource(key: String, type: String, param: String, openSource: Boolean? = null, exclusive: Boolean? = null) {
         val fetch: (String?) -> Single<List<AppEntity>> = when (type) {
             "category" -> { offset ->
-                api.getTopList(appId = offset, locale = locale, categoryId = param.toIntOrNull())
+                api.getTopList(appId = offset, locale = locale, categoryId = param.toIntOrNull(),
+                    openSource = openSource, exclusive = exclusive)
                     .map { it.result.files }
             }
             "profile" -> { offset ->
@@ -632,7 +664,8 @@ class TvWebActivity : AppCompatActivity() {
                     .map { it.result.files }
             }
             else -> { offset ->
-                api.getTopList(appId = offset, locale = locale).map { it.result.files }
+                api.getTopList(appId = offset, locale = locale, openSource = openSource, exclusive = exclusive)
+                    .map { it.result.files }
             }
         }
         loadPages(key, fetch, offset = null, accumulated = emptyList(), page = 0)
@@ -651,7 +684,7 @@ class TvWebActivity : AppCompatActivity() {
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe({ files ->
                     val all = (accumulated + files).distinctBy { it.appId }
-                    js("loadTvAppsJson", mapOf("key" to key, "apps" to all.map(TvDetailsMapper::card)))
+                    js("loadTvAppsJson", mapOf("key" to key, "apps" to all.latestPerPackage().map(TvDetailsMapper::card)))
                     if (all.isNotEmpty()) playStartupAnimation()
                     if (files.isNotEmpty() && page + 1 < MAX_PAGES) {
                         loadPages(key, fetch, files.last().appId, all, page + 1)
@@ -696,7 +729,7 @@ class TvWebActivity : AppCompatActivity() {
             .subscribe({ r ->
                 val files = r.result.files
                 val all = (acc + files).distinctBy { it.appId }
-                js("onSearchResults", all.map(TvDetailsMapper::card))
+                js("onSearchResults", all.latestPerPackage().map(TvDetailsMapper::card))
                 if (files.isNotEmpty() && all.size > acc.size && page + 1 < SEARCH_PAGES) {
                     searchApps(query, all, page + 1)
                 }
@@ -704,6 +737,35 @@ class TvWebActivity : AppCompatActivity() {
                 Log.e(TAG, "Search failed", error)
                 if (acc.isEmpty()) js("onSearchError", mapOf("query" to query))
             })
+    }
+
+    // ---------------------------------------------------- Langues des applis
+
+    /**
+     * Gonzo 02/12 : filtre de langue de l'accueil TV. Les listes de l'API ne donnent pas les
+     * langues d'une appli, seule sa fiche (app/info) les donne : la page demande les applis
+     * dont elle ne connaît pas encore les langues, 4 requêtes en parallèle, et garde le résultat.
+     */
+    private fun loadAppLanguages(ids: List<String>) {
+        disposables.add(
+            Observable.fromIterable(ids.distinct().take(MAX_LANGUAGES_INFO))
+                .flatMap({ id: String ->
+                    api.getInfo(appId = id, packageName = null, locale = locale)
+                        .map<Map<String, Any?>> { r ->
+                            mapOf(
+                                "id" to id,
+                                "langs" to r.result.info.languages.orEmpty().map { mapOf("code" to it.code, "name" to it.name) },
+                            )
+                        }
+                        .onErrorReturnItem(mapOf("id" to id, "error" to true))
+                        .toObservable()
+                }, 4)
+                .buffer(400, java.util.concurrent.TimeUnit.MILLISECONDS, 24)
+                .filter { it.isNotEmpty() }
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ batch: List<Map<String, Any?>> -> js("onAppLanguages", batch) }, { e: Throwable -> Log.e(TAG, "app languages", e) })
+        )
     }
 
     // ---------------------------------------------------- Versions
@@ -830,7 +892,7 @@ class TvWebActivity : AppCompatActivity() {
             js("onAuthDone", mapOf("ok" to true))
             loadAccount()
             // Comme pour l'association : un changement de compte ne doit pas passer inaperçu sur la TV.
-            Toast.makeText(this, getString(R.string.tv_account_linked_notice, device), Toast.LENGTH_LONG).show()
+            toast(getString(R.string.tv_account_linked_notice, device), long = true)
         }
         remoteAccountStatus()
     } catch (e: Exception) {
@@ -934,6 +996,71 @@ class TvWebActivity : AppCompatActivity() {
                     Log.e(TAG, "AI summary request failed", error)
                     js("onAIError", mapOf("id" to appId))
                     toast("Résumé IA indisponible (connexion au compte requise ?)")
+                })
+        )
+    }
+
+    // ------------------------------------------------------ Traduction
+
+    /** Gonzo 02/12 : bouton Traduire de la fiche TV (même appel que la fiche du téléphone). */
+    private fun translateDetails(appId: String) {
+        disposables.add(
+            api.getInfoTranslation(appId, locale)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ response ->
+                    js("onTranslation", TvDetailsMapper.translationMap(appId, response.result))
+                }, { error ->
+                    Log.e(TAG, "Translation failed $appId", error)
+                    js("onTranslationError", mapOf("id" to appId))
+                    toast(getString(R.string.translation_error))
+                })
+        )
+    }
+
+    // ------------------------------------------- Avis et discussion
+
+    /**
+     * Gonzo 02/12 : rubrique Avis de la fiche TV — tous les avis, page par page.
+     * [afterRateId] = dernier avis affiché (null = première page).
+     */
+    private fun loadReviews(appId: String, afterRateId: Int?) {
+        disposables.add(
+            api.getRatings(appId = appId, rateId = afterRateId, count = null)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ response ->
+                    js("onReviews", mapOf(
+                        "id" to appId,
+                        "after" to afterRateId,
+                        "entries" to response.result.entries.map { TvDetailsMapper.review(it) },
+                    ))
+                }, { error ->
+                    Log.e(TAG, "Reviews failed $appId", error)
+                    js("onReviewsError", mapOf("id" to appId))
+                })
+        )
+    }
+
+    /**
+     * Gonzo 02/12 : discussion de l'appli (même sujet que l'écran Discussion du téléphone).
+     * [tillMsgId] = plus ancien message affiché (-1 = derniers messages).
+     */
+    private fun loadDiscussion(appId: String, topicId: Int, tillMsgId: Int) {
+        disposables.add(
+            api.getChatHistory(topicId = topicId, from = 0, till = tillMsgId, locale = locale)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ response ->
+                    js("onDiscussion", mapOf(
+                        "id" to appId,
+                        "topicId" to topicId,
+                        "till" to tillMsgId,
+                        "messages" to response.result.messages.map { TvDetailsMapper.message(it) },
+                    ))
+                }, { error ->
+                    Log.e(TAG, "Discussion failed $topicId", error)
+                    js("onDiscussionError", mapOf("id" to appId))
                 })
         )
     }
@@ -1144,7 +1271,9 @@ class TvWebActivity : AppCompatActivity() {
                             val certs = installed.mapNotNull { app -> app.editionKey?.let { app.packageName to it } }.toMap()
                             val updates = runCatching {
                                 api.checkUpdates(com.tomclaw.appsend.screen.installed.api.CheckUpdatesRequest(
-                                    locale, installed.associate { it.packageName to it.verCode }, certs
+                                    locale, installed.associate { it.packageName to it.verCode }, certs,
+                                    // Ici, c'est la TV elle-même qui demande : ses propres ABIs.
+                                    com.tomclaw.appsend.dto.DeviceInfo(abis = android.os.Build.SUPPORTED_ABIS.toList(), sdk = android.os.Build.VERSION.SDK_INT)
                                 )).timeout(15, java.util.concurrent.TimeUnit.SECONDS).blockingGet()
                                     .result.entries.orEmpty().associateBy { it.packageName }
                             }.getOrDefault(emptyMap())
@@ -1371,17 +1500,31 @@ class TvWebActivity : AppCompatActivity() {
 
         /** Canal de mise à jour mémorisé (stable, beta, test), choisi dans Paramètres › Mise à jour. */
         @JavascriptInterface
-        fun getUpdateChannel(): String = com.tomclaw.appsend.update.UpdateChannel.get(this@TvWebActivity)
+        fun getUpdateChannel(): String = com.tomclaw.appsend.update.UpdateChannel.chosen(this@TvWebActivity)
+
+        /** Canal de la version installée (« stable », « beta », « test »), vide tant qu'il est inconnu. */
+        @JavascriptInterface
+        fun installedChannel(): String = com.tomclaw.appsend.update.UpdateChannel.installed(this@TvWebActivity) ?: ""
+
+        /** Canaux proposés (Test seulement sur une version Test), séparés par des virgules. */
+        @JavascriptInterface
+        fun allowedChannels(): String = com.tomclaw.appsend.update.UpdateChannel.allowed(this@TvWebActivity).joinToString(",")
+
+        /** Détermine le canal installé via GitHub ; la réponse arrive dans window.onInstalledChannel. */
+        @JavascriptInterface
+        fun aboutResolveInstalled(): Unit = runOnUiThread {
+            updateController.resolveInstalledForTile { js("onInstalledChannel", it ?: "") }
+        }
 
         @JavascriptInterface
         fun setUpdateChannel(channel: String) {
-            if (channel in com.tomclaw.appsend.update.UpdateChannel.CHANNELS) com.tomclaw.appsend.update.UpdateChannel.set(this@TvWebActivity, channel)
+            if (channel in com.tomclaw.appsend.update.UpdateChannel.allowed(this@TvWebActivity)) com.tomclaw.appsend.update.UpdateChannel.set(this@TvWebActivity, channel)
         }
 
         /** Tuile « À propos » (clic sur le logo) : l'état arrive dans window.onSelfUpdateState. */
         @JavascriptInterface
         fun aboutCheckUpdate(): Unit = runOnUiThread {
-            updateController.checkForTile(com.tomclaw.appsend.update.UpdateChannel.get(this@TvWebActivity)) { js("onSelfUpdateState", it) }
+            updateController.checkForTile(com.tomclaw.appsend.update.UpdateChannel.chosen(this@TvWebActivity)) { js("onSelfUpdateState", it) }
         }
 
         @JavascriptInterface
@@ -1439,11 +1582,40 @@ class TvWebActivity : AppCompatActivity() {
         fun requestAISummary(appId: String): Unit = runOnUiThread { this@TvWebActivity.requestAISummary(appId) }
 
         @JavascriptInterface
+        fun translateDetails(appId: String): Unit = runOnUiThread { this@TvWebActivity.translateDetails(appId) }
+
+        @JavascriptInterface
+        fun loadReviews(appId: String, afterRateId: String): Unit = runOnUiThread {
+            this@TvWebActivity.loadReviews(appId, afterRateId.toIntOrNull()?.takeIf { it > 0 })
+        }
+
+        @JavascriptInterface
+        fun loadDiscussion(appId: String, topicId: String, tillMsgId: String): Unit = runOnUiThread {
+            val topic = topicId.toIntOrNull() ?: return@runOnUiThread
+            this@TvWebActivity.loadDiscussion(appId, topic, tillMsgId.toIntOrNull() ?: -1)
+        }
+
+        @JavascriptInterface
         fun loadCategories(): Unit = runOnUiThread { this@TvWebActivity.loadCategories() }
 
         @JavascriptInterface
         fun loadSource(key: String, type: String, param: String): Unit =
             runOnUiThread { this@TvWebActivity.loadSource(key, type, param) }
+
+        /** Comme loadSource, avec les filtres « os » (open source) et « excl » (exclusive) côté serveur. */
+        @JavascriptInterface
+        fun loadSourceFiltered(key: String, type: String, param: String, flags: String): Unit = runOnUiThread {
+            val f = flags.split(',')
+            this@TvWebActivity.loadSource(key, type, param,
+                openSource = true.takeIf { "os" in f }, exclusive = true.takeIf { "excl" in f })
+        }
+
+        /** Langues d'une liste d'applis (tableau JSON d'identifiants), réponse dans onAppLanguages. */
+        @JavascriptInterface
+        fun loadAppLanguages(idsJson: String): Unit = runOnUiThread {
+            val ids = runCatching { gson.fromJson(idsJson, Array<String>::class.java).toList() }.getOrDefault(emptyList())
+            if (ids.isNotEmpty()) this@TvWebActivity.loadAppLanguages(ids)
+        }
 
         /** Préférences de la page (catégories cochées, favoris, profil Store). */
         @JavascriptInterface
@@ -1485,14 +1657,7 @@ class TvWebActivity : AppCompatActivity() {
 
         /** ATV : quitte l'affichage TV forcé et rouvre l'Appteka du téléphone. */
         @JavascriptInterface
-        fun exitTvDisplay(): Unit = runOnUiThread {
-            setTvDisplayForced(false)
-            startActivity(
-                com.tomclaw.appsend.screen.home.createHomeActivityIntent(this@TvWebActivity)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            )
-            finish()
-        }
+        fun exitTvDisplay(): Unit = runOnUiThread { exitForcedTvDisplay() }
 
         /** Ouvre un écran de l'interface classique (fonctions pas encore en HTML). */
         @JavascriptInterface
@@ -1658,6 +1823,7 @@ class TvWebActivity : AppCompatActivity() {
         private const val KEY_CATEGORIES_CACHE = "categories_cache"
         private const val SEARCH_PAGES = 4
         private const val MAX_VERSIONS_INFO = 40
+        private const val MAX_LANGUAGES_INFO = 600
         private const val MAX_PAGES = 5
         private const val GRAVITY_FALLBACK_MS = 1500L
         private const val PENDING_OPEN_DELAY_MS = 1000L

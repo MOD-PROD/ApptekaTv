@@ -76,7 +76,7 @@ object TvReconnect {
     private const val RELOCATE_COOLDOWN_MS = 30_000L
 
     /** true = jeton accepté, false = refusé par cette TV, null = injoignable ou autre TV. */
-    private fun ping(connection: TvLinkSender.Connection): Boolean? = try {
+    fun ping(connection: TvLinkSender.Connection): Boolean? = try {
         val hello = TvLink.request(connection.address, JSONObject().put("type", "hello"))
         if (!hello.optBoolean("ok") || hello.optString("tv") != connection.address.tv) null
         else {

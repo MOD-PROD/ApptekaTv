@@ -45,10 +45,10 @@
     <application
         android:name=".Appteka"
         android:allowBackup="true"
-        android:banner="@drawable/tv_banner"
+        android:banner="${tvBanner}"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_descriptor"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="${launcherIcon}"
         android:label="${launcherLabel}"
         android:networkSecurityConfig="@xml/network_security_config"
         android:requestLegacyExternalStorage="true"
@@ -222,6 +222,7 @@
             android:label="${launcherLabel}"
             android:theme="@style/AppTheme.TvStartup"
             android:screenOrientation="${tvOrientation}"
+            android:banner="${tvBanner}"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

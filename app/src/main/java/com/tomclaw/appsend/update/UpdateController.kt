@@ -13,29 +13,47 @@ import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.install.InstallRequest
 import java.util.concurrent.atomic.AtomicBoolean
 
-class UpdateController(private val activity: Activity) {
+/**
+ * [notify] : affichage des messages courts. Par défaut toast Android ; l'écran TV passe sa bulle
+ * HTML pour que les messages de mise à jour suivent le thème (Gonzo 02/12).
+ */
+class UpdateController(
+    private val activity: Activity,
+    private val notify: ((String) -> Unit)? = null,
+) {
     private val busy = AtomicBoolean(false)
     private val downloader = UpdateDownloader(activity.applicationContext)
     private fun active() = !activity.isFinishing && !activity.isDestroyed
-    private fun message(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+    private fun message(text: String) {
+        val custom = notify
+        if (custom != null) custom(text) else Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+    }
     private fun text(id: Int, vararg args: Any): String = activity.getString(id, *args)
     private fun appLabel(): String = activity.applicationInfo.loadLabel(activity.packageManager).toString()
 
-    fun check(manual: Boolean = false, channel: String = "stable") {
-        require(channel in setOf("stable", "beta", "test"))
+    /**
+     * [channel] null = mise à jour automatique au démarrage (Gonzo 02/12) : uniquement sur le canal
+     * de la version installée, jamais de changement de canal. Le choix d'un autre canal est manuel
+     * (gélules de la tuile À propos, réglage du téléphone).
+     */
+    fun check(manual: Boolean = false, channel: String? = null) {
+        require(channel == null || channel in UpdateChannel.CHANNELS)
         if (!busy.compareAndSet(false, true)) return
         Thread {
-            val result = runCatching { downloader.check(installedCode(), channel) }
+            val installedChannel = UpdateChannel.resolveInstalled(activity.applicationContext)
+            val ch = channel ?: installedChannel ?: UpdateChannel.installed(activity) ?: UpdateChannel.chosen(activity)
+            val result = runCatching { downloader.check(installedCode(), ch) }
             activity.runOnUiThread {
                 if (!active()) { busy.set(false); return@runOnUiThread }
                 result.onSuccess { update ->
                     if (update == null) {
                         busy.set(false)
-                        if (manual) message(text(R.string.atv_update_none, UpdateChannel.label(activity, channel)))
+                        if (manual) message(text(R.string.atv_update_none, UpdateChannel.label(activity, ch)))
                     } else {
                         val dialog = AlertDialog.Builder(activity)
                         .setTitle(text(R.string.atv_update_title, appLabel()))
                         .setMessage(text(R.string.atv_update_versions, com.tomclaw.appsend.BuildConfig.VERSION_NAME + " (" + com.tomclaw.appsend.BuildConfig.VERSION_CODE + ")", update.versionName + " (" + update.versionCode + ")"))
+                        .apply { logoView(ch)?.let { setView(it) } }
                         .setNegativeButton(R.string.atv_update_later, null)
                         .setPositiveButton(R.string.atv_update_download) { _, _ -> busy.set(false); download(update) }
                         .create()
@@ -43,7 +61,7 @@ class UpdateController(private val activity: Activity) {
                         dialog.show()
                         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { busy.set(false); dialog.dismiss() }
                     }
-                }.onFailure { busy.set(false); if (manual) message(text(R.string.atv_update_check_failed, UpdateChannel.label(activity, channel))) }
+                }.onFailure { busy.set(false); if (manual) message(text(R.string.atv_update_check_failed, UpdateChannel.label(activity, ch))) }
             }
         }.start()
     }
@@ -58,7 +76,13 @@ class UpdateController(private val activity: Activity) {
         if (!busy.compareAndSet(false, true)) return
         val cancelled = AtomicBoolean(false)
         val bar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
-        val dialog = AlertDialog.Builder(activity).setTitle(R.string.atv_update_downloading).setView(bar)
+        val content = android.widget.LinearLayout(activity).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            logoView()?.let { addView(it) }
+            val pad = dp(24)
+            addView(bar, android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(pad, dp(8), pad, dp(8)) })
+        }
+        val dialog = AlertDialog.Builder(activity).setTitle(R.string.atv_update_downloading).setView(content)
             .setNegativeButton(android.R.string.cancel) { _, _ -> cancelled.set(true) }.create()
         dialog.setOnCancelListener { cancelled.set(true) }
         dialog.show()
@@ -89,6 +113,14 @@ class UpdateController(private val activity: Activity) {
 
     @Volatile private var pending: ReleaseUpdate? = null
     @Volatile private var tileCancel: AtomicBoolean? = null
+
+    /** Tuile À propos : canal de la version installée (null si encore inconnu / hors ligne). */
+    fun resolveInstalledForTile(listener: (String?) -> Unit) {
+        Thread {
+            val ch = UpdateChannel.resolveInstalled(activity.applicationContext)
+            activity.runOnUiThread { if (active()) listener(ch) }
+        }.start()
+    }
 
     fun checkForTile(channel: String, listener: Listener) {
         val ch = channel.takeIf { it in UpdateChannel.CHANNELS } ?: "stable"
@@ -155,6 +187,50 @@ class UpdateController(private val activity: Activity) {
     // ------------------------------------------------------------------ commun
 
     @Suppress("DEPRECATION")
+    private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density).toInt()
+
+    // Gonzo 02/12 : logo animé « Appteka TV Store » (assets/tv/logo-store.webp, le même que
+    // l'en-tête et la tuile « À propos » de la TV) dans les fenêtres de mise à jour.
+    // Android 9+ : animation (AnimatedImageDrawable) ; avant : image fixe ou pas de logo.
+    private fun logoView(channel: String? = null): android.view.View? = runCatching {
+        val path = "tv/logo-store.webp"
+        val image = android.widget.ImageView(activity)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val drawable = android.graphics.ImageDecoder.decodeDrawable(
+                android.graphics.ImageDecoder.createSource(activity.assets, path))
+            image.setImageDrawable(drawable)
+            (drawable as? android.graphics.drawable.AnimatedImageDrawable)?.start()
+        } else {
+            val bitmap = activity.assets.open(path).use { android.graphics.BitmapFactory.decodeStream(it) }
+                ?: return@runCatching null
+            image.setImageBitmap(bitmap)
+        }
+        // Gonzo 02/12 : le logo prend la couleur du canal choisi (Stable bleu, Beta vert d'origine,
+        // Test jaune), comme l'accent par défaut de la TV ; les reflets chromés restent neutres.
+        when (channel ?: UpdateChannel.installed(activity) ?: UpdateChannel.get(activity)) {
+            "stable" -> 88.6f   // vert ~120° → bleu #51ACFF
+            "test" -> -50f      // vert → jaune (même valeur que l'accent Jaune de la TV)
+            else -> null
+        }?.let { image.colorFilter = android.graphics.ColorMatrixColorFilter(hueRotation(it)) }
+        image.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        image.adjustViewBounds = true
+        image.contentDescription = "Appteka TV Store"
+        image.layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(72))
+        image.setPadding(dp(24), dp(12), dp(24), 0)
+        image
+    }.onFailure { Log.w("UpdateController", "logo", it) }.getOrNull()
+
+    // Même matrice que le filtre CSS hue-rotate() utilisé par l'interface TV.
+    private fun hueRotation(degrees: Float): FloatArray {
+        val a = Math.toRadians(degrees.toDouble())
+        val c = Math.cos(a).toFloat(); val s = Math.sin(a).toFloat()
+        return floatArrayOf(
+            0.213f + c * 0.787f - s * 0.213f, 0.715f - c * 0.715f - s * 0.715f, 0.072f - c * 0.072f + s * 0.928f, 0f, 0f,
+            0.213f - c * 0.213f + s * 0.143f, 0.715f + c * 0.285f + s * 0.140f, 0.072f - c * 0.072f - s * 0.283f, 0f, 0f,
+            0.213f - c * 0.213f - s * 0.787f, 0.715f - c * 0.715f + s * 0.715f, 0.072f + c * 0.928f + s * 0.072f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f)
+    }
+
     private fun installedCode(): Long {
         val info = activity.packageManager.getPackageInfo(activity.packageName, 0)
         return if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()

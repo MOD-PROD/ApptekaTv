@@ -116,6 +116,7 @@ html.glass-light.custom-accent .hbtn.exit svg { stroke: var(--accent-ink); }
 .glass-light .shot { background: var(--well); }
 .glass-light .version { background: var(--well); border-color: rgba(41, 50, 57, 0.12); }
 .glass-light .version:focus { border-color: var(--accent-ink); }
+.glass-light .review.focusable:focus { border-color: var(--accent-ink); }
 .glass-light .version.current { background: rgba(var(--accent-rgb), 0.18); }
 .glass-light .version.incompatible .v-meta::after { color: var(--danger-ink); }
 .glass-light .review { border-bottom-color: rgba(41, 50, 57, 0.12); }

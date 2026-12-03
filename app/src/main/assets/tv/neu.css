@@ -97,6 +97,7 @@ html.neu-skin.neu-dark {
 .neu-skin .btn:focus,
 .neu-skin .d-block:focus,
 .neu-skin .version:focus,
+.neu-skin .review.focusable:focus,
 .neu-skin .search-box:focus,
 .neu-skin .close-btn:focus {
     box-shadow: var(--focus-glow) !important;
@@ -199,7 +200,10 @@ html.neu-skin.neu-dark {
     color: var(--text) !important;
     border-color: transparent !important;
     box-shadow: var(--raised) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
 }
+.neu-skin .footer::before { background: var(--accent); box-shadow: none; }
 
 /* Cartes d'app : un peu plus d'air pour laisser respirer les ombres */
 .neu-skin .apps-row { gap: 22px; }

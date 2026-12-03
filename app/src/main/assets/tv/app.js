@@ -41,7 +41,15 @@ if (IS_MOBILE) {
     }, 0), true);
 }
 const PAIR_MODAL = document.getElementById('pair-modal');
-const DEFAULT_SOURCES = ['cat:37']; // TV seulement (Gonzo 01/12) : une seule rubrique = affichage mosaïque
+// Gonzo 02/12 : seule une vraie TV ou box Android TV affiche la rubrique TV seule par défaut.
+// Téléphone ou tablette (interface ouverte par un appareil associé, ou affichage TV forcé) :
+// toutes les catégories par défaut.
+const IS_REAL_TV = (function () {
+    if (IS_MOBILE) return false;
+    try { return !(window.Android && typeof window.Android.isTvDisplayForced === 'function' && window.Android.isTvDisplayForced()); }
+    catch (e) { return true; }
+})();
+const DEFAULT_SOURCES = IS_REAL_TV ? ['cat:37'] : ['all']; // TV : une seule rubrique = affichage mosaïque
 const LONG_PRESS_MS = 600;
 const ALL_ABIS = [
     ['arm64-v8a', 'ARM 64 bits'],
@@ -59,7 +67,20 @@ const ICONS = {
     store: '<svg viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a3 3 0 0 1-5.33 1.9A3 3 0 0 1 12 14a3 3 0 0 1-2.67-1.1A3 3 0 0 1 4 11z"/><path d="M5.5 13.5V20h13v-6.5"/><path d="M10 20v-4h4v4"/></svg>',
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
     cat: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>',
+    code: '<svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>',
+    globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>',
 };
+
+// Gonzo 02/12 : filtre par zone plutôt que par langue. Une appli passe une zone si elle est
+// disponible dans au moins une de ses langues, ou en anglais (inclus par défaut dans toutes les zones).
+const LANG_ZONES = {
+    eu: { name: 'Europe', short: 'EU', codes: ['fr', 'de', 'es', 'it', 'pt', 'nl', 'pl', 'cs', 'sk', 'hu', 'ro', 'bg', 'el', 'hr', 'sr', 'sl', 'bs', 'mk', 'sq', 'sv', 'da', 'no', 'nb', 'nn', 'fi', 'is', 'et', 'lv', 'lt', 'ga', 'cy', 'ca', 'eu', 'gl', 'mt', 'lb', 'rm', 'fy', 'br', 'oc', 'co', 'gd'] },
+    cis: { name: 'Russie et ex-URSS', short: 'RU', codes: ['ru', 'uk', 'be', 'kk', 'uz', 'ky', 'tg', 'tk', 'ka', 'hy', 'az', 'mo', 'tt', 'ba', 'cv', 'sah'] },
+    mena: { name: 'Moyen-Orient et Afrique du Nord', short: 'MO', codes: ['ar', 'fa', 'tr', 'he', 'iw', 'ku', 'ckb', 'ur', 'ps', 'ber', 'kab'] },
+    asia: { name: 'Asie', short: 'AS', codes: ['zh', 'ja', 'ko', 'vi', 'th', 'id', 'in', 'ms', 'fil', 'tl', 'km', 'lo', 'my', 'mn', 'hi', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'or', 'si', 'ne', 'as', 'jv', 'su'] },
+    afr: { name: 'Afrique', short: 'AF', codes: ['sw', 'am', 'ha', 'yo', 'ig', 'zu', 'xh', 'af', 'so', 'rw', 'mg', 'sn', 'ny', 'st', 'tn', 'om', 'ti', 'wo', 'ln', 'lg'] },
+};
+function zoneHas(zone, codes) { const z = LANG_ZONES[zone]; return !!z && !!codes && codes.some(c => c === 'en' || z.codes.includes(c)); }
 
 // ------------------------------------------------------------ préférences
 
@@ -84,6 +105,16 @@ function updateChannel() {
     const c = call('getUpdateChannel');
     return ['stable', 'beta', 'test'].includes(c) ? c : 'stable';
 }
+// Gonzo 02/12 : canal de la version installée (vide tant qu'inconnu) et canaux proposés
+// (Test réservé aux versions Test ; Bêta et Stable ne proposent que Bêta et Stable).
+function installedChannel() {
+    const c = call('installedChannel');
+    return ['stable', 'beta', 'test'].includes(c) ? c : '';
+}
+function allowedChannels() {
+    const list = String(call('allowedChannels') || 'stable,beta,test').split(',').filter(c => ['stable', 'beta', 'test'].includes(c));
+    return list.length ? list : ['stable', 'beta', 'test'];
+}
 
 function call(fn, ...args) {
     if (window.Android && typeof window.Android[fn] === 'function') return window.Android[fn](...args.map(String));
@@ -94,7 +125,7 @@ function call(fn, ...args) {
 
 let categories = [];          // [{id, name, icon}]
 const settings = Object.assign(
-    { sources: DEFAULT_SOURCES.slice(), profile: '', searchCats: DEFAULT_SOURCES.slice(), cardScale: 1, skin: 'green', accent: 'green', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: true },
+    { sources: DEFAULT_SOURCES.slice(), profile: '', filters: { os: false, excl: false, langs: [], langRows: [] }, cardScale: 1, skin: 'green', accent: 'channel', archs: null, margin: 20, bgAnim: 'medium', splashEnabled: false },
     loadJson('settings', {}) || {}
 );
 // Première installation : thème sombre ; ne pas écraser les choix existants.
@@ -105,7 +136,44 @@ if (settings.homeV !== 1) {
     if (Array.isArray(old) && old.length === 2 && old[0] === 'cat:37' && old[1] === 'cat:27') settings.sources = ['cat:37'];
     settings.homeV = 1; saveSettings();
 }
-if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'green'; settings.accent = 'green'; } settings.skinV = 3; saveSettings(); }
+// Gonzo 02/12 : sur téléphone ou tablette, l'ancien défaut « TV seule » repasse une fois sur
+// toutes les catégories (accueil et recherche). Une vraie TV/box garde la rubrique TV seule.
+if (settings.homeV < 2) {
+    const onlyTv = l => Array.isArray(l) && l.length === 1 && l[0] === 'cat:37';
+    if (!IS_REAL_TV) {
+        if (onlyTv(settings.sources)) settings.sources = ['all'];
+    }
+    settings.homeV = 2; saveSettings();
+}
+// Gonzo 02/12 : le splash de démarrage est désactivé par défaut. Une seule fois, l'ancien
+// « activé » enregistré par défaut repasse à désactivé ; ensuite le choix fait dans
+// Paramètres › Affichage est respecté (splashV = 1 marque un choix réel).
+if (settings.splashV !== 1) { settings.splashEnabled = false; settings.splashV = 1; saveSettings(); }
+// Gonzo 02/12 : la recherche suit les catégories affichées (« + ») ; le bouton entonnoir devient
+// le panneau des filtres de contenu (Open source, Exclusive, Langues). Une seule fois, les anciens
+// filtres de la recherche (flag:os, flag:excl) passent dans les nouveaux filtres.
+if (!settings.filters || typeof settings.filters !== 'object') settings.filters = { os: false, excl: false, langs: [] };
+if (!Array.isArray(settings.filters.langs)) settings.filters.langs = [];
+// Chaque filtre a deux modes : 'filter' (masque dans les rangées) ou 'row' (rangée dédiée).
+// Langues : chaque langue cochée est soit un filtre (langs), soit une rangée à part entière (langRows).
+if (!settings.filters.modes || typeof settings.filters.modes !== 'object') settings.filters.modes = { os: 'filter', excl: 'filter' };
+if (!Array.isArray(settings.filters.langRows)) settings.filters.langRows = [];
+if (settings.filters.modes.lang === 'row') { settings.filters.langRows = settings.filters.langs; settings.filters.langs = []; }
+// Gonzo 02/12 : les langues sont regroupées en zones ; langs / langRows contiennent des ids de zone.
+settings.filters.langs = settings.filters.langs.filter(z => LANG_ZONES[z]);
+settings.filters.langRows = settings.filters.langRows.filter(z => LANG_ZONES[z]);
+delete settings.filters.modes.lang;
+if (Array.isArray(settings.searchCats)) {
+    if (settings.searchCats.includes('flag:os')) settings.filters.os = true;
+    if (settings.searchCats.includes('flag:excl')) settings.filters.excl = true;
+    delete settings.searchCats;
+    saveSettings();
+}
+if (settings.skinV !== 3) { if (settings.skinV == null) { settings.skin = 'green'; settings.accent = 'channel'; } settings.skinV = 3; saveSettings(); }
+// Gonzo 02/12 : par défaut l'accent suit le canal de mise à jour (Stable bleu, Beta vert,
+// Test jaune). Une seule fois, les anciens défauts (vert, puis bleu) passent sur « Selon le canal » ;
+// les autres couleurs restent au choix dans Paramètres > Apparence.
+if (settings.accentV !== 2) { if (settings.accent === 'green' || settings.accent === 'blue') settings.accent = 'channel'; settings.accentV = 2; saveSettings(); }
 let favorites = loadJson('favorites', []);
 const rowData = {};           // key -> [apps] | null (erreur) | undefined (en cours)
 const rowLoading = {};
@@ -114,10 +182,10 @@ const rowError = {};
 const rowRetries = {};
 const ROW_MAX_RETRIES = 3;
 let searchQuery = '';
-let searchRaw = undefined;    // résultats bruts (avant filtre de catégories)
+let searchRaw = undefined;    // résultats bruts (avant filtre des catégories affichées)
 let movingKey = null;         // rangée en cours de déplacement
 let pressTimer = null;        // appui long sur une icône de rangée
-let pickerMode = 'rows';      // 'rows' ou 'search'
+let pickerMode = 'rows';      // 'rows' (catégories affichées) ou 'filters' (filtres de contenu)
 
 function saveSettings() { setPref('settings', JSON.stringify(settings)); }
 function saveFavorites() { setPref('favorites', JSON.stringify(favorites)); }
@@ -135,6 +203,7 @@ const deviceAbis = (function () {
 
 const TvArch = {
     deviceAbis,
+    all: ALL_ABIS.map(x => x[0]),
     allowed() { return settings.archs || deviceAbis.concat(['universal']); },
     // Une app sans architecture déclarée (anciennes fiches) reste visible
     isAllowed(abis) {
@@ -168,9 +237,18 @@ function categoryById(id) { return categories.find(c => String(c.id) === String(
 function iconFor(source) {
     if (source === 'all') return { html: ICONS.all, cls: 'line', name: 'Toutes les catégories' };
     if (source === 'fav') return { html: ICONS.fav, cls: 'line', name: 'Favoris' };
-    if (source === 'store') return { html: ICONS.store, cls: 'line', name: 'Store · profil ' + settings.profile };
-    if (source === 'flag:os') return { html: ICONS.cat, cls: 'line', name: 'Open source' };
+    if (source === 'store') return { html: ICONS.store, cls: 'line', name: settings.profileName ? 'Store de ' + settings.profileName : 'Store · profil ' + settings.profile };
+    if (source === 'flag:os') return { html: ICONS.code, cls: 'line', name: 'Open source' };
     if (source === 'flag:excl') return { html: ICONS.fav, cls: 'line', name: 'Exclusive' };
+    if (source === 'filt:os') return { html: ICONS.code, cls: 'line', name: 'Open source' };
+    if (source === 'filt:excl') return { html: ICONS.fav, cls: 'line', name: 'Exclusive' };
+    if (source.indexOf('filt:lang:') === 0) return iconFor('lang:' + source.slice(10));
+    if (source === 'lang:all') return { html: ICONS.globe, cls: 'line', name: 'Toutes les zones' };
+    if (source.indexOf('lang:') === 0) {
+        const code = source.slice(5);
+        const z = LANG_ZONES[code] || { short: code.toUpperCase(), name: code };
+        return { html: `<span class="lang-code" data-no-i18n>${escapeHtml(z.short)}</span>`, cls: 'line lang', name: z.name };
+    }
     if (source === 'search') return { html: ICONS.search, cls: 'line', name: 'Résultats : ' + searchQuery };
     const c = categoryById(source.slice(4));
     const svg = c && safeSvg(c.icon);
@@ -271,14 +349,15 @@ function focusCard(card) {
 
 // ------------------------------------------------------------ rangées
 
+/** Rangées choisies avec « + » (Store seulement avec un profil). */
+function baseSources() {
+    return settings.sources.filter(s => s !== 'store' || settings.profile);
+}
+
 function visibleSources() {
     const list = [];
     if (searchQuery) list.push('search');
-    settings.sources.forEach(s => {
-        if (s === 'store' && !settings.profile) return;
-        list.push(s);
-    });
-    return list;
+    return list.concat(filterRowKeys(), baseSources());
 }
 
 function rowEl(key) { return ROWS.querySelector(`.row[data-key="${CSS.escape(key)}"]`); }
@@ -331,7 +410,7 @@ function buildRows() {
 function filteredApps(key) {
     const apps = rowData[key];
     if (!apps || key === 'fav') return apps;
-    return apps.filter(a => TvArch.isAllowed(a.abi));
+    return apps.filter(a => TvArch.isAllowed(a.abi) && passesContentFilters(a) && (key !== 'store' || storeCategoryOk(settings.profile)(a)));
 }
 
 function fillRow(key) {
@@ -353,7 +432,12 @@ function fillRow(key) {
     } else if (!apps.length) {
         let msg = 'Aucune application';
         if (key === 'fav') msg = 'Aucun favori. Dans une fiche, choisis « Favori » (ou touche jaune sur une carte).';
-        else if (key === 'search' && searchRaw && searchRaw.length) msg = `Aucun résultat dans les catégories choisies (${searchRaw.length} ailleurs : bouton filtre à gauche de la recherche).`;
+        else if (key === 'search' && searchRaw && searchRaw.length && !rowData.search.length) msg = `Aucun résultat dans les catégories affichées (${searchRaw.length} ailleurs : ajoute des catégories avec +).`;
+        else if (key.indexOf('filt:lang:') === 0 && langPendingIn(baseApps())) msg = `Vérification des langues… (${langPendingIn(baseApps())} applis restantes)`;
+        else if (key.indexOf('filt:') === 0) msg = 'Aucune app de ce filtre dans les catégories affichées.';
+        else if (key === 'store' && raw && raw.length && !storeApps().length) msg = `Aucune app TV dans ce store (${raw.length} autres : bouton « Global » sur la page du store).`;
+        else if (raw && raw.length && langPendingIn(raw)) msg = `Vérification des langues… (${langPendingIn(raw)} applis restantes)`;
+        else if (raw && raw.length && contentFiltersOn()) msg = `Aucune app ne correspond aux filtres (${raw.length} masquées : bouton entonnoir à gauche de la recherche).`;
         else if (raw && raw.length) msg = `Aucune app compatible avec les architectures choisies (${raw.length} masquées).`;
         box.innerHTML = `<div class="empty-hint">${escapeHtml(msg)}</div>`;
     } else {
@@ -363,7 +447,7 @@ function fillRow(key) {
     const hidden = raw && apps ? raw.length - apps.length : 0;
     row.querySelector('.row-count').textContent = apps && apps.length ? apps.length : '';
     const lbl = row.querySelector('.row-label'); if (lbl) lbl.textContent = iconFor(key).name;
-    row.querySelector('.row-icon').title = iconFor(key).name + (hidden > 0 ? ` · ${hidden} masquées (architecture)` : '');
+    row.querySelector('.row-icon').title = iconFor(key).name + (hidden > 0 ? ` · ${hidden} masquées (architecture ou filtres)` : '');
 
     if (focusedId) {
         const again = box.querySelector(`.app-card[data-id="${CSS.escape(focusedId)}"]`);
@@ -376,16 +460,35 @@ function fillRow(key) {
 }
 
 function refreshRow(key) { if (rowEl(key)) fillRow(key); }
-function refreshAllRows() { ROWS.querySelectorAll('.row').forEach(r => fillRow(r.dataset.key)); updateStatus(); }
+function refreshAllRows() { filterRowKeys().forEach(k => computeFilterRow(k.slice(5))); ROWS.querySelectorAll('.row').forEach(r => fillRow(r.dataset.key)); updateStatus(); }
 
 function ensureLoaded(key) {
     if (key === 'fav') { rowData.fav = favorites.slice(); fillRow('fav'); return; }
     if (key === 'search') return;
+    if (key.indexOf('filt:') === 0) { ensureFilterRow(key.slice(5)); return; }
     if (rowData[key] !== undefined || rowLoading[key]) return;
     rowLoading[key] = true;
-    if (key === 'all') call('loadSource', key, 'all', '');
+    if (key.indexOf('sub:') === 0) {
+        // sub:os|cat:37 = la catégorie 37 demandée au serveur avec le filtre open source
+        const k = key.slice(4, key.indexOf('|')), src = key.slice(key.indexOf('|') + 1);
+        const flags = [serverFlags(), k].filter(Boolean).join(',');
+        if (src === 'all') call('loadSourceFiltered', key, 'all', '', flags);
+        else call('loadSourceFiltered', key, 'category', src.slice(4), flags);
+        return;
+    }
+    if (key === 'all') loadSourceCall(key, 'all', '');
     else if (key === 'store') call('loadSource', key, 'profile', settings.profile);
-    else if (key.indexOf('cat:') === 0) call('loadSource', key, 'category', key.slice(4));
+    else if (key.indexOf('cat:') === 0) loadSourceCall(key, 'category', key.slice(4));
+}
+
+// Open source / Exclusive sont aussi demandés au serveur : la rangée contient alors toutes les
+// applis qui correspondent, pas seulement celles des premières pages.
+function serverFlags() { return [filterOn('os', 'filter') ? 'os' : '', filterOn('excl', 'filter') ? 'excl' : ''].filter(Boolean).join(','); }
+let loadedFlags = serverFlags();
+function loadSourceCall(key, type, param) {
+    const flags = serverFlags();
+    if (flags && window.Android && typeof window.Android.loadSourceFiltered === 'function') call('loadSourceFiltered', key, type, param, flags);
+    else call('loadSource', key, type, param);
 }
 
 function firstCard() {
@@ -423,13 +526,27 @@ new MutationObserver(() => {
     const has = STATUS.textContent.trim().length > 0;
     STATUS.classList.toggle('show', has);
     clearTimeout(statusTimer);
-    if (has && !movingKey) statusTimer = setTimeout(() => STATUS.classList.remove('show'), 3200);
+    if (!has || movingKey) STATUS.classList.remove('long');
+    if (has && !movingKey) statusTimer = setTimeout(() => STATUS.classList.remove('show'), STATUS.classList.contains('long') ? 5200 : 3200);
 }).observe(STATUS, { childList: true, characterData: true, subtree: true });
+
+// Toasts natifs (TvWebActivity, mises à jour…) affichés dans la bulle du thème plutôt qu'en toast
+// Android gris. Renvoie false si la bulle sert déjà d'aide (déplacement d'une rangée) : le natif
+// affiche alors son toast habituel, pour qu'aucun message (association, compte) ne se perde.
+window.TvToast = function (text, long) {
+    const msg = String(text == null ? '' : text).trim();
+    if (!msg || movingKey) return false;
+    STATUS.classList.toggle('long', !!long || msg.length > 60);
+    STATUS.textContent = '';
+    STATUS.textContent = msg;
+    return true;
+};
 
 // ------------------------------------------------------------ déplacement des rangées
 
 function startMove(key) {
     if (key === 'search') { STATUS.textContent = 'La rangée de recherche reste en haut'; return; }
+    if (key.indexOf('filt:') === 0) { STATUS.textContent = 'Les rangées de filtre restent en haut'; return; }
     movingKey = key;
     const row = rowEl(key);
     if (row) row.classList.add('moving');
@@ -479,24 +596,36 @@ function startEditing() {
     const v = SEARCH_INPUT.value; SEARCH_INPUT.value = ''; SEARCH_INPUT.value = v;
 }
 
-// Gonzo 25/11 : « Open source » et « Exclusive » (comme l'appli d'origine) sont des filtres
-// rangés avec les catégories de recherche (clés flag:*) ; ils s'appliquent aux catégories cochées.
-const SEARCH_FLAGS = [
-    { source: 'flag:os', name: 'Open source', test: a => !!a.openSource },
-    { source: 'flag:excl', name: 'Exclusive', test: a => !!a.exclusive },
-];
-function searchCatKeys() { return settings.searchCats.filter(s => s.indexOf('flag:') !== 0); }
-function searchFlagsOn() { return SEARCH_FLAGS.filter(f => settings.searchCats.includes(f.source)); }
+// Gonzo 02/12 : la recherche porte sur les catégories affichées à l'écran (choisies avec « + »).
+// « Toutes les catégories », ou aucune catégorie affichée (Favoris / Store seuls) = tout le store.
+function searchCatKeys() { return settings.sources.filter(s => s.indexOf('cat:') === 0); }
+function searchScopeAll() { return settings.sources.includes('all') || !searchCatKeys().length; }
 
-function searchScopeAll() { const cats = searchCatKeys(); return !cats.length || cats.includes('all'); }
+// Gonzo 02/12 : chaque store a son bouton « TV / Global » (à côté de Ajouter/Supprimer de
+// l'accueil). TV (défaut) = seulement la catégorie TV ; Global = tout le store. Le choix est
+// gardé par store et vaut pour sa page ET sa rangée sur l'accueil. Appli sans catégorie connue : gardée.
+const TV_CATEGORY = 37;
+function storeScope(profile) {
+    const m = settings.storeScopes || {};
+    return m[String(profile)] === 'global' ? 'global' : 'tv';
+}
+function setStoreScope(profile, scope) {
+    if (!settings.storeScopes || typeof settings.storeScopes !== 'object') settings.storeScopes = {};
+    if (scope === 'global') settings.storeScopes[String(profile)] = 'global';
+    else delete settings.storeScopes[String(profile)];
+    saveSettings();
+}
+function storeCategoryOk(profile) {
+    const tv = storeScope(profile) === 'tv';
+    return a => !tv || a.category == null || Number(a.category) === TV_CATEGORY;
+}
+function storeApps() { return rowData.store == null ? rowData.store : rowData.store.filter(storeCategoryOk(settings.profile)); }
 
 function applySearchFilter() {
     if (searchRaw === undefined || searchRaw === null) { rowData.search = searchRaw; return; }
-    const flags = searchFlagsOn();
-    rowData.search = (searchScopeAll()
+    rowData.search = searchScopeAll()
         ? searchRaw.slice()
-        : searchRaw.filter(a => a.category != null && settings.searchCats.includes('cat:' + a.category)))
-        .filter(a => flags.every(f => f.test(a)));
+        : searchRaw.filter(a => a.category != null && settings.sources.includes('cat:' + a.category));
 }
 
 function submitSearch() {
@@ -523,13 +652,157 @@ function closeSearch() {
     return true;
 }
 
+// ------------------------------------------------------------ filtres de contenu
+// Gonzo 02/12 : Open source, Exclusive et Langues s'appliquent à toutes les rangées affichées
+// (sauf Favoris) et à la recherche ; ils se cumulent (ex. open source ET français).
+
+function filterActive(k) { const f = settings.filters; return k === 'lang' ? f.langs.length > 0 : !!f[k]; }
+function filterMode(k) { return k !== 'lang' && settings.filters.modes[k] === 'row' ? 'row' : 'filter'; }
+function filterOn(k, mode) { return filterActive(k) && filterMode(k) === mode; }
+function contentFiltersOn() { return ['os', 'excl', 'lang'].some(k => filterOn(k, 'filter')); }
+
+// Mode « rangée dédiée » : une rangée par filtre, en haut, avec les applis des catégories
+// affichées qui passent ce filtre (ex. TV cochée dans + → rangée Open source = applis TV open source).
+function filterRowKeys() {
+    return ['os', 'excl'].filter(k => filterOn(k, 'row')).map(k => 'filt:' + k)
+        .concat(settings.filters.langRows.map(c => 'filt:lang:' + c));
+}
+function langsWanted() { return settings.filters.langs.length > 0 || settings.filters.langRows.length > 0; }
+function subKeys(k) { return baseSources().filter(s => s === 'all' || s.indexOf('cat:') === 0).map(s => 'sub:' + k + '|' + s); }
+function baseApps() {
+    const out = [];
+    baseSources().forEach(s => { if (s !== 'fav' && Array.isArray(rowData[s])) out.push(...(s === 'store' ? storeApps() : rowData[s])); });
+    return out;
+}
+function ensureFilterRow(k) {
+    if (k === 'os' || k === 'excl') subKeys(k).forEach(ensureLoaded);
+    computeFilterRow(k);
+    fillRow('filt:' + k);
+}
+function computeFilterRow(k) {
+    const prop = k === 'os' ? 'openSource' : 'exclusive';
+    let parts;
+    if (k.indexOf('lang:') === 0) {
+        const c = k.slice(5);
+        parts = baseSources().filter(s => s !== 'fav').map(s => rowData[s] === undefined ? undefined
+            : ((s === 'store' ? storeApps() : rowData[s]) || []).filter(a => zoneHas(c, appLangs[a.id])));
+    }
+    else parts = subKeys(k).map(sk => rowData[sk])
+        .concat(baseSources().includes('store') ? [rowData.store === undefined ? undefined : (storeApps() || []).filter(a => a[prop])] : []);
+    if (parts.length && parts.every(x => x === undefined)) { rowData['filt:' + k] = undefined; return; }
+    const seen = new Set(), list = [];
+    parts.forEach(x => (x || []).forEach(a => { if (!seen.has(a.id)) { seen.add(a.id); list.push(a); } }));
+    rowData['filt:' + k] = list;
+}
+function updateFilterRows() { filterRowKeys().forEach(key => { computeFilterRow(key.slice(5)); fillRow(key); }); }
+
+// Langues : les listes de l'API ne les donnent pas, seule la fiche de chaque appli. On les
+// demande appli par appli (seulement quand un filtre de langue est actif) et on les garde.
+const LANG_CACHE_MAX = 4000;
+let appLangs = loadJson('appLangs', {}) || {};      // id -> ['fr', 'en']
+let langNames = loadJson('langNames', {}) || {};    // code -> nom (donné par le serveur)
+const langPending = new Set();
+const langFailed = new Set();
+let langSaveTimer = null, langRefreshTimer = null;
+
+function baseLang(code) { return String(code || '').toLowerCase().split(/[-_]/)[0]; }
+function langName(code) {
+    if (langNames[code]) return langNames[code];
+    try {
+        const i = window.TvI18n, ui = (i && (typeof i.lang === 'function' ? i.lang() : i.lang)) || 'fr';
+        const n = new Intl.DisplayNames([ui, 'fr'], { type: 'language' }).of(code);
+        if (n && n !== code) return n.charAt(0).toUpperCase() + n.slice(1);
+    } catch (e) { /* Intl.DisplayNames absent */ }
+    return code.toUpperCase();
+}
+
+function langOk(a) {
+    const want = settings.filters.langs;   // zones
+    if (!want.length) return true;
+    const have = appLangs[a.id];
+    return !!have && want.some(z => zoneHas(z, have));
+}
+
+function passesContentFilters(a) {
+    if (filterOn('os', 'filter') && !a.openSource) return false;
+    if (filterOn('excl', 'filter') && !a.exclusive) return false;
+    return !filterOn('lang', 'filter') || langOk(a);
+}
+
+/** Nombre d'applis (compatibles, open source / exclusive OK) dont la langue n'est pas encore connue. */
+function langPendingIn(apps) {
+    if (!langsWanted() || !apps) return 0;
+    return apps.filter(a => !appLangs[a.id] && !langFailed.has(a.id) && TvArch.isAllowed(a.abi)
+        && (!filterOn('os', 'filter') || a.openSource) && (!filterOn('excl', 'filter') || a.exclusive)).length;
+}
+
+function requestLanguages() {
+    if (!langsWanted()) return;
+    const ids = [];
+    // Rangées affichées (+ celles cachées des rangées Open source / Exclusive), pas la rangée Langues elle-même.
+    const keys = visibleSources().filter(k => k !== 'fav' && k.indexOf('filt:') !== 0)
+        .concat(filterRowKeys().filter(k => k === 'filt:os' || k === 'filt:excl').map(k => k.slice(5)).reduce((acc, k) => acc.concat(subKeys(k)), []));
+    keys.forEach(key => {
+        ((key === 'store' ? storeApps() : rowData[key]) || []).forEach(a => {
+            if (appLangs[a.id] || langPending.has(a.id) || langFailed.has(a.id)) return;
+            if (!TvArch.isAllowed(a.abi) || (filterOn('os', 'filter') && !a.openSource) || (filterOn('excl', 'filter') && !a.exclusive)) return;
+            langPending.add(a.id);
+            ids.push(a.id);
+        });
+    });
+    if (ids.length) {
+        STATUS.textContent = `Vérification des langues de ${ids.length} applis…`;
+        call('loadAppLanguages', JSON.stringify(ids));
+    }
+}
+
+window.onAppLanguages = function (json) {
+    let list;
+    try { list = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
+    (Array.isArray(list) ? list : [list]).forEach(o => {
+        if (!o || !o.id) return;
+        langPending.delete(o.id);
+        if (o.error) { langFailed.add(o.id); return; }
+        const codes = [];
+        (o.langs || []).forEach(l => {
+            const c = baseLang(l.code);
+            if (!c) return;
+            if (!codes.includes(c)) codes.push(c);
+            if (l.name && !langNames[c]) langNames[c] = l.name;
+        });
+        appLangs[o.id] = codes;
+    });
+    clearTimeout(langSaveTimer);
+    langSaveTimer = setTimeout(() => {
+        const ids = Object.keys(appLangs);
+        if (ids.length > LANG_CACHE_MAX) ids.slice(0, ids.length - LANG_CACHE_MAX).forEach(id => delete appLangs[id]);
+        setPref('appLangs', JSON.stringify(appLangs));
+        setPref('langNames', JSON.stringify(langNames));
+    }, 2000);
+    if (!langRefreshTimer) langRefreshTimer = setTimeout(() => {
+        langRefreshTimer = null;
+        if (PICKER.classList.contains('hidden')) refreshAllRows();
+        if (window.TvAuthor && window.TvAuthor.isOpen()) window.TvAuthor.refresh();
+    }, 1200);
+};
+
+const COMMON_LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt', 'ru', 'uk', 'pl', 'nl', 'tr', 'ar', 'fa', 'hi', 'zh', 'ja', 'ko', 'vi', 'id', 'uz'];
+function availableLangs() { return Object.keys(LANG_ZONES); }   // Gonzo 02/12 : zones au lieu des langues
+
 function updateScopeBadge() {
     const badge = document.getElementById('scope-count');
-    const flags = searchFlagsOn().map(f => f.name);
-    badge.textContent = (searchScopeAll() ? '∞' : String(searchCatKeys().length)) + (flags.length ? '+' : '');
-    BTN_SCOPE.title = (searchScopeAll() ? 'Recherche dans toutes les catégories'
-        : 'Recherche dans : ' + searchCatKeys().map(s => (categoryById(s.slice(4)) || {}).name || s).join(', '))
-        + (flags.length ? ' · ' + flags.join(' + ') : '');
+    const f = settings.filters;
+    const n = (f.os ? 1 : 0) + (f.excl ? 1 : 0) + f.langs.length + f.langRows.length;
+    badge.textContent = n ? String(n) : '';
+    BTN_SCOPE.classList.toggle('active', n > 0);
+    const parts = [];
+    const tag = k => filterMode(k) === 'row' ? ' (rangée)' : '';
+    if (f.os) parts.push('Open source' + tag('os'));
+    if (f.excl) parts.push('Exclusive' + tag('excl'));
+    const zn = z => (LANG_ZONES[z] || {}).name || z;
+    if (f.langs.length) parts.push(f.langs.map(zn).join(', '));
+    if (f.langRows.length) parts.push(f.langRows.map(zn).join(', ') + ' (rangées)');
+    BTN_SCOPE.title = n ? 'Filtres : ' + parts.join(' + ') : 'Filtres de contenu';
 }
 
 // ------------------------------------------------------------ damier des catégories
@@ -547,11 +820,16 @@ function categoryRank(c) {
 function pickerSourceList() {
     const cats = categories.slice().sort((a, b) => categoryRank(a) - categoryRank(b) || a.id - b.id)
         .map(c => ({ source: 'cat:' + c.id, name: c.name, icon: iconFor('cat:' + c.id) }));
-    if (pickerMode === 'search') {
-        // En haut à gauche : les deux filtres (autre couleur), puis « Toutes les catégories ».
-        return SEARCH_FLAGS.map(f => ({ source: f.source, name: f.name, icon: iconFor(f.source), special: true, flag: true }))
-            .concat([{ source: 'all', name: 'Toutes les catégories', icon: iconFor('all'), special: true }])
-            .concat(cats);
+    if (pickerMode === 'filters') {
+        // Open source et Exclusive (autre couleur), « Toutes les zones », puis les zones de langues.
+        // OK sur Open source / Exclusive : désactivé → filtre l'affichage → rangée dédiée → désactivé.
+        const modeSub = k => !filterActive(k) ? '' : (filterMode(k) === 'row' ? 'Rangée dédiée' : "Filtre l'affichage");
+        return [
+            { source: 'flag:os', name: 'Open source', icon: iconFor('flag:os'), special: true, flag: true, sub: modeSub('os') },
+            { source: 'flag:excl', name: 'Exclusive', icon: iconFor('flag:excl'), special: true, flag: true, sub: modeSub('excl') },
+            { source: 'lang:all', name: 'Toutes les zones', icon: iconFor('lang:all'), special: true },
+        ].concat(availableLangs().map(c => ({ source: 'lang:' + c, name: LANG_ZONES[c].name, icon: iconFor('lang:' + c),
+            sub: settings.filters.langRows.includes(c) ? 'Rangée dédiée' : settings.filters.langs.includes(c) ? "Filtre l'affichage" : '' })));
     }
     return cats.concat([
         { source: 'all', name: 'Toutes les catégories', icon: iconFor('all'), special: true },
@@ -561,7 +839,14 @@ function pickerSourceList() {
 }
 
 function isChecked(item) {
-    if (pickerMode === 'search') return settings.searchCats.includes(item.source);
+    if (pickerMode === 'filters') {
+        const f = settings.filters;
+        if (item.source === 'flag:os') return f.os;
+        if (item.source === 'flag:excl') return f.excl;
+        if (item.source === 'lang:all') return !f.langs.length && !f.langRows.length;
+        const c = item.source.slice(5);
+        return f.langs.includes(c) || f.langRows.includes(c);
+    }
     return settings.sources.includes(item.source) && (item.source !== 'store' || settings.profile);
 }
 
@@ -597,24 +882,48 @@ function renderPicker(focusIndex) {
     if (target) target.focus({ preventScroll: true });
 }
 
+// Gonzo 02/12 : mise à jour sur place (coche + mode) sans recréer les cases, sinon la case
+// sélectionnée est retirée de la page et la télécommande perd le focus.
+function refreshPickerCells() {
+    const focused = document.activeElement;
+    pickerItems = pickerSourceList();
+    pickerCells.forEach((cell, j) => {
+        const item = pickerItems[j];
+        if (!item) return;
+        cell.classList.toggle('checked', !!isChecked(item));
+        let sub = cell.querySelector('.cell-sub');
+        if (item.sub) {
+            if (!sub) { sub = document.createElement('div'); sub.className = 'cell-sub'; cell.appendChild(sub); }
+            sub.textContent = item.sub;
+        } else if (sub) sub.remove();
+    });
+    if (focused && pickerCells.includes(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true });
+}
+
 function openPicker(mode) {
     pickerMode = mode || 'rows';
-    PICKER_TITLE.textContent = pickerMode === 'search' ? 'Rechercher dans' : 'Catégories';
-    PICKER_HINT.textContent = pickerMode === 'search'
-        ? 'OK : inclure / exclure de la recherche · Retour : valider'
+    PICKER_TITLE.textContent = pickerMode === 'filters' ? 'Filtres de contenu' : 'Catégories';
+    PICKER_HINT.textContent = pickerMode === 'filters'
+        ? 'OK : désactivé → filtre l\'affichage → rangée dédiée · Retour : valider'
         : 'OK : afficher / masquer · Retour : valider';
     PICKER.classList.remove('hidden');
     renderPicker(0);
-    if (!categories.length) call('loadCategories');
+    if (!categories.length && pickerMode === 'rows') call('loadCategories');
 }
 
 function closePicker() {
     PICKER.classList.add('hidden');
-    if (pickerMode === 'search') {
-        applySearchFilter();
+    if (pickerMode === 'filters') {
+        // Open source / Exclusive changés : les rangées sont redemandées au serveur avec ces filtres.
+        if (serverFlags() !== loadedFlags) {
+            loadedFlags = serverFlags();
+            Object.keys(rowData).forEach(k => { if (k === 'all' || k.indexOf('cat:') === 0 || k.indexOf('sub:') === 0) { delete rowData[k]; rowLoading[k] = false; } });
+        }
         buildRows();
+        requestLanguages();
         BTN_SCOPE.focus();
     } else {
+        applySearchFilter();
         buildRows();
         BTN_ADD.focus();
     }
@@ -624,7 +933,28 @@ function toggleCell(i) {
     const item = pickerItems[i];
     if (!item) return;
     if (pickerMode === 'rows' && item.source === 'store') { openStoreEditor(); return; }
-    const list = pickerMode === 'search' ? settings.searchCats : settings.sources;
+    if (pickerMode === 'filters') {
+        const f = settings.filters;
+        const cycle = k => {
+            if (!f[k]) { f[k] = true; f.modes[k] = 'filter'; }
+            else if (f.modes[k] !== 'row') f.modes[k] = 'row';
+            else { f[k] = false; f.modes[k] = 'filter'; }
+        };
+        if (item.source === 'flag:os') cycle('os');
+        else if (item.source === 'flag:excl') cycle('excl');
+        else if (item.source === 'lang:all') { f.langs = []; f.langRows = []; }
+        else {
+            // Chaque langue : désactivée → filtre l'affichage → rangée à part entière → désactivée.
+            const c = item.source.slice(5), k = f.langs.indexOf(c), r = f.langRows.indexOf(c);
+            if (k >= 0) { f.langs.splice(k, 1); f.langRows.push(c); }
+            else if (r >= 0) f.langRows.splice(r, 1);
+            else f.langs.push(c);
+        }
+        saveSettings();
+        refreshPickerCells();
+        return;
+    }
+    const list = settings.sources;
     const idx = list.indexOf(item.source);
     if (idx >= 0) list.splice(idx, 1);
     else list.push(item.source);
@@ -682,7 +1012,50 @@ function saveStore() {
 }
 
 document.getElementById('store-form').addEventListener('submit', (e) => { e.preventDefault(); saveStore(); });
-window.TvStore = { setProfile: (p) => { setStoreProfile(String(p)); buildRows(); } };
+// Gonzo 02/12 : le store d'un profil s'ajoute ET se retire de l'accueil depuis sa page.
+window.TvStore = {
+    getProfile: () => String(settings.profile || ''),
+    setProfile: (p, name) => {
+        if (name) settings.profileName = String(name);
+        setStoreProfile(String(p));
+        buildRows();
+    },
+    clear: () => { settings.profileName = ''; setStoreProfile(''); buildRows(); },
+    // Gonzo 02/12 : un store affiché passe par son bouton TV / Global, puis par les filtres de
+    // contenu de l'accueil (Open source, Exclusive, Langues en mode « filtre l'affichage »).
+    scope: storeScope,
+    setScope(profile, scope) {
+        setStoreScope(profile, scope);
+        if (String(profile) === String(settings.profile)) { updateFilterRows(); refreshRow('store'); }
+    },
+    filter(apps, profile) {
+        if (!Array.isArray(apps)) return { apps, hidden: 0, pending: 0, catHidden: 0 };
+        const total = apps.length;
+        apps = apps.filter(storeCategoryOk(profile));
+        const catHidden = total - apps.length;
+        let pending = 0;
+        if (filterOn('lang', 'filter')) {
+            const ids = [];
+            apps.forEach(a => {
+                if (appLangs[a.id] || langFailed.has(a.id)) return;
+                if ((filterOn('os', 'filter') && !a.openSource) || (filterOn('excl', 'filter') && !a.exclusive)) return;
+                pending++;
+                if (!langPending.has(a.id)) { langPending.add(a.id); ids.push(a.id); }
+            });
+            if (ids.length) call('loadAppLanguages', JSON.stringify(ids));
+        }
+        const ok = apps.filter(passesContentFilters);
+        return { apps: ok, hidden: Math.max(0, apps.length - ok.length - pending), pending, catHidden };
+    },
+};
+
+// Gonzo 02/12 : appui court sur l'icône de la rangée Store → page du store, bouton
+// « Supprimer de l'accueil » déjà sélectionné.
+function openStoreRow() {
+    if (!settings.profile || !window.TvAuthor) return false;
+    window.TvAuthor.open(settings.profile, settings.profileName || '', { focusHome: true });
+    return true;
+}
 
 // ------------------------------------------------------------ réglages
 
@@ -693,12 +1066,22 @@ let settingsMsg = { text: '', err: false };
 let expandedSettings = null;
 const ACCENTS = {
     default: { label: 'Couleur du skin' },
+    channel: { label: 'Selon le canal' },
     green: { label: 'Vert', rgb: [121, 230, 58] },
     gold: { label: 'Or', rgb: [238, 193, 68] },
+    // rot : rotation de teinte du logo imposée (la rotation calculée donnerait de l'orange).
+    yellow: { label: 'Jaune', rgb: [246, 214, 52], rot: -50 },
     blue: { label: 'Bleu', rgb: [81, 172, 255] },
     purple: { label: 'Violet', rgb: [192, 145, 255] },
     coral: { label: 'Corail', rgb: [255, 132, 120] },
 };
+// Couleur de chaque canal de mise à jour (même teinte que la bannière et les fenêtres MAJ).
+// Gonzo 02/12 : la couleur suit la VERSION INSTALLÉE (canal choisi tant qu'elle est inconnue).
+const CHANNEL_ACCENT = { stable: 'blue', beta: 'green', test: 'yellow' };
+function accentOf(id) {
+    return ACCENTS[id === 'channel' ? CHANNEL_ACCENT[installedChannel() || updateChannel()] : id];
+}
+function accentRgb(id) { return accentOf(id)?.rgb; }
 
 // Glass clair : variante foncée de l'accent pour les textes et icônes, assez contrastée
 // (rapport ≥ 4,5:1) sur les surfaces gris perle (#c9ced1). Les fonds d'accent gardent l'accent pur.
@@ -732,7 +1115,7 @@ function applySkin() {
     const anim = BG_ANIMS.some(([id]) => id === settings.bgAnim) ? settings.bgAnim : 'medium';
     root.classList.toggle('bg-anim-low', anim === 'low');
     root.classList.toggle('bg-anim-off', anim === 'off');
-    const rgb = ACCENTS[settings.accent]?.rgb;
+    const rgb = accentRgb(settings.accent);
     root.classList.toggle('custom-accent', Boolean(rgb));
     for (const property of ['--accent-rgb', '--accent-light-rgb', '--accent-dark']) {
         root.style.removeProperty(property);
@@ -755,7 +1138,8 @@ function applySkin() {
             else if (max === g) hue = 60 * ((b - r) / delta + 2);
             else hue = 60 * ((r - g) / delta + 4);
         }
-        root.style.setProperty('--capsule-hue-rotation', (((hue + 360) % 360) - 120).toFixed(1) + 'deg');
+        const rot = rgb ? accentOf(settings.accent)?.rot : undefined;
+        root.style.setProperty('--capsule-hue-rotation', (rot ?? (((hue + 360) % 360) - 120)).toFixed(1) + 'deg');
         root.style.setProperty('--accent-ink', accentInk(activeAccent));
     }
     document.querySelectorAll('link.skin-classic').forEach(link => { link.media = green ? 'not all' : 'all'; });
@@ -849,7 +1233,7 @@ function renderSettings(focusKey) {
             </div>` : ''}
             <div class="set-row set-inline set-spacing" role="group" aria-label="Accent Color">
                 <div class="set-label set-inline-label" data-no-i18n>Accent Color:</div>
-                ${Object.entries(ACCENTS).filter(([id]) => id !== 'default').map(([id, { label, rgb }]) => `
+                ${Object.entries(ACCENTS).filter(([id]) => id !== 'default').map(([id, { label }]) => [id, label, accentRgb(id)]).map(([id, label, rgb]) => `
                     <button type="button" class="chip-toggle focusable ${settings.accent === id ? 'on' : ''}"
                             data-k="accent-${id}" data-accent="${id}" aria-pressed="${settings.accent === id}">
                         ${rgb ? `<span class="accent-swatch" style="background:rgb(${rgb.join(', ')})" aria-hidden="true"></span>` : ''}
@@ -887,7 +1271,7 @@ function renderSettings(focusKey) {
             <div class="set-label">Mise à jour Appteka TV</div>
             <div class="set-sub">Version installée : ${escapeHtml(String(call('installedUpdateVersion') || 'indisponible'))}</div>
             <div class="set-row" role="group" aria-label="Canal de mise à jour">
-                ${[['stable', 'Stable'], ['beta', 'Bêta'], ['test', 'Test']].map(([id, label]) => {
+                ${[['stable', 'Stable'], ['beta', 'Bêta'], ['test', 'Test']].filter(([id]) => allowedChannels().includes(id)).map(([id, label]) => {
                     const cur = updateChannel();
                     return `<button type="button" class="chip-toggle focusable ${cur === id ? 'on' : ''}"
                             data-k="self-update-${id}" data-act="self-update" data-channel="${id}" aria-pressed="${cur === id}">
@@ -895,7 +1279,7 @@ function renderSettings(focusKey) {
                     </button>`;
                 }).join('')}
             </div>
-            <div class="set-sub">Canal utilisé pour les mises à jour : clic sur le logo de l'accueil pour vérifier et installer.</div>`)}
+            <div class="set-sub">Au démarrage, Appteka TV se met à jour sur le canal de la version installée. Pour changer de canal : clic sur le logo de l'accueil.</div>`)}
         ${call('isTvDisplayForced') ? settingsSection('forcetv', 'Affichage TV forcé', `
             <div class="set-sub">Ce téléphone affiche l'interface TV. Réglage du téléphone : Forcer l'affichage TV.</div>
             <div class="set-row">
@@ -909,6 +1293,12 @@ function renderSettings(focusKey) {
         </div>`;
 
 
+    // Téléphone (simulation TV) : mêmes interrupteurs, sous Apparence.
+    if (IS_MOBILE) {
+        const appearance = SETTINGS_PANEL.querySelector('#set-appearance');
+        if (appearance) appearance.insertAdjacentHTML('beforeend', detailSectionsHtml());
+    }
+
     // TV : huit tuiles racines, puis une seule rubrique détaillée.
     // Les formulaires et commandes existants restent inchangés.
     if (!IS_MOBILE) {
@@ -917,7 +1307,8 @@ function renderSettings(focusKey) {
             settingsSection('display', 'Affichage TV', '<div class="set-sub">Taille des cartes et marges d’écran.</div>'));
         const appearanceBody = SETTINGS_PANEL.querySelector('#set-appearance');
         const displayBody = SETTINGS_PANEL.querySelector('#set-display');
-        if (displayBody) displayBody.insertAdjacentHTML('beforeend', `<div class="set-row set-spacing"><button type="button" class="chip-toggle focusable ${settings.splashEnabled !== false ? 'on' : ''}" data-k="splash-toggle" data-act="splash-toggle" role="switch" aria-checked="${settings.splashEnabled !== false}"><span class="dot" aria-hidden="true"></span>Splashscreen au démarrage</button></div>`);
+        if (displayBody) displayBody.insertAdjacentHTML('beforeend', `<div class="set-row set-spacing"><button type="button" class="chip-toggle focusable ${settings.splashEnabled === true ? 'on' : ''}" data-k="splash-toggle" data-act="splash-toggle" role="switch" aria-checked="${settings.splashEnabled === true}"><span class="dot" aria-hidden="true"></span>Splashscreen au démarrage</button></div>`);
+        if (displayBody) displayBody.insertAdjacentHTML('beforeend', detailSectionsHtml());
         if (appearanceBody && displayBody) {
             const sizing = appearanceBody.querySelector('.set-pair');
             if (sizing) displayBody.appendChild(sizing);
@@ -1089,9 +1480,34 @@ function classicHtml() {
         </div>`;
 }
 
+// Gonzo 02/12 : rubriques affichées sur les fiches d'application (réglage global).
+// Une rubrique désactivée disparaît entièrement de la fiche (bouton compris).
+const DETAIL_SECTIONS = [
+    ['ai', 'Résumé IA'], ['shots', 'Captures d\'écran'], ['desc', 'Description'], ['whatsnew', 'Nouveautés'],
+    ['versions', 'Versions'], ['reviews', 'Avis'], ['info', 'Informations'], ['similar', 'Apps similaires'],
+];
+function detailSectionsHtml() {
+    const hidden = Array.isArray(settings.hiddenSections) ? settings.hiddenSections : [];
+    return `<div class="set-sub set-spacing">Rubriques affichées sur les fiches d'application</div>
+        <div class="set-row set-chips">${DETAIL_SECTIONS.map(([id, label]) => {
+            const on = !hidden.includes(id);
+            return `<button type="button" class="chip-toggle focusable ${on ? 'on' : ''}" data-k="dsec-${id}" data-act="detail-section" data-dsec="${id}" role="switch" aria-checked="${on}"><span class="dot" aria-hidden="true"></span>${label}</button>`;
+        }).join('')}</div>`;
+}
+
 function onSettingsAction(b) {
+    if (b.dataset.act === 'detail-section') {
+        const id = b.dataset.dsec;
+        const hidden = Array.isArray(settings.hiddenSections) ? settings.hiddenSections.slice() : [];
+        const i = hidden.indexOf(id);
+        if (i >= 0) hidden.splice(i, 1); else hidden.push(id);
+        settings.hiddenSections = hidden;
+        saveSettings();
+        renderSettings('dsec-' + id);
+        return;
+    }
     if (b.dataset.act === 'splash-toggle') {
-        settings.splashEnabled = settings.splashEnabled === false;
+        settings.splashEnabled = settings.splashEnabled !== true; settings.splashV = 1;
         saveSettings();
         renderSettings('splash-toggle');
         return;
@@ -1103,8 +1519,9 @@ function onSettingsAction(b) {
     if (b.dataset.act === 'self-update') {
         // Gonzo 26/11 : les 3 boutons choisissent le canal (mémorisé) ; la vérification
         // se fait dans la tuile du logo et au démarrage.
-        const channel = ['stable', 'beta', 'test'].includes(b.dataset.channel) ? b.dataset.channel : 'stable';
+        const channel = allowedChannels().includes(b.dataset.channel) ? b.dataset.channel : 'stable';
         call('setUpdateChannel', channel);
+        applySkin(); // l'accent « Selon le canal » change de couleur avec le canal
         renderSettings('self-update-' + channel);
         return;
     }
@@ -1170,10 +1587,10 @@ function onSettingsAction(b) {
             setTimeout(() => { updatePairButton(); renderSettings('section-tvlink'); }, 200);
             return;
         case 'export-config': {
-            const { skin, accent, bgAnim, cardScale, margin, archs, sources, searchCats, profile } = settings;
+            const { skin, accent, bgAnim, cardScale, margin, archs, sources, filters, profile, hiddenSections } = settings;
             const json = JSON.stringify({
                 version: 1,
-                settings: { skin, accent, bgAnim, cardScale, margin, archs, sources, searchCats, profile },
+                settings: { skin, accent, bgAnim, cardScale, margin, archs, sources, filters, profile, hiddenSections },
             }, null, 2);
             if (window.Android && typeof window.Android.exportConfig === 'function') {
                 call('exportConfig', json);
@@ -1214,7 +1631,7 @@ function onSettingsAction(b) {
             break;
         case 'use-store':
             if (account.profile) {
-                window.TvStore.setProfile(account.profile.userId);
+                window.TvStore.setProfile(account.profile.userId, account.profile.name || '');
                 settingsMsg = { text: 'Ton Store est ajouté à l\'accueil.', err: false };
                 renderSettings();
             }
@@ -1304,7 +1721,7 @@ function onHeaderEnter(el) {
     else if (el === BTN_DISTRO) openHtmlManagement('apks');
     else if (el === BTN_INSTALLED) openHtmlManagement('apps');
     else if (el === BTN_PAIR) call('tvLinkShowQr');
-    else if (el === BTN_SCOPE) openPicker('search');
+    else if (el === BTN_SCOPE) openPicker('filters');
     else if (el === BTN_ADD) openPicker('rows');
     else if (el === BTN_SETTINGS) openSettings();
     else if (el === BTN_EXIT) exitApp();
@@ -1359,6 +1776,7 @@ function setupTouch() {
         if (arrow && movingKey) { e.stopPropagation(); moveRow(arrow.classList.contains('up') ? -1 : 1); return; }
         const icon = e.target.closest('.row-icon');
         if (icon && movingKey) endMove();
+        else if (icon && icon.closest('.row').dataset.key === 'store') openStoreRow();
     });
     SEARCH_BOX.addEventListener('click', () => { if (document.activeElement !== SEARCH_INPUT) startEditing(); });
     document.getElementById('picker-close').addEventListener('click', closePicker);
@@ -1377,6 +1795,7 @@ function setupFocusManagement() {
         pressTimer = null;
         const a = document.activeElement;
         if (a && a.classList.contains('row-icon')) {
+            if (a.closest('.row').dataset.key === 'store' && openStoreRow()) return;
             const c = a.closest('.row').querySelector('.app-card');
             if (c) focusCard(c);
         }
@@ -1616,7 +2035,9 @@ window.loadTvAppsJson = function (json) {
         rowData[o.key] = o.apps || [];
         rowLoading[o.key] = false;
         fillRow(o.key);
+        updateFilterRows();
         updateStatus();
+        requestLanguages();
     } catch (e) {
         console.error('Failed to parse apps', e);
     }
@@ -1630,6 +2051,7 @@ window.onCategoryError = function (key, reason) {
     rowRetries[key] = rowRetries[key] || 0;
     if (rowData[key] === undefined) rowData[key] = null;
     fillRow(key);
+    updateFilterRows();
     if (rowRetries[key] < ROW_MAX_RETRIES) {
         const attempt = ++rowRetries[key];
         setTimeout(() => {
@@ -1648,6 +2070,7 @@ window.onSearchResults = function (json) {
         searchRaw = apps || [];
         applySearchFilter();
         fillRow('search');
+        requestLanguages();
         const row = rowEl('search');
         const card = row && row.querySelector('.app-card');
         if (first && card && !overlayOpen()) focusCard(card);
@@ -1676,6 +2099,9 @@ window.TvCards = { create: createAppCard };
 
 function start() {
     applySkin();
+    // Gonzo 02/12 : canal de la version installée encore inconnu (1er lancement, mémoire vidée) :
+    // on le demande à GitHub tout de suite ; window.onInstalledChannel réapplique les couleurs.
+    if (!installedChannel()) call('aboutResolveInstalled');
     applyCardScale();
     setupFocusManagement();
     buildRows();

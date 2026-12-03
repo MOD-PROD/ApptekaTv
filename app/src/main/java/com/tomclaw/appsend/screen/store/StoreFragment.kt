@@ -172,6 +172,7 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
         val local = DeviceKinds.current(context, null)
         val known = TvTarget.known(context)
         val rows = mutableListOf<Row>()
+        val reachability = mutableListOf<Pair<Row, TvLinkSender.Connection>>()
         // Place de la section « À proximité » : après « Cet appareil » et les appareils associés.
         // Gonzo 26/11 : la recherche tourne toujours, même avec 4 appareils associés (réassocier un appareil oublié).
         val nearbyAt = if (!addMode) 1 + known.size else -1
@@ -187,8 +188,11 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
             longAction = { showIconChooser(null) })
         known.forEach { device ->
             val current = shown?.address?.tv == device.address.tv
-            rows += Row(DeviceKinds.displayName(context, device), DeviceKinds.current(context, device).icon, true, current,
+            // Gonzo 01/12 : vert seulement si l'appareil répond (vérifié à l'ouverture de la liste).
+            val row = Row(DeviceKinds.displayName(context, device), DeviceKinds.current(context, device).icon, false, current,
                 false, false, action = { if (!current) reconnect(device) }, longAction = { showDeviceSettings(device) })
+            rows += row
+            reachability += row to device
         }
         // ATV proximité (Gonzo 25/11, « 1 et 2 ») : appareils Appteka vus sur le Wi-Fi, sans QR.
         if (nearbyAt >= 0) {
@@ -252,6 +256,20 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
             }
         }
         popup.setAdapter(adapter)
+        reachability.forEach { (row, device) ->
+            kotlin.concurrent.thread(name = "device-ping", isDaemon = true) {
+                val online = com.tomclaw.appsend.target.TvReconnect.ping(device) == true
+                if (!online) return@thread
+                activity?.runOnUiThread {
+                    if (!popup.isShowing || !isAdded) return@runOnUiThread
+                    val i = rows.indexOfFirst { it === row }
+                    if (i >= 0) {
+                        rows[i] = row.copy(green = true)
+                        adapter.notifyDataSetChanged()
+                    }
+                }
+            }
+        }
         if (nearbyAt >= 0) {
             val app = context.applicationContext
             val self = TvLink.localIpv4()
