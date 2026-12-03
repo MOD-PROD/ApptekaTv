@@ -20,7 +20,7 @@
     <string name="atv_update_install_failed">Installation fehlgeschlagen: %1$s</string>
     <string name="atv_update_confirm">Bestätigen Sie die Installation im Android-Dialog, der sich öffnet.</string>
     <string name="tv_connected_to">Verbunden mit %1$s</string>
-    <string name="tv_connected_back">TV verbunden: %1$s. Zurück zum Telefon.</string>
+    <string name="tv_connected_back">Gerät verbunden: %1$s. Zurück zu diesem Gerät.</string>
     <string name="atv_internal_storage">Interner Speicher</string>
     <string name="atv_force_tv_title">TV-Ansicht erzwingen</string>
     <string name="atv_force_tv_summary">Zeigt die TV-Oberfläche auf diesem Telefon oder Tablet im Querformat. Zurück: TV-Einstellungen, Zurück zur Telefonansicht.</string>

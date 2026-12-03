@@ -60,7 +60,7 @@
     <string name="pref_title_arch_filter">Faqat mos ilovalar</string>
     <string name="pref_summary_arch_filter">Store faol qurilma (shu qurilma yoki siz boshqarayotgan qurilma) protsessorida ishlamaydigan ilovalarni yashiradi.</string>
     <string name="device_add">Qurilma qo‘shish</string>
-    <string name="tv_nearby_none">Hech qanday qurilma topilmadi. Televizorda, bir xil Wi‑Fi tarmog‘ida Appteka ni oching.</string>
+    <string name="tv_nearby_none">Hech qanday qurilma topilmadi. Boshqa qurilmada, bir xil Wi‑Fi tarmog‘ida Appteka ni oching.</string>
     <string name="local_target_title">Bu qurilmani masofadan boshqarish</string>
     <string name="local_target_switch">Boshqa qurilmaga buni boshqarishga ruxsat berish</string>
     <string name="local_target_info">Bog‘langan telefon yoki planshet bu yerga ilovalar o‘rnatishi, Fayllar, O‘rnatilganlar va Yuklab olinganlarni ko‘rishi hamda ilovalar yuborishi (Yuborish) mumkin. Ikkala qurilma bir xil Wi‑Fi tarmog‘ida bo‘lishi va bog‘lash vaqtida bu yerda Appteka ochiq bo‘lishi kerak.</string>

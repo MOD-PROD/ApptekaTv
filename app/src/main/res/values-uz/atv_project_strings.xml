@@ -110,9 +110,9 @@
     <string name="tv_not_apk">%1$s bu APK ni o\'qiy olmadi</string>
     <string name="tv_refused">%1$s rad etdi (%2$s)</string>
     <string name="tv_reconnecting">%1$s ga ulanmoqda…</string>
-    <string name="tv_reconnect_forgotten">%1$s endi bu telefonni tanimaydi: qayta ulang</string>
+    <string name="tv_reconnect_forgotten">%1$s endi bu qurilmani tanimaydi: qayta ulang</string>
     <string name="tv_reconnect_retry">%1$s ga qayta urinish</string>
-    <string name="tv_reconnect_unreachable">%1$s ga ulanib bo\'lmadi. Televizorda Appteka TV ni ochiq qoldiring, bir xil Wi-Fi da.</string>
+    <string name="tv_reconnect_unreachable">%1$s ga ulanib bo\'lmadi. O\'sha qurilmada Appteka ni ochiq qoldiring, bir xil Wi-Fi da.</string>
     <string name="tv_press_back_again">Chiqish uchun Orqaga tugmasini yana bosing</string>
     <string name="tv_install_confirm_on">%1$s da o\'rnatishni tasdiqlang</string>
     <string name="tv_download_deleted">%1$s dan o\'chirildi</string>
@@ -129,7 +129,7 @@
     <string name="tv_link_action_install">Televizorga o\'rnatish</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">%1$s ga yuborildi</string>
-    <string name="tv_link_failed">Televizor so\'rovni rad etdi.</string>
+    <string name="tv_link_failed">Qurilma so\'rovni rad etdi.</string>
     <string name="tv_link_unreachable">Televizorga ulanib bo\'lmadi. Appteka TV ochiqmi?</string>
     <string name="tv_pair_title">Televizorni ulash</string>
     <string name="tv_pair_scan">QR kodni skanerlash</string>
@@ -141,7 +141,7 @@
     <string name="tv_pair_display_code">Ulash kodi: %1$s</string>
     <string name="tv_pair_display_address">Televizor manzili: %1$s</string>
     <string name="tv_link_paired_notice">Telefon ulandi: %1$s. Agar bu siz bo\'lmasangiz, uni Sozlamalar → Telefon ulanishi bo\'limida unuting.</string>
-    <string name="tv_pair_confirm_on_tv">Televizorda ulashni qabul qiling…</string>
+    <string name="tv_pair_confirm_on_tv">Qurilmada ulashni qabul qiling…</string>
     <string name="tv_pair_confirm_title">Bu telefon ulansinmi?</string>
     <string name="tv_pair_confirm_message">%1$s Appteka TV ni boshqarmoqchi. Faqat bu sizning telefoningiz bo\'lsa qabul qiling.</string>
     <string name="tv_pair_confirm_accept">Qabul qilish</string>
@@ -166,7 +166,7 @@
     <string name="atv_update_install_failed">O\'rnatib bo\'lmadi: %1$s</string>
     <string name="atv_update_confirm">Ochiladigan Android ekranida o\'rnatishni tasdiqlang</string>
     <string name="tv_connected_to">%1$s ga ulandi</string>
-    <string name="tv_connected_back">Televizor ulangan: %1$s. Telefonga qaytish.</string>
+    <string name="tv_connected_back">Qurilma ulandi: %1$s. Bu qurilmaga qaytish.</string>
     <string name="atv_internal_storage">Ichki xotira</string>
     <string name="atv_force_tv_title">TV ko‘rinishini majburlash</string>
     <string name="atv_force_tv_summary">Ushbu telefon yoki planshetda TV interfeysini yotiq holatda ko‘rsatadi. Qaytish uchun: TV sozlamalari, Telefon ko‘rinishiga qaytish.</string>

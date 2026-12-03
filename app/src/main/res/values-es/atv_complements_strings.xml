@@ -60,7 +60,7 @@
     <string name="pref_title_arch_filter">Solo apps compatibles</string>
     <string name="pref_summary_arch_filter">El Store oculta las apps que no funcionan con el procesador del dispositivo activo (este o el que controlas).</string>
     <string name="device_add">Añadir un dispositivo</string>
-    <string name="tv_nearby_none">No se encontró ningún dispositivo. Abre Appteka en la TV, en la misma Wi‑Fi.</string>
+    <string name="tv_nearby_none">No se encontró ningún dispositivo. Abre Appteka en el otro dispositivo, en la misma Wi‑Fi.</string>
     <string name="local_target_title">Controlar este dispositivo a distancia</string>
     <string name="local_target_switch">Permitir que otro dispositivo controle este</string>
     <string name="local_target_info">Un móvil o tableta vinculado puede instalar apps aquí, explorar Archivos, Instaladas y Descargadas, y enviar apps (Enviar a). Ambos dispositivos deben estar en la misma Wi‑Fi y Appteka debe estar abierta aquí durante la vinculación.</string>

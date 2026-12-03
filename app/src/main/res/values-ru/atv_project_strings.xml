@@ -110,9 +110,9 @@
     <string name="tv_not_apk">%1$s не удалось прочитать этот APK</string>
     <string name="tv_refused">%1$s отклонил (%2$s)</string>
     <string name="tv_reconnecting">Подключение к %1$s…</string>
-    <string name="tv_reconnect_forgotten">%1$s больше не знает этот телефон: свяжите заново</string>
+    <string name="tv_reconnect_forgotten">%1$s больше не знает это устройство: свяжите заново</string>
     <string name="tv_reconnect_retry">Повторить %1$s</string>
-    <string name="tv_reconnect_unreachable">%1$s недоступен. Держите Appteka TV открытым на ТВ, в той же сети Wi-Fi.</string>
+    <string name="tv_reconnect_unreachable">%1$s недоступно. Держите Appteka открытым на этом устройстве, в той же сети Wi-Fi.</string>
     <string name="tv_press_back_again">Нажмите «Назад» ещё раз для выхода</string>
     <string name="tv_install_confirm_on">Подтвердите установку на %1$s</string>
     <string name="tv_download_deleted">Удалено с %1$s</string>
@@ -129,7 +129,7 @@
     <string name="tv_link_action_install">Установить на ТВ</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">Отправлено на %1$s</string>
-    <string name="tv_link_failed">ТВ отклонил запрос.</string>
+    <string name="tv_link_failed">Устройство отклонило запрос.</string>
     <string name="tv_link_unreachable">ТВ недоступен. Appteka TV открыт?</string>
     <string name="tv_pair_title">Связать ТВ</string>
     <string name="tv_pair_scan">Сканировать QR-код</string>
@@ -141,7 +141,7 @@
     <string name="tv_pair_display_code">Код связывания: %1$s</string>
     <string name="tv_pair_display_address">Адрес ТВ: %1$s</string>
     <string name="tv_link_paired_notice">Телефон связан: %1$s. Если это были не вы, удалите его в Настройки → Связь с телефоном.</string>
-    <string name="tv_pair_confirm_on_tv">Примите связывание на ТВ…</string>
+    <string name="tv_pair_confirm_on_tv">Примите связывание на устройстве…</string>
     <string name="tv_pair_confirm_title">Связать этот телефон?</string>
     <string name="tv_pair_confirm_message">%1$s хочет управлять Appteka TV. Принимайте, только если это ваш телефон.</string>
     <string name="tv_pair_confirm_accept">Принять</string>
@@ -166,7 +166,7 @@
     <string name="atv_update_install_failed">Установка невозможна: %1$s</string>
     <string name="atv_update_confirm">Подтвердите установку на открывшемся экране Android</string>
     <string name="tv_connected_to">Подключено к %1$s</string>
-    <string name="tv_connected_back">ТВ подключён: %1$s. Вернуться к телефону.</string>
+    <string name="tv_connected_back">Устройство подключено: %1$s. Вернуться к этому устройству.</string>
     <string name="atv_internal_storage">Внутренняя память</string>
     <string name="atv_force_tv_title">Принудительный режим ТВ</string>
     <string name="atv_force_tv_summary">Показывает интерфейс ТВ на этом телефоне или планшете в альбомной ориентации. Чтобы вернуться: настройки ТВ, «Вернуться к виду телефона».</string>

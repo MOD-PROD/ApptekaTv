@@ -13,6 +13,6 @@
     <string name="tv_link_action_install">Auf dem TV installieren</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">An %1$s gesendet</string>
-    <string name="tv_link_failed">Der TV hat die Anfrage abgelehnt.</string>
+    <string name="tv_link_failed">Das Gerät hat die Anfrage abgelehnt.</string>
     <string name="tv_link_unreachable">Gerät nicht erreichbar. Ist Appteka darauf geöffnet, im selben WLAN?</string>
 </resources>

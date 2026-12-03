@@ -45,7 +45,7 @@ object TvTarget {
             if (connection == null) editor.remove(KEY) else editor.putString(KEY, encode(connection))
             if (connection != null) {
                 editor.putString(KEY_LAST, encode(connection))
-                editor.putString(KEY_KNOWN, encodeAll(knownList(context).filter { it.address.tv != connection.address.tv } + connection))
+                editor.putString(KEY_KNOWN, encodeAll(knownList(context).filter { !sameDevice(it, connection) } + connection))
             }
             editor.apply()
         }
@@ -61,7 +61,7 @@ object TvTarget {
         runCatching {
             preferences(context).edit()
                 .putString(KEY_LAST, encode(connection))
-                .putString(KEY_KNOWN, encodeAll(knownList(context).filter { it.address.tv != connection.address.tv } + connection))
+                .putString(KEY_KNOWN, encodeAll(knownList(context).filter { !sameDevice(it, connection) } + connection))
                 .apply()
         }
     }
@@ -109,8 +109,15 @@ object TvTarget {
         val list = knownList(context)
         // Association faite avant cette version : seule la dernière TV était gardée.
         val last = runCatching { read(context, KEY_LAST) }.getOrNull()
-        return if (last != null && list.none { it.address.tv == last.address.tv }) listOf(last) + list else list
+        val all = if (last != null && list.none { it.address.tv == last.address.tv }) listOf(last) + list else list
+        // Gonzo 03/12 : un appareil réinstallé (ou aux données effacées) revient avec un nouvel
+        // identifiant à la même adresse ; l'ancienne entrée, morte, faisait un doublon. On garde la plus récente.
+        return all.asReversed().distinctBy { "${it.address.host}:${it.address.port}" }.asReversed()
     }
+
+    /** Même appareil : même identifiant, ou même adresse (l'ancienne entrée est périmée). */
+    private fun sameDevice(a: TvLinkSender.Connection, b: TvLinkSender.Connection) =
+        a.address.tv == b.address.tv || (a.address.host == b.address.host && a.address.port == b.address.port)
 
     private fun knownList(context: Context): List<TvLinkSender.Connection> = runCatching {
         val array = org.json.JSONArray(preferences(context).getString(KEY_KNOWN, null) ?: return emptyList())

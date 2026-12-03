@@ -60,7 +60,7 @@
     <string name="pref_title_arch_filter">Только совместимые приложения</string>
     <string name="pref_summary_arch_filter">Store скрывает приложения, которые не работают на процессоре активного устройства (этого или того, которым вы управляете).</string>
     <string name="device_add">Добавить устройство</string>
-    <string name="tv_nearby_none">Устройства не найдены. Откройте Appteka на ТВ в той же сети Wi‑Fi.</string>
+    <string name="tv_nearby_none">Устройства не найдены. Откройте Appteka на другом устройстве в той же сети Wi‑Fi.</string>
     <string name="local_target_title">Удалённое управление этим устройством</string>
     <string name="local_target_switch">Разрешить другому устройству управлять этим</string>
     <string name="local_target_info">Связанный телефон или планшет может устанавливать сюда приложения, просматривать Файлы, Установленные и Загруженные и отправлять приложения (Отправить на). Оба устройства должны быть в одной сети Wi‑Fi, а Appteka должен быть открыт здесь во время связывания.</string>

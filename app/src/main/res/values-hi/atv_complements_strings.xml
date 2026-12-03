@@ -60,7 +60,7 @@
     <string name="pref_title_arch_filter">केवल संगत ऐप</string>
     <string name="pref_summary_arch_filter">Store उन ऐप को छिपाता है जो सक्रिय डिवाइस (यह डिवाइस या जिसे आप नियंत्रित करते हैं) के प्रोसेसर पर नहीं चलते।</string>
     <string name="device_add">डिवाइस जोड़ें</string>
-    <string name="tv_nearby_none">कोई डिवाइस नहीं मिला। उसी Wi‑Fi पर टीवी में Appteka खोलें।</string>
+    <string name="tv_nearby_none">कोई डिवाइस नहीं मिला। उसी Wi‑Fi पर दूसरे डिवाइस में Appteka खोलें।</string>
     <string name="local_target_title">इस डिवाइस को दूर से नियंत्रित करें</string>
     <string name="local_target_switch">किसी दूसरे डिवाइस को इसे नियंत्रित करने दें</string>
     <string name="local_target_info">जुड़ा हुआ फ़ोन या टैबलेट यहाँ ऐप इंस्टॉल कर सकता है, फ़ाइलें, इंस्टॉल किए गए और डाउनलोड किए गए देख सकता है और ऐप भेज सकता है (इसे भेजें)। दोनों डिवाइस एक ही Wi‑Fi पर होने चाहिए और जोड़ते समय यहाँ Appteka खुला होना चाहिए।</string>
