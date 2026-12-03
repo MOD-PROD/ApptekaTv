@@ -3,9 +3,12 @@ package com.tomclaw.appsend.screen.tv
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
@@ -14,9 +17,14 @@ import androidx.core.view.WindowInsetsCompat
  * L'interface TV est posée dans un cadre au format 16/9, centré sur fond noir,
  * comme un vrai écran de TV : largeur maximale disponible, hauteur = largeur × 9/16
  * (ou l'inverse si la hauteur limite). Les barres système ne recouvrent plus l'interface.
+ * Le bouton ✕ en haut à droite du cadre ramène au mode normal (Appteka du téléphone).
  */
 @SuppressLint("ViewConstructor")
-class TvAspectFrame(context: Context, private val content: View) : ViewGroup(context) {
+class TvAspectFrame(
+    context: Context,
+    private val content: View,
+    onClose: () -> Unit,
+) : ViewGroup(context) {
 
     private val density = resources.displayMetrics.density
     private val bezel = (BEZEL_DP * density).toInt()
@@ -31,9 +39,28 @@ class TvAspectFrame(context: Context, private val content: View) : ViewGroup(con
         addView(content, FrameLayout.LayoutParams(MATCH, MATCH))
     }
 
+    /** Bouton ✕ en haut à droite du cadre : quitte l'affichage TV forcé (retour au mode normal). */
+    private val closeButton = TextView(context).apply {
+        text = "\u2715"
+        setTextColor(0xffffffff.toInt())
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
+        gravity = Gravity.CENTER
+        isFocusable = false
+        contentDescription = "Fermer l'affichage TV"
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(0xffd32f2f.toInt())
+            setStroke((2 * density).toInt(), 0xff000000.toInt())
+        }
+        elevation = 4 * density
+        setOnClickListener { onClose() }
+    }
+    private val closeSize = (CLOSE_DP * density).toInt()
+
     init {
         setBackgroundColor(0xff000000.toInt())
         addView(frame)
+        addView(closeButton)
         ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -62,6 +89,8 @@ class TvAspectFrame(context: Context, private val content: View) : ViewGroup(con
             MeasureSpec.makeMeasureSpec(innerW + 2 * bezel, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(innerH + 2 * bezel, MeasureSpec.EXACTLY)
         )
+        val closeSpec = MeasureSpec.makeMeasureSpec(closeSize, MeasureSpec.EXACTLY)
+        closeButton.measure(closeSpec, closeSpec)
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
@@ -70,13 +99,19 @@ class TvAspectFrame(context: Context, private val content: View) : ViewGroup(con
         val left = paddingLeft + (areaW - frame.measuredWidth) / 2
         val top = paddingTop + (areaH - frame.measuredHeight) / 2
         frame.layout(left, top, left + frame.measuredWidth, top + frame.measuredHeight)
+        // Centré sur le coin haut droit du cadre, sans sortir de la zone visible.
+        val right = left + frame.measuredWidth
+        val cl = (right - closeSize / 2).coerceAtMost(r - l - paddingRight - closeSize)
+        val ct = (top - closeSize / 2).coerceAtLeast(paddingTop)
+        closeButton.layout(cl, ct, cl + closeSize, ct + closeSize)
     }
 
     private companion object {
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val BEZEL_DP = 6f
-        const val MARGIN_DP = 4f
+        const val MARGIN_DP = 16f
         const val RADIUS_DP = 8f
+        const val CLOSE_DP = 28f
         const val BEZEL_COLOR = 0xff1b1b1f.toInt()
         const val EDGE_COLOR = 0xff5a5a62.toInt()
     }
