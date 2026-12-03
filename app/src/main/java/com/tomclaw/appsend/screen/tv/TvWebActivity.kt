@@ -153,7 +153,12 @@ class TvWebActivity : AppCompatActivity() {
 
         webView = WebView(this)
         webView.setBackgroundColor(0xff050507.toInt())
-        setContentView(webView)
+        // Gonzo 03/12 : affichage TV forcé sur téléphone/tablette → cadre 16/9 comme un écran de TV.
+        if (isTvDisplayForced() && !isRealTvDevice()) {
+            setContentView(TvAspectFrame(this, webView))
+        } else {
+            setContentView(webView)
+        }
         webView.requestFocus()
 
         setupWebView()
