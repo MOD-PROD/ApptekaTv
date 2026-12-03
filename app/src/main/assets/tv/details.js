@@ -550,6 +550,11 @@
         }
     }
 
+    function focusInReviews() {
+        const block = root.querySelector('#reviews-block');
+        return !!(block && block.contains(document.activeElement));
+    }
+
     window.onReviews = function (json) {
         const o = typeof json === 'string' ? JSON.parse(json) : json;
         if (!data || String(o.id) !== String(data.id) || rv.id !== data.id) return;
@@ -558,8 +563,9 @@
         rv.reviews = rv.reviews.concat(fresh);
         rv.reviewsLoading = false;
         if (!fresh.length) rv.reviewsMore = false;
-        // la sélection passe au 1er avis ajouté
-        renderReviews(fresh.length ? `rv-${fresh[0].rateId || ''}-${fresh[0].time || ''}` : null);
+        // la sélection passe au 1er avis ajouté, seulement si elle était déjà dans la rubrique
+        // (« Voir plus d'avis ») : le chargement automatique ne vole plus le focus.
+        renderReviews(fresh.length && focusInReviews() ? `rv-${fresh[0].rateId || ''}-${fresh[0].time || ''}` : null);
     };
 
     window.onReviewsError = function (json) {
@@ -579,7 +585,7 @@
         rv.chat = (rv.chat || []).concat(fresh);
         rv.chatLoading = false;
         if (!fresh.length) rv.chatMore = false;
-        renderReviews(!firstPage && fresh.length ? 'msg-' + fresh[0].msgId : null);
+        renderReviews(!firstPage && fresh.length && focusInReviews() ? 'msg-' + fresh[0].msgId : null);
     };
 
     window.onDiscussionError = function (json) {
@@ -606,9 +612,13 @@
     window.onVersionInfo = function (json) {
         const v = typeof json === 'string' ? JSON.parse(json) : json;
         versionInfo[String(v.id)] = v;
-        // regroupe les rafraîchissements (une réponse par version)
+        // Gonzo 03/12 : un seul rafraîchissement quand toutes les réponses sont là. Avant, la
+        // liste (triée et filtrée par architecture) se redessinait à chaque réponse : sa hauteur
+        // changeait sans arrêt et la rubrique Avis, juste dessous, sautait (« ça clignote »).
+        // Filet de sécurité : rendu après 2,5 s sans nouvelle réponse.
         clearTimeout(versionsRenderTimer);
-        versionsRenderTimer = setTimeout(() => renderVersions(), 120);
+        const waiting = data && data.versions && data.versions.some(x => !versionInfo[String(x.id)]);
+        versionsRenderTimer = setTimeout(() => renderVersions(), waiting ? 2500 : 0);
     };
 
     // ------------------------------------------------------------ actions
