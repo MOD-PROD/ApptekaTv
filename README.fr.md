@@ -71,15 +71,20 @@ Les versions peuvent différer selon le canal. Une version Test plus récente ne
 | **Catégorie par défaut selon l'appareil** : rubrique TV seule sur une vraie TV ou box, toutes les catégories sur téléphone et tablette | TV, téléphone, tablette |
 | **Couleur par canal** : Test en jaune, Beta en vert, Stable en bleu (couleur d'accent par défaut, logo, fenêtres de mise à jour) | TV, téléphone |
 | **Icône de lancement et bannière Android TV à la couleur du canal**, fixées à la compilation (Beta et Stable sont recompilés lors de la promotion) | TV, téléphone |
+| Bannière Android TV : **fond gris d'origine** conservé, seul le nouveau logo à bulles prend la couleur du canal | TV |
 | Tuile **À propos** : logo et gélules aux couleurs du canal installé ; un appui sur une gélule lance **directement la recherche de mise à jour**, la gélule devient le bouton d'installation quand une MAJ existe ; mise à jour automatique limitée au canal installé | TV |
 | **Filtres de contenu** (bouton entonnoir) : Open source, Exclusive et **5 zones de langue** (Europe, Russie et ex-URSS, Moyen-Orient et Afrique du Nord, Asie, Afrique ; l'anglais compte dans toutes les zones). Chaque filtre : désactivé, filtre l'affichage ou rangée dédiée. La recherche reste limitée aux catégories cochées dans « + » | TV |
-| Rubrique **Avis** de la fiche : tous les avis et la **discussion** (onglets), navigables à la télécommande, avec chargement des pages suivantes | TV |
+| Rubrique **Versions** de la fiche : les plus récentes toujours en haut, sans bouton de tri ; le filtre suit Paramètres › Compatibilité APK | TV |
+| Rubrique **Avis** de la fiche : avis affichés directement sous les notes (étoiles, auteur, date), sans boutons, sans clignotement au chargement | TV |
+| Navigation haut/bas plus naturelle dans toute la fiche à la télécommande | TV |
 | **Stores** : bouton **TV / Global** sur chaque store (TV par défaut, mémorisé par store), bouton **Afficher / Supprimer de l'accueil**, **une seule tuile par appli** (version la plus récente) | TV |
 | Chaîne d'accueil « Mises à jour disponibles » **sans les applis système** | TV |
 | Bulles de message et toasts **accordés au thème** (Glass, Neuro) | TV |
 | Plus de rectangle de couleur d'accent derrière les **boutons ronds** au focus | TV |
 | Écran de démarrage (splash) **désactivé par défaut**, réactivable dans Paramètres › Affichage | TV |
-| Nouvelle **icône d'appareil TV** (TV à antenne avec logo Android) | téléphone, tablette |
+| Nouvelles **icônes d'appareil TV et TV box** (TV à antenne avec logo Android, box avec télécommande) | téléphone, tablette |
+| **Forcer l'affichage TV** sur téléphone ou tablette : interface TV dans un **cadre 16/9** centré avec bandes noires, et bouton **✕** pour revenir au mode normal | téléphone, tablette |
+| **Traductions complétées** : textes manquants ajoutés dans les 14 langues du téléphone et textes de l'interface TV qui restaient en français | tous |
 | Release Stable : APK universel **et un APK par architecture** (arm64-v8a, armeabi-v7a, x86_64), à partir de la prochaine Stable | — |
 
 Ces nouveautés sont compilées (versions Test) mais pas encore toutes vérifiées sur une vraie TV.

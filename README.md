@@ -81,15 +81,20 @@ Test builds may contain bugs. A newer Test build cannot always be replaced by an
 | **Default category per device type**: only the TV section on a real TV or box, every category on phones and tablets | TV, phone, tablet |
 | **Color per channel**: Test in yellow, Beta in green, Stable in blue (default accent color, logo, update windows) | TV, phone |
 | **Launcher icon and Android TV banner in the channel color**, set at build time (Beta and Stable are rebuilt when promoted) | TV, phone |
+| Android TV banner keeps its **original grey background**; only the new bubble logo takes the channel color | TV |
 | **About** tile: logo and pills in the installed channel's color; pressing a pill **starts the update check right away**, and the pill turns into the install button when an update exists; automatic updates stay on the installed channel | TV |
 | **Content filters** (funnel button): Open source, Exclusive and **5 language zones** (Europe, Russia and former USSR, Middle East and North Africa, Asia, Africa; English counts in every zone). Each filter: off, filters the display, or its own row. Search stays limited to the categories ticked in "+" | TV |
-| App details **Reviews** section: all reviews and the **discussion** (tabs), browsable with the remote, with paging | TV |
+| App details **Versions** section: newest always on top, no sort buttons; the filter follows Settings › APK compatibility | TV |
+| App details **Reviews** section: reviews shown directly under the ratings (stars, author, date), no buttons, no flicker while loading | TV |
+| More natural up/down remote navigation across the whole details page | TV |
 | **Stores**: **TV / Global** button on each store (TV by default, remembered per store), **Show / Remove from home** button, **one tile per app** (latest version) | TV |
 | "Updates available" home channel **without system apps** | TV |
 | Message bubbles and toasts **match the theme** (Glass, Neuro) | TV |
 | No more accent-colored rectangle behind **round buttons** on focus | TV |
 | Startup splash **off by default**, can be turned on in Settings › Display | TV |
-| New **TV device icon** (TV with antenna and Android logo) | phone, tablet |
+| New **TV and TV box device icons** (TV with antenna and Android logo, box with remote) | phone, tablet |
+| **Force TV display** on a phone or tablet: TV interface in a centered **16:9 frame** with black bars, and an **✕** button to return to normal mode | phone, tablet |
+| **Translations completed**: missing strings added in the 14 phone languages, and TV interface strings that were still in French | all |
 | Stable release: universal APK **plus one APK per architecture** (arm64-v8a, armeabi-v7a, x86_64), from the next Stable on | — |
 
 These changes are compiled (Test builds) but not all of them have been checked on a real TV yet.
