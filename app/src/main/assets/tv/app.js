@@ -203,6 +203,7 @@ const deviceAbis = (function () {
 
 const TvArch = {
     deviceAbis,
+    all: ALL_ABIS.map(x => x[0]),
     allowed() { return settings.archs || deviceAbis.concat(['universal']); },
     // Une app sans architecture déclarée (anciennes fiches) reste visible
     isAllowed(abis) {

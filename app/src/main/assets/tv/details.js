@@ -16,13 +16,6 @@
     let confirmRisk = false; // 2e appui requis si app suspecte
     let versionInfo = {};    // id -> {abi, time} (chargé à la demande)
     let versionsRequestedFor = null;
-    const vprefs = (function () {
-        try { return JSON.parse((window.Android && window.Android.getPref && window.Android.getPref('versions')) || '{}') || {}; }
-        catch (e) { return {}; }
-    })();
-    function saveVprefs() {
-        try { if (window.Android && window.Android.setPref) window.Android.setPref('versions', JSON.stringify(vprefs)); } catch (e) { /* */ }
-    }
     let viewerShots = [], viewerIndex = 0;
 
     const A = () => window.Android || {};
@@ -166,7 +159,7 @@
         if (whatsNew) html.push(section('whatsnew', 'Nouveautés', `<div class="d-text">${esc(whatsNew)}</div>`, { focusBody: true }));
 
         if (d.versions && d.versions.length) {
-            html.push(section('versions', 'Versions <span class="sec-count" id="versions-count"></span>',
+            html.push(section('versions', 'Versions <span class="sec-count" id="versions-count"></span><span class="sec-count" id="versions-compat" hidden> · <span>Compatibles seulement</span></span>',
                 '<div id="versions-block"></div>'));
         }
 
@@ -374,6 +367,15 @@
         return window.TvArch ? window.TvArch.isAllowed(info.abi) : true;
     }
 
+    // Filtre actif quand Paramètres › Compatibilité APK n'autorise pas toutes les architectures
+    function archFilterOn() {
+        const T = window.TvArch;
+        if (!T || typeof T.allowed !== 'function') return false;
+        const allowed = T.allowed() || [];
+        const all = (T.all || []).concat(['universal']);
+        return !all.length || all.some(a => !allowed.includes(a));
+    }
+
     function fmtAbi(abi) {
         if (!abi || !abi.length) return '';
         const short = { 'arm64-v8a': 'ARM64', 'armeabi-v7a': 'ARM32', 'armeabi': 'ARM', 'x86_64': 'x86_64', 'x86': 'x86', 'universal': 'Universelle' };
@@ -387,28 +389,23 @@
         const keep = focusKey || (a && block.contains(a) ? a.dataset.fk : null);
         const installedCode = state && state.installedVersionCode >= 0 ? state.installedVersionCode : null;
 
-        let list = data.versions.slice();
-        if (vprefs.recent) {
-            list.sort((x, y) => {
-                const tx = (versionInfo[x.id] || {}).time, ty = (versionInfo[y.id] || {}).time;
-                if (tx && ty && tx !== ty) return ty - tx;
-                return y.code - x.code;
-            });
-        }
-        const total = list.length;
-        const pending = list.some(v => !versionInfo[v.id]);
-        if (vprefs.compat) list = list.filter(v => versionCompatible(v) !== false);
+        // Gonzo 03/12 : plus récentes toujours en haut, plus de bouton de tri ni de bouton
+        // « Compatibles seulement ». Le filtre suit Paramètres › Compatibilité APK et son état
+        // s'affiche dans le titre : « Versions (x) · Compatibles seulement ».
+        const list0 = data.versions.slice().sort((x, y) => {
+            const tx = (versionInfo[x.id] || {}).time, ty = (versionInfo[y.id] || {}).time;
+            if (tx && ty && tx !== ty) return ty - tx;
+            return y.code - x.code;
+        });
+        const total = list0.length;
+        const pending = list0.some(v => !versionInfo[v.id]);
+        const compatOn = archFilterOn();
+        const list = compatOn ? list0.filter(v => versionCompatible(v) !== false) : list0;
         const hidden = total - list.length;
 
         block.innerHTML = `
-            <div class="v-head">
-              <div class="v-tools">
-                <button class="mini-btn focusable ${vprefs.recent ? 'on' : ''}" data-fk="v-sort" data-action="v-sort">↓ Plus récentes en haut</button>
-                <button class="mini-btn focusable ${vprefs.compat ? 'on' : ''}" data-fk="v-compat" data-action="v-compat">✓ Compatibles seulement</button>
-              </div>
-            </div>
-            ${vprefs.compat && pending ? '<div class="d-more" style="margin-bottom:8px">Vérification des architectures…</div>' : ''}
-            ${hidden && vprefs.compat ? `<div class="d-more" style="margin-bottom:8px">${hidden} version(s) incompatible(s) masquée(s)</div>` : ''}
+            ${compatOn && pending ? '<div class="d-more" style="margin-bottom:8px">Vérification des architectures…</div>' : ''}
+            ${hidden ? `<div class="d-more" style="margin-bottom:8px">${hidden} version(s) incompatible(s) masquée(s)</div>` : ''}
             <div class="versions">${list.map(v => {
                 const info = versionInfo[v.id] || {};
                 const comp = versionCompatible(v);
@@ -426,7 +423,9 @@
             }).join('')}</div>`;
 
         const count = root.querySelector('#versions-count');
-        if (count) count.textContent = `(${list.length}${hidden ? ' / ' + total : ''})`;
+        if (count) count.textContent = `(${list.length})`;
+        const compatTag = root.querySelector('#versions-compat');
+        if (compatTag) compatTag.hidden = !compatOn;
         block.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => onAction(b.dataset.action)));
         block.querySelectorAll('.version').forEach(v => v.addEventListener('click', () => {
             if (v.dataset.version !== String(data.id)) open(v.dataset.version);
@@ -749,10 +748,6 @@
             case 'msg-more': requestDiscussion(); renderReviews('msg-more'); break;
             case 'author': if (window.TvAuthor) window.TvAuthor.open(d.authorId, d.author); break;
             case 'translate': onTranslateClick(); break;
-            case 'v-sort':
-                vprefs.recent = !vprefs.recent; saveVprefs(); renderVersions('v-sort'); break;
-            case 'v-compat':
-                vprefs.compat = !vprefs.compat; saveVprefs(); renderVersions('v-compat'); break;
             case 'fav':
                 if (window.TvFavorites) {
                     window.TvFavorites.toggle({
@@ -838,8 +833,13 @@
             const e = el.getBoundingClientRect();
             const ex = e.left + e.width / 2, ey = e.top + e.height / 2;
             let main, cross;
-            if (dir === 'down') { if (e.top < r.bottom - 4) continue; main = e.top - r.bottom; cross = Math.abs(ex - cx); }
-            else if (dir === 'up') { if (e.bottom > r.top + 4) continue; main = r.top - e.bottom; cross = Math.abs(ex - cx); }
+            // Haut/bas : écart horizontal entre les deux éléments (0 s'ils se chevauchent), pas
+            // entre leurs centres. Sinon un titre ou une carte pleine largeur « saute » les petits
+            // boutons alignés à gauche (onglets Avis / Discussion / Écrire, Gonzo 03/12).
+            const gapX = Math.max(0, e.left - r.right, r.left - e.right);
+            const tie = Math.abs(e.left - r.left) * 0.05;
+            if (dir === 'down') { if (e.top < r.bottom - 4) continue; main = e.top - r.bottom; cross = gapX * 2 + tie; }
+            else if (dir === 'up') { if (e.bottom > r.top + 4) continue; main = r.top - e.bottom; cross = gapX * 2 + tie; }
             else if (dir === 'right') {
                 if (e.left < r.right - 4) continue;
                 if (e.bottom < r.top || e.top > r.bottom) continue; // même ligne
