@@ -153,7 +153,12 @@ class TvWebActivity : AppCompatActivity() {
 
         webView = WebView(this)
         webView.setBackgroundColor(0xff050507.toInt())
-        setContentView(webView)
+        // Gonzo 03/12 : affichage TV forcé sur téléphone/tablette → cadre 16/9 comme un écran de TV.
+        if (isTvDisplayForced() && !isRealTvDevice()) {
+            setContentView(TvAspectFrame(this, webView) { exitForcedTvDisplay() })
+        } else {
+            setContentView(webView)
+        }
         webView.requestFocus()
 
         setupWebView()
@@ -163,6 +168,16 @@ class TvWebActivity : AppCompatActivity() {
         handleInvite(intent)
         if (savedInstanceState == null) handleChannelOpen(intent)
         setupHomeChannels()
+    }
+
+    /** ATV : quitte l'affichage TV forcé et rouvre l'Appteka du téléphone. */
+    private fun exitForcedTvDisplay() {
+        setTvDisplayForced(false)
+        startActivity(
+            com.tomclaw.appsend.screen.home.createHomeActivityIntent(this)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        finish()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -1642,14 +1657,7 @@ class TvWebActivity : AppCompatActivity() {
 
         /** ATV : quitte l'affichage TV forcé et rouvre l'Appteka du téléphone. */
         @JavascriptInterface
-        fun exitTvDisplay(): Unit = runOnUiThread {
-            setTvDisplayForced(false)
-            startActivity(
-                com.tomclaw.appsend.screen.home.createHomeActivityIntent(this@TvWebActivity)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            )
-            finish()
-        }
+        fun exitTvDisplay(): Unit = runOnUiThread { exitForcedTvDisplay() }
 
         /** Ouvre un écran de l'interface classique (fonctions pas encore en HTML). */
         @JavascriptInterface
