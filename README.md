@@ -106,8 +106,8 @@ The TV interface is designed for comfortable use on a large screen, with attenti
 | Glass Dark | Glass Light |
 |:---:|:---:|
 | <img src="art/themes/glass-dark.jpg" alt="Glass Dark theme" width="100%"> | <img src="art/themes/glass-light.jpg" alt="Glass Light theme" width="100%"> |
-| **Neuro Light** | |
-| <img src="art/themes/neuro-light.jpg" alt="Neuro Light theme" width="100%"> | |
+| **Neuro Dark** | **Neuro Light** |
+| <img src="art/themes/neuro-dark.jpg" alt="Neuro Dark theme" width="100%"> | <img src="art/themes/neuro-light.jpg" alt="Neuro Light theme" width="100%"> |
 
 *Screenshots taken on a real TV (Android TV box, 1920 × 1080). The theme is chosen in TV Settings; the accent color is set separately.*
 
