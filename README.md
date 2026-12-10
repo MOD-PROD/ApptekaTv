@@ -103,6 +103,14 @@ These changes are compiled (Test builds) but not all of them have been checked o
 
 The TV interface is designed for comfortable use on a large screen, with attention to visual quality, responsiveness and usability. Four themes (Neuro Dark, Neuro Light, Glass Dark and Glass Light) and customizable accent colors are available; the remote-control focus outline uses the accent color.
 
+| Glass Dark | Glass Light |
+|:---:|:---:|
+| <img src="art/themes/glass-dark.jpg" alt="Glass Dark theme" width="100%"> | <img src="art/themes/glass-light.jpg" alt="Glass Light theme" width="100%"> |
+| **Neuro Light** | |
+| <img src="art/themes/neuro-light.jpg" alt="Neuro Light theme" width="100%"> | |
+
+*Screenshots taken on a real TV (Android TV box, 1920 × 1080). The theme is chosen in TV Settings; the accent color is set separately.*
+
 ## Differences from Appteka
 
 | | Appteka | Appteka TV |
