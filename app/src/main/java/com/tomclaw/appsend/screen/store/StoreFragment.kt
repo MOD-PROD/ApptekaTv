@@ -168,10 +168,12 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
         val shown = connection
         data class Row(val label: String, val icon: Int, val green: Boolean, val checked: Boolean, val plus: Boolean,
                        val divider: Boolean, val action: () -> Unit, val longAction: (() -> Unit)? = null,
-                       val header: Boolean = false, val offline: Boolean = false)
+                       val header: Boolean = false, val offline: Boolean = false,
+                       val hidden: Boolean = false)
         val local = DeviceKinds.current(context, null)
         val known = TvTarget.known(context)
         val rows = mutableListOf<Row>()
+        fun shownRows() = rows.filter { !it.hidden }
         val reachability = mutableListOf<Pair<Row, TvLinkSender.Connection>>()
         // Place de la section « À proximité » : après « Cet appareil » et les appareils associés.
         // Gonzo 26/11 : la recherche tourne toujours, même avec 4 appareils associés (réassocier un appareil oublié).
@@ -189,8 +191,11 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
         known.forEach { device ->
             val current = shown?.address?.tv == device.address.tv
             // Gonzo 01/12 : vert seulement si l'appareil répond (vérifié à l'ouverture de la liste).
+            // Gonzo 10/12 : un appareil hors ligne n'apparaît plus ; il est montré dès qu'il répond
+            // (sauf l'appareil actuellement choisi, toujours visible).
             val row = Row(DeviceKinds.displayName(context, device), DeviceKinds.current(context, device).icon, false, current,
-                false, false, action = { if (!current) reconnect(device) }, longAction = { showDeviceSettings(device) })
+                false, false, action = { if (!current) reconnect(device) }, longAction = { showDeviceSettings(device) },
+                hidden = !current)
             rows += row
             reachability += row to device
         }
@@ -211,11 +216,11 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
         popup.width = (280 * density).toInt()
         popup.isModal = true
         val adapter = object : android.widget.BaseAdapter() {
-            override fun getCount() = rows.size
-            override fun getItem(position: Int) = rows[position]
+            override fun getCount() = shownRows().size
+            override fun getItem(position: Int) = shownRows()[position]
             override fun getItemId(position: Int) = position.toLong()
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val row = rows[position]
+                val row = shownRows()[position]
                 val pad = (16 * density).toInt()
                 val color = if (row.green) CONNECTED_GREEN else tint
                 val line = android.widget.LinearLayout(parent.context).apply {
@@ -244,8 +249,6 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
                         textSize = 18f
                     })
                 }
-                // Gonzo 10/12 : appareil associé qui ne répond pas = grisé « hors ligne » (appui long → Supprimer).
-                if (row.offline) line.alpha = 0.5f
                 if (!row.divider) return line
                 return android.widget.LinearLayout(parent.context).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
@@ -265,7 +268,11 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
                     if (!popup.isShowing || !isAdded) return@runOnUiThread
                     val i = rows.indexOfFirst { it === row }
                     if (i >= 0) {
-                        rows[i] = if (online) row.copy(green = true) else row.copy(offline = true)
+                        rows[i] = when {
+                            online -> row.copy(green = true, hidden = false)
+                            row.checked -> row.copy(offline = true)
+                            else -> row
+                        }
                         adapter.notifyDataSetChanged()
                     }
                 }
@@ -302,13 +309,14 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
             }
         }
         popup.setOnItemClickListener { _, _, position, _ ->
-            if (rows[position].header) return@setOnItemClickListener
+            val row = shownRows().getOrNull(position) ?: return@setOnItemClickListener
+            if (row.header) return@setOnItemClickListener
             popup.dismiss()
-            rows[position].action()
+            row.action()
         }
         popup.show()
         popup.listView?.setOnItemLongClickListener { _, _, position, _ ->
-            val longAction = rows[position].longAction ?: return@setOnItemLongClickListener false
+            val longAction = shownRows().getOrNull(position)?.longAction ?: return@setOnItemLongClickListener false
             popup.dismiss()
             longAction()
             true
