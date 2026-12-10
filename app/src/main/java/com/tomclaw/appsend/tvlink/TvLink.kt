@@ -496,6 +496,13 @@ object TvLink {
          */
         @Volatile
         var confirmPairRequest: ((device: String, answer: (Boolean) -> Unit) -> Unit)? = null
+
+        /**
+         * Gonzo 10/12 : faux quand la question ne pourrait pas apparaître à l'écran (appli en
+         * arrière-plan sur Android 10+) : réponse « unavailable », le téléphone passe au code.
+         */
+        @Volatile
+        var pairRequestAvailable: () -> Boolean = { true }
         private var pairRequestBusy = false
         private var lastPairRequestAt = 0L
 
@@ -1066,7 +1073,7 @@ object TvLink {
          * peut pas inonder l'écran). Hors du verrou pendant l'attente de la réponse.
          */
         private fun pairRequest(msg: JSONObject): JSONObject {
-            val ask = confirmPairRequest ?: return error("unavailable")
+            val ask = confirmPairRequest?.takeIf { pairRequestAvailable() } ?: return error("unavailable")
             synchronized(this) {
                 val now = SystemClock.elapsedRealtime()
                 if (pairRequestBusy || lastPairRequestAt != 0L && now - lastPairRequestAt < INVITE_INTERVAL_MS) {
