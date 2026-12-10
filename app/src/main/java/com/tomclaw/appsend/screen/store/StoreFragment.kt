@@ -282,7 +282,7 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
             val app = context.applicationContext
             val self = TvLink.localIpv4()
             kotlin.concurrent.thread(name = "nearby", isDaemon = true) {
-                val found = runCatching { com.tomclaw.appsend.target.TvReconnect.discoverNearby(app) }
+                val found = runCatching { com.tomclaw.appsend.target.TvReconnect.discoverAll(app) }
                     .getOrDefault(emptyList())
                     // Les appareils déjà associés restent listés : si la TV a oublié ce téléphone (ou a changé
                     // d'adresse), un appui la réassocie (Gonzo 26/11 : la TV n'apparaissait pas).

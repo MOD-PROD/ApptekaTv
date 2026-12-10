@@ -113,6 +113,42 @@ object TvReconnect {
         }
 
     /**
+     * Gonzo 10/12 : « avec le téléphone je ne trouve que la tablette, avec la tablette que la TV ».
+     * mDNS (NSD) seul est peu fiable (multicast filtré par certains Wi-Fi/box, une résolution
+     * à la fois sur Android < 14). Comme « Rechercher des appareils » des Fichiers TV : NSD en
+     * parallèle d'une sonde directe du /24 sur le port Appteka et des adresses déjà associées.
+     * Bloquant (~5 s), cet appareil exclu, une ligne par adresse IP.
+     */
+    fun discoverAll(context: Context): List<NearbyDevice> {
+        val app = context.applicationContext
+        val self = TvLink.localIpv4()
+        val probed = java.util.concurrent.ConcurrentHashMap<String, NearbyDevice>()
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(PROBE_THREADS)
+        try {
+            val targets = linkedSetOf<Pair<String, Int>>()
+            runCatching { TvTarget.known(app) }.getOrDefault(emptyList())
+                .forEach { targets += it.address.host to it.address.port }
+            self?.substringBeforeLast('.')?.let { prefix ->
+                (1..254).forEach { targets += "$prefix.$it" to TvLink.DEFAULT_PORT }
+            }
+            targets.filter { it.first != self }.forEach { (host, port) ->
+                pool.execute {
+                    TvLink.probe(host, port)?.let { hello ->
+                        val name = hello.optString("name").ifBlank { host }
+                        probed.putIfAbsent(host, NearbyDevice(name = name, host = host, port = port))
+                    }
+                }
+            }
+            pool.shutdown()
+            val nsd = runCatching { discoverNearby(app) }.getOrDefault(emptyList())
+            pool.awaitTermination(PROBE_WAIT_S, TimeUnit.SECONDS)
+            return onePerDevice((nsd + probed.values).filter { it.host != self })
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    /**
      * Découverte NSD publique pour la liste « À proximité ».
      * Ne fait pas de requête TLS (pas d'empreinte) : le nom vient du service NSD.
      */
@@ -127,7 +163,10 @@ object TvReconnect {
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
             override fun onServiceLost(service: NsdServiceInfo) {}
             override fun onServiceFound(service: NsdServiceInfo) {
-                synchronized(found) { if (found.size < MAX_SERVICES) found += service }
+                synchronized(found) {
+                    // Un même service peut être signalé plusieurs fois : il ne doit pas occuper la place des autres.
+                    if (found.size < MAX_SERVICES && found.none { it.serviceName == service.serviceName }) found += service
+                }
             }
         }
         // Certains téléphones filtrent le multicast Wi-Fi sans ce verrou : mDNS ne voit alors rien.
@@ -180,5 +219,7 @@ object TvReconnect {
 
     private const val DISCOVERY_MS = 5000L
     private const val RESOLVE_MS = 2000L
-    private const val MAX_SERVICES = 6
+    private const val MAX_SERVICES = 12
+    private const val PROBE_THREADS = 48
+    private const val PROBE_WAIT_S = 6L
 }
