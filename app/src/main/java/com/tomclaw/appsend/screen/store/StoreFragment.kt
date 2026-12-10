@@ -168,7 +168,7 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
         val shown = connection
         data class Row(val label: String, val icon: Int, val green: Boolean, val checked: Boolean, val plus: Boolean,
                        val divider: Boolean, val action: () -> Unit, val longAction: (() -> Unit)? = null,
-                       val header: Boolean = false)
+                       val header: Boolean = false, val offline: Boolean = false)
         val local = DeviceKinds.current(context, null)
         val known = TvTarget.known(context)
         val rows = mutableListOf<Row>()
@@ -227,7 +227,7 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
                         imageTintList = android.content.res.ColorStateList.valueOf(color)
                     }, android.widget.LinearLayout.LayoutParams((28 * density).toInt(), (28 * density).toInt()))
                     addView(android.widget.TextView(parent.context).apply {
-                        text = row.label
+                        text = if (row.offline) getString(R.string.device_offline, row.label) else row.label
                         setTextColor(color)
                         textSize = 16f
                         setPadding(pad, 0, 0, 0)
@@ -244,6 +244,8 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
                         textSize = 18f
                     })
                 }
+                // Gonzo 10/12 : appareil associé qui ne répond pas = grisé « hors ligne » (appui long → Supprimer).
+                if (row.offline) line.alpha = 0.5f
                 if (!row.divider) return line
                 return android.widget.LinearLayout(parent.context).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
@@ -259,12 +261,11 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
         reachability.forEach { (row, device) ->
             kotlin.concurrent.thread(name = "device-ping", isDaemon = true) {
                 val online = com.tomclaw.appsend.target.TvReconnect.ping(device) == true
-                if (!online) return@thread
                 activity?.runOnUiThread {
                     if (!popup.isShowing || !isAdded) return@runOnUiThread
                     val i = rows.indexOfFirst { it === row }
                     if (i >= 0) {
-                        rows[i] = row.copy(green = true)
+                        rows[i] = if (online) row.copy(green = true) else row.copy(offline = true)
                         adapter.notifyDataSetChanged()
                     }
                 }

@@ -60,6 +60,7 @@
     <string name="pref_title_arch_filter">التطبيقات المتوافقة فقط</string>
     <string name="pref_summary_arch_filter">يُخفي Store التطبيقات التي لا تعمل على معالج الجهاز النشط (هذا الجهاز أو الجهاز الذي تتحكم فيه).</string>
     <string name="device_add">إضافة جهاز</string>
+    <string name="device_offline">%1$s (غير متصل)</string>
     <string name="tv_nearby_none">لم يُعثر على أي جهاز. افتح Appteka على الجهاز الآخر، على نفس شبكة Wi‑Fi.</string>
     <string name="local_target_title">التحكم في هذا الجهاز عن بُعد</string>
     <string name="local_target_switch">السماح لجهاز آخر بالتحكم في هذا الجهاز</string>

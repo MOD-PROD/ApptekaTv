@@ -60,6 +60,7 @@
     <string name="pref_title_arch_filter">Faqat mos ilovalar</string>
     <string name="pref_summary_arch_filter">Store faol qurilma (shu qurilma yoki siz boshqarayotgan qurilma) protsessorida ishlamaydigan ilovalarni yashiradi.</string>
     <string name="device_add">Qurilma qo‘shish</string>
+    <string name="device_offline">%1$s (oflayn)</string>
     <string name="tv_nearby_none">Hech qanday qurilma topilmadi. Boshqa qurilmada, bir xil Wi‑Fi tarmog‘ida Appteka ni oching.</string>
     <string name="local_target_title">Bu qurilmani masofadan boshqarish</string>
     <string name="local_target_switch">Boshqa qurilmaga buni boshqarishga ruxsat berish</string>
