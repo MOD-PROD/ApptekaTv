@@ -110,9 +110,9 @@
     <string name="tv_not_apk">%1$s 无法读取此 APK</string>
     <string name="tv_refused">%1$s 拒绝了（%2$s）</string>
     <string name="tv_reconnecting">正在连接 %1$s…</string>
-    <string name="tv_reconnect_forgotten">%1$s 已不再识别此手机：请重新配对</string>
+    <string name="tv_reconnect_forgotten">%1$s 已不再识别此设备：请重新配对</string>
     <string name="tv_reconnect_retry">重试 %1$s</string>
-    <string name="tv_reconnect_unreachable">无法连接 %1$s。请在电视上保持 Appteka TV 打开，并连接同一 Wi-Fi。</string>
+    <string name="tv_reconnect_unreachable">无法连接 %1$s。请在该设备上保持 Appteka 打开，并连接同一 Wi-Fi。</string>
     <string name="tv_press_back_again">再按一次返回键退出</string>
     <string name="tv_install_confirm_on">请在 %1$s 上确认安装</string>
     <string name="tv_download_deleted">已从 %1$s 删除</string>
@@ -129,7 +129,7 @@
     <string name="tv_link_action_install">安装到电视</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">已发送到 %1$s</string>
-    <string name="tv_link_failed">电视拒绝了请求。</string>
+    <string name="tv_link_failed">设备拒绝了请求。</string>
     <string name="tv_link_unreachable">无法连接电视。Appteka TV 是否已打开？</string>
     <string name="tv_pair_title">配对电视</string>
     <string name="tv_pair_scan">扫描二维码</string>
@@ -141,7 +141,7 @@
     <string name="tv_pair_display_code">配对代码：%1$s</string>
     <string name="tv_pair_display_address">电视地址：%1$s</string>
     <string name="tv_link_paired_notice">已配对手机：%1$s。如果不是你本人，请在 设置 → 手机连接 中将其移除。</string>
-    <string name="tv_pair_confirm_on_tv">请在电视上接受配对…</string>
+    <string name="tv_pair_confirm_on_tv">请在设备上接受配对…</string>
     <string name="tv_pair_confirm_title">配对此手机？</string>
     <string name="tv_pair_confirm_message">%1$s 想要控制 Appteka TV。仅当这是你的手机时才接受。</string>
     <string name="tv_pair_confirm_accept">接受</string>
@@ -166,7 +166,7 @@
     <string name="atv_update_install_failed">无法安装：%1$s</string>
     <string name="atv_update_confirm">请在打开的 Android 界面上确认安装</string>
     <string name="tv_connected_to">已连接到 %1$s</string>
-    <string name="tv_connected_back">电视已连接：%1$s。返回手机。</string>
+    <string name="tv_connected_back">设备已连接：%1$s。返回此设备。</string>
     <string name="atv_internal_storage">内部存储</string>
     <string name="atv_force_tv_title">强制电视显示</string>
     <string name="atv_force_tv_summary">在此手机或平板上以横屏显示电视界面。返回方法：电视设置 > 返回手机显示。</string>

@@ -60,7 +60,7 @@
     <string name="pref_title_arch_filter">Alleen compatibele apps</string>
     <string name="pref_summary_arch_filter">De Store verbergt apps die niet werken op de processor van het actieve apparaat (dit apparaat of het apparaat dat je bedient).</string>
     <string name="device_add">Apparaat toevoegen</string>
-    <string name="tv_nearby_none">Geen apparaat gevonden. Open Appteka op de tv, op dezelfde wifi.</string>
+    <string name="tv_nearby_none">Geen apparaat gevonden. Open Appteka op het andere apparaat, op dezelfde wifi.</string>
     <string name="local_target_title">Dit apparaat op afstand bedienen</string>
     <string name="local_target_switch">Een ander apparaat dit apparaat laten bedienen</string>
     <string name="local_target_info">Een gekoppelde telefoon of tablet kan hier apps installeren, door Bestanden, Geïnstalleerd en Gedownload bladeren en apps versturen (Versturen naar). Beide apparaten moeten op dezelfde wifi zitten en Appteka moet hier open zijn tijdens het koppelen.</string>

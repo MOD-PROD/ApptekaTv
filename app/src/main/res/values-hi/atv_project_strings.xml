@@ -110,9 +110,9 @@
     <string name="tv_not_apk">%1$s यह APK नहीं पढ़ सका</string>
     <string name="tv_refused">%1$s ने अस्वीकार किया (%2$s)</string>
     <string name="tv_reconnecting">%1$s से कनेक्ट हो रहा है…</string>
-    <string name="tv_reconnect_forgotten">%1$s अब इस फ़ोन को नहीं जानता: फिर से जोड़ें</string>
+    <string name="tv_reconnect_forgotten">%1$s अब इस डिवाइस को नहीं जानता: फिर से जोड़ें</string>
     <string name="tv_reconnect_retry">%1$s फिर से आज़माएँ</string>
-    <string name="tv_reconnect_unreachable">%1$s तक नहीं पहुँचा जा सकता। टीवी पर Appteka TV खुला रखें, उसी Wi-Fi पर।</string>
+    <string name="tv_reconnect_unreachable">%1$s तक नहीं पहुँचा जा सकता। उस डिवाइस पर Appteka खुला रखें, उसी Wi-Fi पर।</string>
     <string name="tv_press_back_again">बाहर निकलने के लिए फिर से वापस दबाएँ</string>
     <string name="tv_install_confirm_on">%1$s पर इंस्टॉलेशन की पुष्टि करें</string>
     <string name="tv_download_deleted">%1$s से हटाया गया</string>
@@ -129,7 +129,7 @@
     <string name="tv_link_action_install">टीवी पर इंस्टॉल करें</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">%1$s पर भेजा गया</string>
-    <string name="tv_link_failed">टीवी ने अनुरोध अस्वीकार किया।</string>
+    <string name="tv_link_failed">डिवाइस ने अनुरोध अस्वीकार किया।</string>
     <string name="tv_link_unreachable">टीवी तक नहीं पहुँचा जा सकता। क्या Appteka TV खुला है?</string>
     <string name="tv_pair_title">टीवी जोड़ें</string>
     <string name="tv_pair_scan">QR कोड स्कैन करें</string>
@@ -141,7 +141,7 @@
     <string name="tv_pair_display_code">जोड़ने का कोड: %1$s</string>
     <string name="tv_pair_display_address">टीवी का पता: %1$s</string>
     <string name="tv_link_paired_notice">फ़ोन जोड़ा गया: %1$s। अगर यह आप नहीं थे, तो सेटिंग्स → फ़ोन लिंक में इसे भूल जाएँ।</string>
-    <string name="tv_pair_confirm_on_tv">टीवी पर जोड़ना स्वीकार करें…</string>
+    <string name="tv_pair_confirm_on_tv">डिवाइस पर जोड़ना स्वीकार करें…</string>
     <string name="tv_pair_confirm_title">यह फ़ोन जोड़ें?</string>
     <string name="tv_pair_confirm_message">%1$s Appteka TV को नियंत्रित करना चाहता है। केवल तभी स्वीकार करें जब यह आपका फ़ोन हो।</string>
     <string name="tv_pair_confirm_accept">स्वीकार करें</string>
@@ -166,7 +166,7 @@
     <string name="atv_update_install_failed">इंस्टॉल नहीं हो सका: %1$s</string>
     <string name="atv_update_confirm">खुलने वाली Android स्क्रीन पर इंस्टॉलेशन की पुष्टि करें</string>
     <string name="tv_connected_to">%1$s से कनेक्टेड</string>
-    <string name="tv_connected_back">टीवी कनेक्टेड: %1$s। फ़ोन पर वापस जाएँ।</string>
+    <string name="tv_connected_back">डिवाइस कनेक्टेड: %1$s। इस डिवाइस पर वापस जाएँ।</string>
     <string name="atv_internal_storage">आंतरिक स्टोरेज</string>
     <string name="atv_force_tv_title">टीवी डिस्प्ले लागू करें</string>
     <string name="atv_force_tv_summary">इस फ़ोन या टैबलेट पर टीवी इंटरफ़ेस लैंडस्केप में दिखाता है। वापस आने के लिए: टीवी सेटिंग्स, फ़ोन डिस्प्ले पर लौटें।</string>

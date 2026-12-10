@@ -110,9 +110,9 @@
     <string name="tv_not_apk">%1$s không đọc được APK này</string>
     <string name="tv_refused">%1$s đã từ chối (%2$s)</string>
     <string name="tv_reconnecting">Đang kết nối với %1$s…</string>
-    <string name="tv_reconnect_forgotten">%1$s không còn nhận ra điện thoại này: hãy ghép nối lại</string>
+    <string name="tv_reconnect_forgotten">%1$s không còn nhận ra thiết bị này: hãy ghép nối lại</string>
     <string name="tv_reconnect_retry">Thử lại %1$s</string>
-    <string name="tv_reconnect_unreachable">Không kết nối được %1$s. Giữ Appteka TV mở trên TV, cùng mạng Wi-Fi.</string>
+    <string name="tv_reconnect_unreachable">Không kết nối được %1$s. Giữ Appteka mở trên thiết bị đó, cùng mạng Wi-Fi.</string>
     <string name="tv_press_back_again">Nhấn Quay lại lần nữa để thoát</string>
     <string name="tv_install_confirm_on">Xác nhận cài đặt trên %1$s</string>
     <string name="tv_download_deleted">Đã xóa khỏi %1$s</string>
@@ -129,7 +129,7 @@
     <string name="tv_link_action_install">Cài trên TV</string>
     <string name="tv_link_send_title">%1$s → %2$s</string>
     <string name="tv_link_sent">Đã gửi sang %1$s</string>
-    <string name="tv_link_failed">TV đã từ chối yêu cầu.</string>
+    <string name="tv_link_failed">Thiết bị đã từ chối yêu cầu.</string>
     <string name="tv_link_unreachable">Không kết nối được TV. Appteka TV có đang mở không?</string>
     <string name="tv_pair_title">Ghép nối TV</string>
     <string name="tv_pair_scan">Quét mã QR</string>
@@ -141,7 +141,7 @@
     <string name="tv_pair_display_code">Mã ghép nối: %1$s</string>
     <string name="tv_pair_display_address">Địa chỉ TV: %1$s</string>
     <string name="tv_link_paired_notice">Đã ghép nối điện thoại: %1$s. Nếu không phải bạn, hãy xóa trong Cài đặt → Liên kết điện thoại.</string>
-    <string name="tv_pair_confirm_on_tv">Chấp nhận ghép nối trên TV…</string>
+    <string name="tv_pair_confirm_on_tv">Chấp nhận ghép nối trên thiết bị…</string>
     <string name="tv_pair_confirm_title">Ghép nối điện thoại này?</string>
     <string name="tv_pair_confirm_message">%1$s muốn điều khiển Appteka TV. Chỉ chấp nhận nếu đó là điện thoại của bạn.</string>
     <string name="tv_pair_confirm_accept">Chấp nhận</string>
@@ -166,7 +166,7 @@
     <string name="atv_update_install_failed">Không cài được: %1$s</string>
     <string name="atv_update_confirm">Xác nhận cài đặt trên màn hình Android vừa mở</string>
     <string name="tv_connected_to">Đã kết nối với %1$s</string>
-    <string name="tv_connected_back">TV đã kết nối: %1$s. Quay lại điện thoại.</string>
+    <string name="tv_connected_back">Thiết bị đã kết nối: %1$s. Quay lại thiết bị này.</string>
     <string name="atv_internal_storage">Bộ nhớ trong</string>
     <string name="atv_force_tv_title">Buộc hiển thị TV</string>
     <string name="atv_force_tv_summary">Hiển thị giao diện TV trên điện thoại hoặc máy tính bảng này, ở chế độ ngang. Để quay lại: Cài đặt TV, Quay lại hiển thị điện thoại.</string>

@@ -102,6 +102,17 @@ object TvReconnect {
         discoverNearby(context).map { it.host to it.port }
 
     /**
+     * Gonzo 03/12 : un même appareil peut s'annoncer deux fois en NSD (ex. téléphone qui fait tourner
+     * « Piloter cet appareil » et la simulation TV : deux serveurs, le second renommé « Nom (2) » par
+     * Android). Pour l'affichage : une ligne par adresse IP, port par défaut de préférence, sans « (2) ».
+     */
+    fun onePerDevice(devices: List<NearbyDevice>): List<NearbyDevice> =
+        devices.groupBy { it.host }.values.map { same ->
+            val best = same.firstOrNull { it.port == TvLink.DEFAULT_PORT } ?: same.first()
+            best.copy(name = best.name.replace(Regex("""\s*\(\d+\)$"""), "").ifBlank { best.name })
+        }
+
+    /**
      * Découverte NSD publique pour la liste « À proximité ».
      * Ne fait pas de requête TLS (pas d'empreinte) : le nom vient du service NSD.
      */

@@ -60,7 +60,7 @@
     <string name="pref_title_arch_filter">تەنها ئەپە گونجاوەکان</string>
     <string name="pref_summary_arch_filter">Store ئەو ئەپانە دەشارێتەوە کە لەسەر پرۆسێسەری ئامێری چالاک کار ناکەن (ئەم ئامێرە یان ئەو ئامێرەی کۆنترۆڵی دەکەیت).</string>
     <string name="device_add">زیادکردنی ئامێر</string>
-    <string name="tv_nearby_none">هیچ ئامێرێک نەدۆزرایەوە. Appteka لەسەر تەلەفزیۆن بکەرەوە، لەسەر هەمان Wi‑Fi.</string>
+    <string name="tv_nearby_none">هیچ ئامێرێک نەدۆزرایەوە. Appteka لەسەر ئامێرەکەی تر بکەرەوە، لەسەر هەمان Wi‑Fi.</string>
     <string name="local_target_title">کۆنترۆڵکردنی ئەم ئامێرە لە دوورەوە</string>
     <string name="local_target_switch">ڕێگەدان بە ئامێرێکی تر بۆ کۆنترۆڵکردنی ئەم ئامێرە</string>
     <string name="local_target_info">مۆبایل یان تابلێتێکی بەستراو دەتوانێت لێرە ئەپ دابمەزرێنێت، فایلەکان و دامەزراوەکان و داگیراوەکان ببینێت و ئەپ بنێرێت (ناردن بۆ). هەردوو ئامێر دەبێت لەسەر هەمان Wi‑Fi بن و Appteka لە کاتی بەستنەوەدا لێرە کراوە بێت.</string>
