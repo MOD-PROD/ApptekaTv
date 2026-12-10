@@ -36,6 +36,16 @@
 
 L’interface TV privilégie la qualité graphique, la fluidité et le confort d’utilisation, avec quatre thèmes et des couleurs d’accent personnalisables ; le contour de focus de la télécommande prend la couleur d’accent.
 
+### Les thèmes de l’interface TV
+
+| Glass sombre | Glass clair |
+|:---:|:---:|
+| <img src="art/themes/glass-dark.jpg" alt="Thème Glass sombre" width="100%"> | <img src="art/themes/glass-light.jpg" alt="Thème Glass clair" width="100%"> |
+| **Neuro sombre** | **Neuro clair** |
+| <img src="art/themes/neuro-dark.jpg" alt="Thème Neuro sombre" width="100%"> | <img src="art/themes/neuro-light.jpg" alt="Thème Neuro clair" width="100%"> |
+
+*Captures prises sur une vraie TV (box Android TV, 1920 × 1080). Le thème se choisit dans Paramètres TV ; la couleur d’accent est réglable séparément.*
+
 Les versions peuvent différer selon le canal. Une version Test plus récente ne peut pas nécessairement être remplacée par une Beta plus ancienne sans désinstallation.
 
 ## Fonctions
