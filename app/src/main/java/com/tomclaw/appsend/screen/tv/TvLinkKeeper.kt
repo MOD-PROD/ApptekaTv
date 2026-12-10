@@ -1,9 +1,16 @@
 package com.tomclaw.appsend.screen.tv
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.linktarget.LocalLinkTarget
 import com.tomclaw.appsend.tvlink.TvLink
 import java.lang.reflect.InvocationTargetException
@@ -38,10 +45,10 @@ object TvLinkKeeper {
         context: Context,
         host: TvLink.Host,
         confirmFiles: (String, (Boolean) -> Unit) -> Unit,
-        confirmPairRequest: ((String, (Boolean) -> Unit) -> Unit)? = null,
     ): TvLink.Server? = synchronized(this) {
         attached = host
         val app = context.applicationContext as Application
+        appContext = app
         if (!::fallback.isInitialized) fallback = ClosedScreenHost(app)
         val current = server ?: TvLink.Server(app, proxy()).also {
             try {
@@ -60,7 +67,9 @@ object TvLinkKeeper {
             com.tomclaw.appsend.tvlink.LinkTargetService.start(app)
         }
         current.confirmFiles = confirmFiles
-        current.confirmPairRequest = confirmPairRequest // association sans code : OK sur la TV
+        // Association sans code : OK sur la TV, même si l'écran Appteka TV n'est pas devant.
+        current.confirmPairRequest = ::confirmPairRequest
+        current.pairRequestAvailable = ::canAskPairRequest
         current
     }
 
@@ -69,8 +78,67 @@ object TvLinkKeeper {
         if (attached === host) {
             attached = null
             server?.confirmFiles = null
-            server?.confirmPairRequest = null // écran fermé : le téléphone revient au code
         }
+    }
+
+    // ------------------------------------------------ Association sans code (Gonzo 10/12)
+    //
+    // Bug : le téléphone affichait « Acceptez sur l'appareil » mais rien n'apparaissait sur la
+    // TV. La question était posée dans l'écran Appteka TV même quand il était caché (touche
+    // Accueil, autre appli ou écran natif par-dessus) : fenêtre invisible, refus au bout de 30 s.
+    // Maintenant : question dans l'écran Appteka visible ; sinon Appteka TV revient devant et la
+    // pose dès qu'il est affiché. Android 10+ interdit de revenir devant depuis l'arrière-plan :
+    // la TV répond alors « unavailable » et le téléphone passe à l'association par code.
+
+    private val main = Handler(Looper.getMainLooper())
+
+    @Volatile
+    private var appContext: Application? = null
+    private const val PAIR_DIALOG_MS = 30_000L
+
+    /** Demande reçue appli cachée : posée par le prochain écran Appteka TV affiché. */
+    private var pendingPair: Triple<String, (Boolean) -> Unit, Long>? = null
+
+    private fun canAskPairRequest(): Boolean =
+        Build.VERSION.SDK_INT < 29 || LocalLinkTarget.currentActivity() != null
+
+    /** Appelé sur le fil principal par le serveur. */
+    private fun confirmPairRequest(device: String, answer: (Boolean) -> Unit) {
+        val visible = LocalLinkTarget.currentActivity()
+        if (visible != null) return showPairDialog(visible, device, answer)
+        val app = appContext ?: return answer(false)
+        pendingPair = Triple(device, answer, SystemClock.elapsedRealtime())
+        val intent = Intent(app, TvWebActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        if (runCatching { app.startActivity(intent) }.isFailure) {
+            pendingPair = null
+            answer(false)
+        }
+    }
+
+    /** Écran Appteka TV affiché : pose la question reçue pendant qu'il était caché. */
+    fun showPendingPairRequest(activity: Activity) {
+        val (device, answer, at) = pendingPair ?: return
+        pendingPair = null
+        if (SystemClock.elapsedRealtime() - at > PAIR_DIALOG_MS) return answer(false)
+        showPairDialog(activity, device, answer)
+    }
+
+    /** Le focus est sur Accepter : un appui sur OK de la télécommande suffit. */
+    private fun showPairDialog(activity: Activity, device: String, answer: (Boolean) -> Unit) {
+        if (activity.isFinishing || activity.isDestroyed) return answer(false)
+        val dialog = runCatching {
+            MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.tv_pair_confirm_title)
+                .setMessage(activity.getString(R.string.tv_pair_confirm_message, device))
+                .setCancelable(true)
+                .setPositiveButton(R.string.tv_pair_confirm_accept) { _, _ -> answer(true) }
+                .setNegativeButton(R.string.tv_pair_confirm_refuse) { _, _ -> answer(false) }
+                .setOnDismissListener { answer(false) } // une 2e réponse est ignorée par le serveur
+                .show()
+        }.getOrElse { return answer(false) }
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.requestFocus()
+        main.postDelayed({ if (dialog.isShowing) runCatching { dialog.dismiss() } }, PAIR_DIALOG_MS)
     }
 
     fun takePendingOpen(): Triple<String, Boolean, String>? = pendingOpen.also { pendingOpen = null }
