@@ -113,6 +113,7 @@
     <string name="pref_title_arch_filter">Nur kompatible Apps</string>
     <string name="pref_summary_arch_filter">Der Store blendet Apps aus, die nicht auf dem Prozessor des aktiven Geräts laufen (dieses Gerät oder das von Ihnen gesteuerte).</string>
     <string name="device_add">Gerät hinzufügen</string>
+    <string name="device_offline">%1$s (offline)</string>
     <string name="tv_nearby_none">Kein Gerät gefunden. Öffnen Sie Appteka auf dem anderen Gerät, im selben WLAN.</string>
     <string name="local_target_switch">Steuerung durch ein anderes Gerät erlauben</string>
     <string name="local_target_info">Ein gekoppeltes Telefon oder Tablet kann hier Apps installieren, Dateien, Installiert und Heruntergeladen durchsuchen und Apps senden (Senden an). Beide Geräte müssen im selben WLAN sein und Appteka muss hier während der Kopplung geöffnet sein.</string>

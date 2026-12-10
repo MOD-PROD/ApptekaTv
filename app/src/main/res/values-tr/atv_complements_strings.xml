@@ -113,6 +113,7 @@
     <string name="pref_title_arch_filter">Yalnızca uyumlu uygulamalar</string>
     <string name="pref_summary_arch_filter">Store, etkin cihazın (bu cihaz veya kontrol ettiğiniz cihaz) işlemcisinde çalışmayan uygulamaları gizler.</string>
     <string name="device_add">Cihaz ekle</string>
+    <string name="device_offline">%1$s (çevrimdışı)</string>
     <string name="tv_nearby_none">Cihaz bulunamadı. Aynı Wi‑Fi\'da diğer cihazda Appteka\'yı açın.</string>
     <string name="local_target_switch">Başka bir cihazın bunu kontrol etmesine izin ver</string>
     <string name="local_target_info">Eşleşmiş bir telefon veya tablet buraya uygulama yükleyebilir, Dosyalar, Yüklü ve İndirilenler bölümlerine göz atabilir ve uygulama gönderebilir (Gönder). İki cihaz aynı Wi‑Fi\'da olmalı ve eşleştirme sırasında Appteka burada açık olmalıdır.</string>

@@ -60,6 +60,7 @@
     <string name="pref_title_arch_filter">仅显示兼容的应用</string>
     <string name="pref_summary_arch_filter">Store 会隐藏无法在当前设备（本机或你控制的设备）处理器上运行的应用。</string>
     <string name="device_add">添加设备</string>
+    <string name="device_offline">%1$s（离线）</string>
     <string name="tv_nearby_none">未找到设备。请在同一 Wi‑Fi 下在另一台设备上打开 Appteka。</string>
     <string name="local_target_title">远程控制此设备</string>
     <string name="local_target_switch">允许其他设备控制此设备</string>
