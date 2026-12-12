@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <strong>Appteka for Android TV — driven from the Appteka on your phone</strong>
+  <strong>An Android app store for your TV, phone and tablet, controlled from your phone</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2382"><img src="https://img.shields.io/badge/Stable-2382-brightgreen.svg" alt="Stable 2382"></a>
+  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2485"><img src="https://img.shields.io/badge/Stable-2485-blue.svg" alt="Stable 2485"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License: GPL v3"></a>
   <img src="https://img.shields.io/badge/API-23%2B-brightgreen.svg" alt="API 23+">
   <img src="https://img.shields.io/badge/Android%20TV-Leanback-orange.svg" alt="Android TV">
@@ -17,91 +17,44 @@
 
 ---
 
-**Stable 2382 available** (first official release). Development continues on `develop`, published automatically on the Test channel.
+**Appteka TV** is a modified version of [Appteka](https://github.com/solkin/appteka-android), the free and open-source Android app store, built by **ModProd**. It brings the whole Appteka catalog to the big screen and links your TV to your phone. One APK installs everywhere:
 
-**Appteka TV** is a modified version of [Appteka](https://github.com/solkin/appteka-android), the free and open-source Android app store, built by **ModProd**. It brings Appteka to the big screen and links it to your phone.
-
-One APK for phones, tablets and Android TV:
-
-- **On the TV** — a lightweight interface designed for the remote control (D-pad), usable on its own: category rows, search, downloads, app details, installed apps, a multi-device file manager, local APK management, Android TV home screen channels and settings.
-- **On the phone** — the original Appteka (native screens, no web view), with a target switcher **📱 Phone / 📺 TV**. In TV mode, the phone acts *as if it were the TV*: the catalog shows what suits the TV, **Install** installs the app **on the TV**, **My apps** lists the apps **installed on the TV** (launch, update, uninstall), and your Appteka account is shared with the TV.
-
-The catalog, downloads and installation remain Appteka's own. Remote file management and account linking are also available, with validation ongoing.
+- **On the TV or Android box** — an interface designed for the remote control, usable on its own: catalog, search, app details, downloads, installed apps, files, settings.
+- **On the phone or tablet** — the original Appteka with its native screens (no web view), plus a **📱 / 📺** icon next to the "Store" title. In TV mode, the phone acts **as if it were the TV**: install, launch, update, uninstall, browse its files, sign in to your account.
 
 > This is not the official Appteka repository. For the original app, see [solkin/appteka-android](https://github.com/solkin/appteka-android).
+
+## Why Appteka TV
+
+- **A real app store for Android TV.** The whole Appteka catalog, free and without a Google account, with a **TV** section put first on TVs and boxes.
+- **No more typing with the remote.** Find an app on your phone, tap **Install**: it installs on the TV. Your Appteka account can be linked to the TV from the phone too.
+- **One APK for all your devices.** It detects whether it runs on a TV, a box, a phone or a tablet and shows the right interface.
+- **Works without a phone too.** The TV interface is complete on its own: pairing a phone is optional.
+- **Your files move between devices.** A remote-control file manager sees the TV, paired phones and devices on your Wi-Fi, and copies from one to another.
+- **Built for the big screen.** 6-column mosaic, clear focus outline, four polished themes, your choice of accent color, smooth navigation even on a modest box.
+- **Always up to date.** Built-in updates (no other store needed) on the Stable, Beta or Test channel, plus "New apps" and "Updates available" channels on the Android TV home screen.
+- **Safe by design.** Encrypted link (TLS) between phone and TV, pairing confirmed on the TV, one token per phone, revocable at any time. APK signed by ModProd.
+- **In your language.** TV and phone interfaces in 16 languages, app details translated in one press.
+- **Open source, lives alongside Appteka.** GPL v3 code; the `app.modprod.apptekatv` package name lets it install next to the original Appteka.
+
+## Downloads
+
+| Channel | For | Download |
+|---|---|---|
+| **Stable** | Everyone | [Stable 2485 — universal APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-universal.apk) · [arm64-v8a](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-arm64-v8a.apk) · [armeabi-v7a](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-armeabi-v7a.apk) · [x86_64](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-x86_64.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2485) |
+| **Beta** | Try before Stable | [Beta channel](https://github.com/MOD-PROD/ApptekaTv/releases/tag/beta-latest) |
+| **Test** | Development (`develop` branch, may contain bugs) | [Test channel](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
+
+If unsure, take the **universal APK**. Recent TV boxes are usually arm64-v8a, older ones armeabi-v7a. A newer Test build cannot always be replaced by an older release without uninstalling.
 
 ## How it works
 
 1. Install Appteka TV on both your TV and your phone, on the same Wi-Fi network.
 2. On the phone, tap the **📱 / 📺 icon** next to the *Store* title.
-3. The first time, pair the phone with the TV: **scan the QR code** shown on the TV, or **type the code** displayed on the TV.
-4. From then on, the icon switches between the phone and the TV. In TV mode, supported remote actions are carried out on the TV.
+3. The first time, pair the phone with the TV: **scan the QR code** shown on the TV, **type the code** displayed, or pick the TV under **"Nearby"** and confirm with **OK** on the TV.
+4. From then on, the icon switches between the phone and the TV. In TV mode, actions are carried out on the TV.
 
-The connection between phone and TV is encrypted, each phone gets its own token, and paired phones can be revoked from the TV.
-
-## Downloads
-
-| Channel | Availability |
-|---|---|
-| Stable | [Download Stable 2382](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2382/apptekatv-release.apk) — first official release ([notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2382)) |
-| Test | [Development releases](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) — built from `develop`, includes the new features below |
-| Beta | [Public Beta 2324](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2324-beta/apptekatv-release.apk) — older preliminary release |
-
-Test builds may contain bugs. A newer Test build cannot always be replaced by an older release without uninstalling.
-
-## Features
-
-| Feature | Where |
-|---|---|
-| Phone ↔ TV pairing by QR code, on-screen code or "Nearby" search, confirmed on the TV, encrypted link (TLS) | phone, tablet, TV |
-| Several paired devices, picked with a long press on the device icon | phone, tablet |
-| "Install on TV" from Appteka's native screens | phone, tablet |
-| Installed apps: fullscreen mosaic, filters, sort, system apps toggle, context menu (long press OK), launch, update, uninstall, "Send to…" another device | phone, TV |
-| Multi-device file manager: device row (TV, paired phones, devices found on Wi-Fi via mDNS or a local network scan), remote-control navigation, create, rename, delete, copy, cut, paste, install APK, transfers between devices | TV, phone |
-| Local APK management: mosaic with real icons and labels, install, long-press actions | TV |
-| Android TV home screen channels: "New apps" and "Updates available", with diagnostics in "About" | TV |
-| TV home: category rows, TV section as a 6-column mosaic (only the TV section by default), search, details, downloads | TV |
-| Header shortcuts (files, APKs, installed apps), 2×4 settings grid, optional startup splash | TV |
-| Built-in OTA updates on the Test, Beta or Stable channel, chosen in settings | TV, phone |
-| Linking the TV to your Appteka account from the phone | phone, TV |
-| 16-language TV interface (translations under review) | all |
-
-### New since Stable 2382 (Test channel, `develop`)
-
-| Feature | Where |
-|---|---|
-| TV home mosaic stays at **6 columns** whatever the theme (Neuro or Glass) | TV |
-| App details split into **8 collapsible sections** (AI summary, screenshots, description, what's new, versions, reviews, information, similar apps): all open by default, open/closed state remembered | TV |
-| **Translate / Original** button in the app details action bar | TV |
-| **Settings › TV display**: one switch per details section to show or hide it | TV |
-| Focus outline follows the theme's **accent color** (home, settings, management screens) | TV |
-| New animated **Appteka TV Store** logo: TV header, "About" tile, update and download windows, this README | TV, phone |
-| Smoother file manager navigation (no blur or zoom animation on tiles) | TV |
-| Paired devices list: a device shows **green only when it actually responds** | phone, tablet |
-| **Default category per device type**: only the TV section on a real TV or box, every category on phones and tablets | TV, phone, tablet |
-| **Color per channel**: Test in yellow, Beta in green, Stable in blue (default accent color, logo, update windows) | TV, phone |
-| **Launcher icon and Android TV banner in the channel color**, set at build time (Beta and Stable are rebuilt when promoted) | TV, phone |
-| Android TV banner keeps its **original grey background**; only the new bubble logo takes the channel color | TV |
-| **About** tile: logo and pills in the installed channel's color; pressing a pill **starts the update check right away**, and the pill turns into the install button when an update exists; automatic updates stay on the installed channel | TV |
-| **Content filters** (funnel button): Open source, Exclusive and **5 language zones** (Europe, Russia and former USSR, Middle East and North Africa, Asia, Africa; English counts in every zone). Each filter: off, filters the display, or its own row. Search stays limited to the categories ticked in "+" | TV |
-| App details **Versions** section: newest always on top, no sort buttons; the filter follows Settings › APK compatibility | TV |
-| App details **Reviews** section: reviews shown directly under the ratings (stars, author, date), no buttons, no flicker while loading | TV |
-| More natural up/down remote navigation across the whole details page | TV |
-| **Stores**: **TV / Global** button on each store (TV by default, remembered per store), **Show / Remove from home** button, **one tile per app** (latest version) | TV |
-| "Updates available" home channel **without system apps** | TV |
-| Message bubbles and toasts **match the theme** (Glass, Neuro) | TV |
-| No more accent-colored rectangle behind **round buttons** on focus | TV |
-| Startup splash **off by default**, can be turned on in Settings › Display | TV |
-| New **TV and TV box device icons** (TV with antenna and Android logo, box with remote) | phone, tablet |
-| **Force TV display** on a phone or tablet: TV interface in a centered **16:9 frame** with black bars, and an **✕** button to return to normal mode | phone, tablet |
-| **Translations completed**: missing strings added in the 14 phone languages, and TV interface strings that were still in French | all |
-| Stable release: universal APK **plus one APK per architecture** (arm64-v8a, armeabi-v7a, x86_64), from the next Stable on | — |
-
-These changes are compiled (Test builds) but not all of them have been checked on a real TV yet.
-
-## Design and customization
-
-The TV interface is designed for comfortable use on a large screen, with attention to visual quality, responsiveness and usability. Four themes (Neuro Dark, Neuro Light, Glass Dark and Glass Light) and customizable accent colors are available; the remote-control focus outline uses the accent color.
+## TV interface themes
 
 | Glass Dark | Glass Light |
 |:---:|:---:|
@@ -111,20 +64,113 @@ The TV interface is designed for comfortable use on a large screen, with attenti
 
 *Screenshots taken on a real TV (Android TV box, 1920 × 1080). The theme is chosen in TV Settings; the accent color is set separately.*
 
+## All features
+
+### Home and catalog (TV)
+
+- Category rows and a **TV** section as a **6-column mosaic**, whatever the theme.
+- **Default category per device type**: only the TV section on a real TV or box, every category on phones and tablets. The **+** button picks which rows are shown (categories, Favorites, Stores).
+- **Search**, limited to the categories ticked in **+**.
+- **Content filters** (funnel button): Open source, Exclusive and **5 language zones** (Europe, Russia and former USSR, Middle East and North Africa, Asia, Africa; English counts in every zone). Each filter can be off, filter the display, or get its own row.
+- **Favorites**: added in one press from the app details, with their own home row.
+- User **stores**: add a store, **TV / Global** button per store (TV by default, remembered), **Show / Remove from home** button, **one tile per app** (latest version).
+- Header shortcuts to files, APKs and installed apps.
+
+### App details (TV)
+
+- **8 collapsible sections**: AI summary, screenshots, description, what's new, versions, reviews, information, similar apps. Open/closed state remembered; each section can be hidden in **Settings › TV display**.
+- **Translate / Original** button to read the page in your language.
+- **Versions** sorted newest first, filtered by **Settings › APK compatibility**.
+- **Reviews** shown right under the ratings (stars, author, date).
+- Download, install, open and update from the details page; natural up/down remote navigation.
+
+### Phone and tablet
+
+- The original Appteka, untouched, with its native screens: catalog, uploads, reviews, chats, profile, moderation.
+- **📱 / 📺 device icon** after the "Store" title: a tap switches, a long press picks among **several paired devices** (TV, box, another tablet). A device shows green only when it actually responds.
+- In TV mode: the catalog shows what suits the TV, **Install** installs on the TV, **My apps** lists the TV's apps (launch, update, uninstall).
+- **Link the TV to your Appteka account** from the phone, without typing anything on the TV.
+- **Force TV display** on a phone or tablet: the TV interface in a 16:9 frame, with an **✕** button to go back.
+
+### Phone ↔ TV pairing and link
+
+- Pairing by **QR code**, **on-screen code** or **"Nearby"** search, always confirmed on the TV.
+- Automatic TV discovery on the local network (DNS-SD `_apptekatv._tcp`).
+- **Encrypted link (TLS)**, **one token per phone**, paired devices **revocable** from the TV, no duplicates in the list.
+
+### Installed apps (TV and phone)
+
+- Fullscreen mosaic with filters, sort and a system apps toggle.
+- Context menu (long press OK): launch, update, uninstall, **"Send to…"** another paired device.
+
+### Files and APKs
+
+- **Multi-device file manager**: device row (the TV, paired phones, devices found on Wi-Fi via mDNS or a local network scan).
+- Remote-control navigation; create, rename, delete, copy, cut, paste; **transfers between devices**; install an APK in one press.
+- **Local APKs**: mosaic with real icons and names, install, long-press actions.
+
+### Android TV home screen
+
+- Android TV launcher entry (`LEANBACK_LAUNCHER`) with a banner.
+- **"New apps"** and **"Updates available"** channels (without system apps), diagnostics in **About**.
+
+### Updates
+
+- **Built-in OTA updates** on the **Stable**, **Beta** or **Test** channel, chosen in settings; automatic updates stay on the installed channel.
+- **About** tile (press the logo): installed version, update check in one press, direct install when an update exists.
+- **Color per channel**: Stable in blue, Beta in green, Test in yellow (icon, banner, logo, update windows), so you can tell at a glance which build is installed.
+
+### Customization
+
+- Four themes: **Glass Dark**, **Glass Light**, **Neuro Dark**, **Neuro Light**; optional animated background.
+- **Accent color**: per channel, blue, green, yellow, purple, coral or theme color; the focus outline and message bubbles follow the theme.
+- Adjustable **card size** and **screen margins** (useful on TVs that crop the picture).
+- Animated startup splash, off by default, can be turned on.
+- Settings grid: profile, language, appearance, APK compatibility, phone connection, updates, TV display; access to Appteka's original screens (upload an APK, my uploads, news feed, advanced settings…).
+
+### Languages
+
+- TV and phone interfaces in **16 languages**: French, English, Spanish, German, Italian, Portuguese, Russian, Turkish, Arabic, Persian, Hindi, Kurdish, Dutch, Uzbek, Vietnamese, Chinese; on the TV, automatic or chosen language.
+
+Features are compiled and released; some have not yet been checked on every TV and box model. Report a problem in the [Issues](https://github.com/MOD-PROD/ApptekaTv/issues).
+
 ## Differences from Appteka
 
 | | Appteka | Appteka TV |
 |---|---|---|
 | Android TV launcher | — | Yes (`LEANBACK_LAUNCHER`, TV banner) |
 | TV home | — | Remote-control interface |
-| Phone home | Native Material UI | The same, plus a 📱/📺 target switcher |
-| Phone → TV | — | Install, launch and uninstall apps on the TV over Wi-Fi |
-| Default content on TV | Whole catalog | **TV** section only, as a mosaic (customizable) |
+| Phone home | Native Material UI | The same, plus the 📱 / 📺 icon |
+| Phone → TV | — | Install, launch, uninstall, files, account, over Wi-Fi |
+| File manager | — | Multi-device, transfers between devices |
+| Android TV home channels | — | New apps, Updates |
+| Default content on TV | Whole catalog | **TV** section as a mosaic (customizable) |
 | Package name | `com.tomclaw.appsend` | `app.modprod.apptekatv` (installs alongside the original) |
+
+## Install
+
+1. Download the APK of the channel you want above.
+2. Install it on the phone and on the TV (USB stick, file manager, `adb install`, or from the phone once paired).
+3. On the TV the app is called **Appteka TV**; on the phone, **Appteka**.
+4. On the phone, tap the device icon and pair the TV.
+
+## Repository layout
+
+- **`main`** holds the Stable release (currently 2485). Stable releases are published from `main` only.
+- **`develop`** is where development happens; every push publishes a Test release.
+- Old branches are archived as `archive-branche/<name>` tags.
+
+| Path | Role |
+|---|---|
+| `app/src/main/assets/tv/` | TV interface (HTML, remote control) |
+| `app/src/main/java/com/tomclaw/appsend/screen/tv/` | TV activity and bridge to native code |
+| `app/src/main/java/com/tomclaw/appsend/tvlink/` | Encrypted phone ↔ TV network link |
+| `app/src/main/java/com/tomclaw/appsend/target/` | Target device, remote install and files |
+| `design/archive/` | Old images (never overwritten, archived) |
 
 ## Building
 
-`main` holds the Stable release (currently 2382). Development takes place directly on `develop`: every push builds and publishes a Test release. Stable releases are promoted from `main` only.
+The **Build TV APK** workflow (`.github/workflows/build-tv-apk.yml`) runs on every push to `main` and `develop`. It produces an APK signed with the ModProd key (repository secrets). On `develop`, a successful push publishes Test; Beta promotion rebuilds the same commit with the Beta channel (same version code, same certificate). Stable is reserved to `main` and promotes an existing Beta, rebuilt at the same commit with the Stable channel: a universal APK plus one APK per architecture.
 
 Local build (JDK 17, Android SDK with API 37):
 
@@ -133,6 +179,8 @@ git clone -b develop https://github.com/MOD-PROD/ApptekaTv.git
 cd ApptekaTv
 ./gradlew assembleStandardDebug
 ```
+
+Never add a key file to the repository: `*.keystore` and `*.jks` are ignored by `.gitignore`.
 
 ## Security
 
