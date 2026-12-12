@@ -3,40 +3,58 @@
 </p>
 
 <p align="center">
-  <strong>Un magasin d’applications Android adapté au smartphone, à la tablette et à la TV</strong>
+  <strong>Un magasin d’applications Android pour la TV, le téléphone et la tablette, pilotable depuis votre téléphone</strong>
 </p>
 
 <p align="center">
+  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2485"><img src="https://img.shields.io/badge/Stable-2485-blue.svg" alt="Stable 2485"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/Licence-GPL%20v3-blue.svg" alt="Licence : GPL v3"></a>
   <img src="https://img.shields.io/badge/API-23%2B-brightgreen.svg" alt="API 23+">
   <img src="https://img.shields.io/badge/Android%20TV-Leanback-orange.svg" alt="Android TV">
-  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2382"><img src="https://img.shields.io/badge/Stable-2382-brightgreen.svg" alt="Stable 2382"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> | Français</p>
 
 ---
 
-**Appteka TV** est une version modifiée d'[Appteka](https://github.com/solkin/appteka-android), le magasin d'applications Android libre. Un seul APK s'installe sur le téléphone, la tablette et la TV :
+**Appteka TV** est une version modifiée d'[Appteka](https://github.com/solkin/appteka-android), le magasin d'applications Android libre, réalisée par **ModProd**. Il amène tout le catalogue d'Appteka sur grand écran et relie la TV à votre téléphone. Un seul APK s'installe partout :
 
-- **Sur le téléphone ou la tablette**, c'est l'Appteka d'origine, avec ses écrans natifs (aucune interface HTML). Une icône d'appareil en haut à gauche permet de choisir l'appareil piloté. En mode 📺, le téléphone agit sur la TV : installer, lancer, désinstaller, parcourir ses fichiers, connecter son compte.
-- **Sur la TV**, une interface simple à la télécommande, utilisable seule : catalogue, recherche, applis installées, téléchargements, réglages et QR code d'association.
+- **Sur la TV ou la box Android**, une interface pensée pour la télécommande, utilisable seule : catalogue, recherche, fiches d'applis, téléchargements, applis installées, fichiers, réglages.
+- **Sur le téléphone ou la tablette**, l'Appteka d'origine avec ses écrans natifs (aucune interface web), plus une icône **📱 / 📺** à côté du titre « Store ». En mode 📺, le téléphone agit **comme s'il était la TV** : installer, lancer, mettre à jour, désinstaller, parcourir ses fichiers, connecter son compte.
 
 > Ce dépôt n'est pas le dépôt officiel d'Appteka. Pour l'application d'origine, voir [solkin/appteka-android](https://github.com/solkin/appteka-android).
 
-## Télécharger Appteka TV
+## Pourquoi Appteka TV
 
-| Canal | Public | Téléchargement |
+- **Un vrai magasin d'applis pour Android TV.** Tout le catalogue d'Appteka, gratuit et sans compte Google, avec une rubrique **TV** mise en avant sur les téléviseurs et les box.
+- **Fini de taper à la télécommande.** Cherchez une appli sur votre téléphone, appuyez sur **Installer** : elle s'installe sur la TV. Votre compte Appteka se connecte aussi depuis le téléphone.
+- **Un seul APK pour tous vos appareils.** Il détecte tout seul s'il tourne sur une TV, une box, un téléphone ou une tablette et affiche l'interface adaptée.
+- **Fonctionne aussi sans téléphone.** L'interface TV est complète à elle seule : rien n'oblige à associer un téléphone.
+- **Vos fichiers circulent entre appareils.** Un gestionnaire de fichiers à la télécommande voit la TV, les téléphones associés et les appareils du réseau Wi-Fi, et copie de l'un à l'autre.
+- **Pensé pour le grand écran.** Mosaïque 6 colonnes, focus bien visible, quatre thèmes soignés, couleur d'accent au choix, navigation fluide même sur une box modeste.
+- **Toujours à jour.** Mise à jour intégrée (sans passer par un autre store) sur le canal Stable, Beta ou Test, avec des chaînes « Nouvelles applications » et « Mises à jour disponibles » sur l'écran d'accueil Android TV.
+- **Sûr et respectueux.** Liaison chiffrée (TLS) entre téléphone et TV, association confirmée sur la TV, un jeton par téléphone, révocable à tout moment. APK signé par ModProd.
+- **Dans votre langue.** Interface TV et téléphone en 16 langues, traduction des fiches d'applis en un appui.
+- **Libre et cohabite avec Appteka.** Code ouvert sous GPL v3 ; l'identifiant `app.modprod.apptekatv` permet de l'installer à côté de l'Appteka d'origine.
+
+## Télécharger
+
+| Canal | Pour qui | Téléchargement |
 |---|---|---|
-| Stable | Première version officielle | [Stable 2382 — APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2382/apptekatv-release.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2382) |
-| Test | Développement et essais (branche `develop`, avec les nouveautés ci-dessous) | [Canal Test](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
-| Beta | Ancienne version préliminaire | [Beta 2324 — APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2324-beta/apptekatv-release.apk) · [Canal Beta](https://github.com/MOD-PROD/ApptekaTv/releases/tag/beta-latest) |
+| **Stable** | Tout le monde | [Stable 2485 — APK universel](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-universal.apk) · [arm64-v8a](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-arm64-v8a.apk) · [armeabi-v7a](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-armeabi-v7a.apk) · [x86_64](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-x86_64.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2485) |
+| **Beta** | Essayer avant la Stable | [Canal Beta](https://github.com/MOD-PROD/ApptekaTv/releases/tag/beta-latest) |
+| **Test** | Développement (branche `develop`, peut contenir des bugs) | [Canal Test](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
 
-**Stable 2382 :** première version officielle, publiée le 1er décembre 2026. Les versions Test peuvent contenir des bugs.
+En cas de doute, prenez l'**APK universel**. Les box TV récentes sont en général en arm64-v8a, les plus anciennes en armeabi-v7a. Une version Test plus récente ne peut pas toujours être remplacée par une version plus ancienne sans désinstaller.
 
-L’interface TV privilégie la qualité graphique, la fluidité et le confort d’utilisation, avec quatre thèmes et des couleurs d’accent personnalisables ; le contour de focus de la télécommande prend la couleur d’accent.
+## Comment ça marche
 
-### Les thèmes de l’interface TV
+1. Installez Appteka TV sur la TV et sur le téléphone, reliés au même Wi-Fi.
+2. Sur le téléphone, appuyez sur l'icône **📱 / 📺** à côté du titre *Store*.
+3. La première fois, associez le téléphone à la TV : **scannez le QR code** affiché sur la TV, **tapez le code** affiché, ou choisissez la TV dans **« À proximité »** puis validez par **OK** sur la TV.
+4. Ensuite, l'icône bascule entre le téléphone et la TV. En mode 📺, les actions se font sur la TV.
+
+## Les thèmes de l’interface TV
 
 | Glass sombre | Glass clair |
 |:---:|:---:|
@@ -46,74 +64,100 @@ L’interface TV privilégie la qualité graphique, la fluidité et le confort d
 
 *Captures prises sur une vraie TV (box Android TV, 1920 × 1080). Le thème se choisit dans Paramètres TV ; la couleur d’accent est réglable séparément.*
 
-Les versions peuvent différer selon le canal. Une version Test plus récente ne peut pas nécessairement être remplacée par une Beta plus ancienne sans désinstallation.
+## Toutes les fonctions
 
-## Fonctions
+### Accueil et catalogue (TV)
 
-| Fonction | Où |
-|---|---|
-| Association téléphone ↔ TV par QR code, code affiché ou recherche « À proximité », confirmée sur la TV, liaison chiffrée (TLS) | téléphone, tablette, TV |
-| Plusieurs appareils associés, choisis par un appui long sur l'icône d'appareil | téléphone, tablette |
-| « Installer sur la TV » depuis les écrans natifs d'Appteka | téléphone, tablette |
-| Applis installées : mosaïque plein écran, filtres, tri, applis système, menu contextuel (appui long sur OK), lancement, mise à jour, désinstallation, « Envoyer vers… » un autre appareil | téléphone, TV |
-| Gestionnaire de fichiers multi-appareils : ligne des appareils (TV, téléphones associés, appareils trouvés en Wi-Fi par mDNS ou sondage du réseau local), navigation à la télécommande, créer, renommer, supprimer, copier, couper, coller, installer un APK, transferts entre appareils | TV, téléphone |
-| Gestion des APK locaux : mosaïque avec icônes et noms réels, installation, actions à l'appui long | TV |
-| Chaînes de l'écran d'accueil Android TV : « Nouvelles applications » et « Mises à jour disponibles », avec diagnostic dans « À propos » | TV |
-| Accueil TV : rangées de catégories, rubrique TV en mosaïque 6 colonnes (rubrique TV seule par défaut), recherche, détails, téléchargements | TV |
-| Raccourcis d'en-tête (fichiers, APK, applis installées), réglages en grille 2×4, écran de démarrage désactivable | TV |
-| Mise à jour intégrée (OTA) par canal Test, Beta ou Stable, choisi dans les réglages | TV, téléphone |
-| Connexion de la TV au compte Appteka depuis le téléphone | téléphone, TV |
-| Thèmes Neuro sombre/clair et Glass sombre/clair, couleur d’accent | TV |
-| Interface TV multilingue (16 langues ; traductions à vérifier) | tous |
+- Rangées par catégorie et rubrique **TV** en **mosaïque 6 colonnes**, quel que soit le thème.
+- **Catégorie par défaut selon l'appareil** : rubrique TV seule sur une vraie TV ou box, toutes les catégories sur téléphone et tablette. Le bouton **+** choisit les rangées affichées (catégories, Favoris, Stores).
+- **Recherche**, limitée aux catégories cochées dans **+**.
+- **Filtres de contenu** (bouton entonnoir) : Open source, Exclusive et **5 zones de langue** (Europe, Russie et ex-URSS, Moyen-Orient et Afrique du Nord, Asie, Afrique ; l'anglais compte dans toutes les zones). Chaque filtre peut être désactivé, filtrer l'affichage ou former sa propre rangée.
+- **Favoris** : ajout en un appui depuis une fiche, rangée dédiée sur l'accueil.
+- **Stores** d'utilisateurs : ajout d'un store, bouton **TV / Global** par store (TV par défaut, mémorisé), bouton **Afficher / Supprimer de l'accueil**, **une seule tuile par appli** (version la plus récente).
+- Raccourcis d'en-tête vers les fichiers, les APK et les applis installées.
 
-### Nouveautés depuis la Stable 2382 (canal Test, `develop`)
+### Fiche d'application (TV)
 
-| Nouveauté | Où |
-|---|---|
-| Mosaïque de l'accueil TV conservée en **6 colonnes** avec tous les thèmes (Neuro ou Glass) | TV |
-| Fiche d'appli découpée en **8 rubriques repliables** (Résumé IA, Captures, Description, Nouveautés, Versions, Avis, Informations, Apps similaires) : toutes ouvertes par défaut, état ouvert/fermé mémorisé | TV |
-| Bouton **Traduire / Original** dans la barre d'actions de la fiche | TV |
-| **Paramètres › Affichage TV** : un interrupteur par rubrique de fiche pour l'afficher ou la masquer | TV |
-| Le contour de focus suit la **couleur d'accent** du thème (accueil, paramètres, écrans de gestion) | TV |
-| Nouveau logo animé **Appteka TV Store** : en-tête TV, tuile « À propos », fenêtres de mise à jour et de téléchargement, ce README | TV, téléphone |
-| Navigation plus fluide dans le gestionnaire de fichiers (sans flou ni zoom animé sur les tuiles) | TV |
-| Liste des appareils associés : un appareil n'apparaît **en vert que s'il répond** réellement | téléphone, tablette |
-| **Catégorie par défaut selon l'appareil** : rubrique TV seule sur une vraie TV ou box, toutes les catégories sur téléphone et tablette | TV, téléphone, tablette |
-| **Couleur par canal** : Test en jaune, Beta en vert, Stable en bleu (couleur d'accent par défaut, logo, fenêtres de mise à jour) | TV, téléphone |
-| **Icône de lancement et bannière Android TV à la couleur du canal**, fixées à la compilation (Beta et Stable sont recompilés lors de la promotion) | TV, téléphone |
-| Bannière Android TV : **fond gris d'origine** conservé, seul le nouveau logo à bulles prend la couleur du canal | TV |
-| Tuile **À propos** : logo et gélules aux couleurs du canal installé ; un appui sur une gélule lance **directement la recherche de mise à jour**, la gélule devient le bouton d'installation quand une MAJ existe ; mise à jour automatique limitée au canal installé | TV |
-| **Filtres de contenu** (bouton entonnoir) : Open source, Exclusive et **5 zones de langue** (Europe, Russie et ex-URSS, Moyen-Orient et Afrique du Nord, Asie, Afrique ; l'anglais compte dans toutes les zones). Chaque filtre : désactivé, filtre l'affichage ou rangée dédiée. La recherche reste limitée aux catégories cochées dans « + » | TV |
-| Rubrique **Versions** de la fiche : les plus récentes toujours en haut, sans bouton de tri ; le filtre suit Paramètres › Compatibilité APK | TV |
-| Rubrique **Avis** de la fiche : avis affichés directement sous les notes (étoiles, auteur, date), sans boutons, sans clignotement au chargement | TV |
-| Navigation haut/bas plus naturelle dans toute la fiche à la télécommande | TV |
-| **Stores** : bouton **TV / Global** sur chaque store (TV par défaut, mémorisé par store), bouton **Afficher / Supprimer de l'accueil**, **une seule tuile par appli** (version la plus récente) | TV |
-| Chaîne d'accueil « Mises à jour disponibles » **sans les applis système** | TV |
-| Bulles de message et toasts **accordés au thème** (Glass, Neuro) | TV |
-| Plus de rectangle de couleur d'accent derrière les **boutons ronds** au focus | TV |
-| Écran de démarrage (splash) **désactivé par défaut**, réactivable dans Paramètres › Affichage | TV |
-| Nouvelles **icônes d'appareil TV et TV box** (TV à antenne avec logo Android, box avec télécommande) | téléphone, tablette |
-| **Forcer l'affichage TV** sur téléphone ou tablette : interface TV dans un **cadre 16/9** centré avec bandes noires, et bouton **✕** pour revenir au mode normal | téléphone, tablette |
-| **Traductions complétées** : textes manquants ajoutés dans les 14 langues du téléphone et textes de l'interface TV qui restaient en français | tous |
-| Release Stable : APK universel **et un APK par architecture** (arm64-v8a, armeabi-v7a, x86_64), à partir de la prochaine Stable | — |
+- **8 rubriques repliables** : Résumé IA, Captures d'écran, Description, Nouveautés, Versions, Avis, Informations, Apps similaires. État ouvert/fermé mémorisé, chaque rubrique peut être masquée dans **Paramètres › Affichage TV**.
+- Bouton **Traduire / Original** pour lire la fiche dans votre langue.
+- **Versions** triées des plus récentes aux plus anciennes, filtrées selon **Paramètres › Compatibilité APK**.
+- **Avis** affichés directement sous les notes (étoiles, auteur, date).
+- Téléchargement, installation, ouverture et mise à jour depuis la fiche ; navigation haut/bas naturelle à la télécommande.
 
-Ces nouveautés sont compilées (versions Test) mais pas encore toutes vérifiées sur une vraie TV.
+### Téléphone et tablette
 
-Le téléphone trouve la TV sur le réseau local par DNS-SD (`_apptekatv._tcp`, port 8336 par défaut). Code de la liaison : `app/src/main/java/com/tomclaw/appsend/tvlink/` et `.../target/`.
+- L'Appteka d'origine, intacte, avec ses écrans natifs : catalogue, publications, avis, discussions, profil, modération.
+- **Icône d'appareil 📱 / 📺** après le titre « Store » : un appui bascule, un appui long choisit parmi **plusieurs appareils associés** (TV, box, autre tablette). Un appareil n'apparaît en vert que s'il répond vraiment.
+- En mode 📺 : le catalogue montre ce qui convient à la TV, **Installer** installe sur la TV, **Mes applis** liste les applis de la TV (lancer, mettre à jour, désinstaller).
+- **Connexion de la TV au compte Appteka** depuis le téléphone, sans rien taper sur la TV.
+- **Forcer l'affichage TV** sur un téléphone ou une tablette : l'interface TV dans un cadre 16/9, avec un bouton **✕** pour revenir.
+
+### Association et liaison téléphone ↔ TV
+
+- Association par **QR code**, **code à l'écran** ou recherche **« À proximité »**, toujours confirmée sur la TV.
+- Découverte automatique de la TV sur le réseau local (DNS-SD `_apptekatv._tcp`).
+- Liaison **chiffrée (TLS)**, un **jeton par téléphone**, appareils associés **révocables** depuis la TV, sans doublons dans la liste.
+
+### Applis installées (TV et téléphone)
+
+- Mosaïque plein écran avec filtres, tri et option applis système.
+- Menu contextuel (appui long sur OK) : lancer, mettre à jour, désinstaller, **« Envoyer vers… »** un autre appareil associé.
+
+### Fichiers et APK
+
+- **Gestionnaire de fichiers multi-appareils** : ligne des appareils (la TV, les téléphones associés, les appareils trouvés sur le Wi-Fi par mDNS ou sondage du réseau local).
+- Navigation à la télécommande ; créer, renommer, supprimer, copier, couper, coller ; **transferts entre appareils** ; installation d'un APK en un appui.
+- **APK locaux** : mosaïque avec les vraies icônes et noms, installation, actions à l'appui long.
+
+### Écran d'accueil Android TV
+
+- Lanceur Android TV (`LEANBACK_LAUNCHER`) avec bannière.
+- Chaînes **« Nouvelles applications »** et **« Mises à jour disponibles »** (sans les applis système), diagnostic dans **À propos**.
+
+### Mises à jour
+
+- **Mise à jour intégrée (OTA)** sur le canal **Stable**, **Beta** ou **Test**, choisi dans les réglages ; la mise à jour automatique reste sur le canal installé.
+- Tuile **À propos** (appui sur le logo) : version installée, recherche de mise à jour en un appui, installation directe quand une mise à jour existe.
+- **Couleur par canal** : Stable en bleu, Beta en vert, Test en jaune (icône, bannière, logo, fenêtres de mise à jour), pour savoir d'un coup d'œil quelle version est installée.
+
+### Personnalisation
+
+- Quatre thèmes : **Glass sombre**, **Glass clair**, **Neuro sombre**, **Neuro clair** ; arrière-plan animé en option.
+- **Couleur d'accent** : selon le canal, bleu, vert, jaune, violet, corail ou couleur du thème ; le contour de focus et les bulles de message suivent le thème.
+- **Taille des cartes** et **marges de l'écran** réglables (utile sur les TV qui rognent l'image).
+- Écran de démarrage animé, désactivé par défaut et réactivable.
+- Réglages en grille : profil, langue, apparence, compatibilité APK, connexion smartphone, mise à jour, affichage TV ; accès aux écrans d'origine d'Appteka (publier un APK, mes publications, fil d'actualité, réglages avancés…).
+
+### Langues
+
+- Interface TV et téléphone en **16 langues** : français, anglais, espagnol, allemand, italien, portugais, russe, turc, arabe, persan, hindi, kurde, néerlandais, ouzbek, vietnamien, chinois ; sur la TV, langue automatique ou au choix.
+
+Les fonctions sont compilées et publiées ; certaines n'ont pas encore été vérifiées sur tous les modèles de TV et de box. Signalez un problème dans les [Issues](https://github.com/MOD-PROD/ApptekaTv/issues).
+
+## Différences avec Appteka
+
+| | Appteka | Appteka TV |
+|---|---|---|
+| Lanceur Android TV | — | Oui (`LEANBACK_LAUNCHER`, bannière TV) |
+| Accueil sur TV | — | Interface à la télécommande |
+| Accueil sur téléphone | Interface native Material | La même, plus l'icône 📱 / 📺 |
+| Téléphone → TV | — | Installer, lancer, désinstaller, fichiers, compte, en Wi-Fi |
+| Gestionnaire de fichiers | — | Multi-appareils, transferts entre appareils |
+| Chaînes de l'accueil Android TV | — | Nouvelles applications, Mises à jour |
+| Contenu par défaut sur TV | Tout le catalogue | Rubrique **TV** en mosaïque (personnalisable) |
+| Identifiant | `com.tomclaw.appsend` | `app.modprod.apptekatv` (s'installe à côté de l'original) |
 
 ## Installer
 
-1. Télécharger l’APK du canal souhaité dans les liens ci-dessus.
-2. L'installer sur le téléphone et sur la TV (clé USB, gestionnaire de fichiers, `adb install`, ou depuis le téléphone une fois associé).
-3. Sur la TV, l'appli apparaît sous le nom **Appteka TV** ; sur le téléphone, sous le nom **Appteka**.
-4. Sur le téléphone, appuyer sur l'icône d'appareil puis scanner le QR code affiché par la TV.
-
-L'identifiant `app.modprod.apptekatv` permet de l'installer à côté de l'Appteka d'origine.
+1. Téléchargez l’APK du canal souhaité ci-dessus.
+2. Installez-le sur le téléphone et sur la TV (clé USB, gestionnaire de fichiers, `adb install`, ou depuis le téléphone une fois associé).
+3. Sur la TV, l'appli s'appelle **Appteka TV** ; sur le téléphone, **Appteka**.
+4. Sur le téléphone, appuyez sur l'icône d'appareil et associez la TV.
 
 ## Organisation du dépôt
 
-- **`main`** : la version Stable (actuellement 2382). Toute publication stable part de `main`.
-- **`develop`** : le développement se fait directement ici ; chaque push publie automatiquement une version Test.
+- **`main`** : la version Stable (actuellement 2485). Toute publication stable part de `main`.
+- **`develop`** : le développement se fait ici ; chaque push publie automatiquement une version Test.
 - Les anciennes branches sont archivées sous des tags `archive-branche/<nom>`.
 
 | Emplacement | Rôle |
@@ -126,12 +170,12 @@ L'identifiant `app.modprod.apptekatv` permet de l'installer à côté de l'Appte
 
 ## Compilation
 
-Le workflow **Build TV APK** (`.github/workflows/build-tv-apk.yml`) se lance à chaque push sur `main`, `develop` et les branches `atv/...` (workflow actuel de développement). Il produit un APK de débogage et un APK de production signé avec la clé ModProd (secrets du dépôt). Sur `develop`, un push réussi publie Test ; la promotion Beta manuelle recompile le même commit avec le canal Beta (icône et bannière vertes, même numéro de version, même certificat vérifié). Stable est réservé à `main` : un lancement manuel du workflow sur `main` promeut une Beta existante en la recompilant au même commit avec le canal Stable, après avoir vérifié que le code de l'application est identique. Les branches temporaires ne doivent pas publier d’OTA.
+Le workflow **Build TV APK** (`.github/workflows/build-tv-apk.yml`) se lance à chaque push sur `main` et `develop`. Il produit un APK signé avec la clé ModProd (secrets du dépôt). Sur `develop`, un push réussi publie Test ; la promotion Beta recompile le même commit avec le canal Beta (même numéro de version, même certificat). Stable est réservé à `main` et promeut une Beta existante, recompilée au même commit avec le canal Stable : APK universel et un APK par architecture.
 
 En local (JDK 17, SDK Android plateforme 37) :
 
 ```bash
-git clone https://github.com/MOD-PROD/ApptekaTv.git
+git clone -b develop https://github.com/MOD-PROD/ApptekaTv.git
 cd ApptekaTv
 ./gradlew assembleStandardDebug
 ```
@@ -144,6 +188,6 @@ Comme Appteka, le catalogue est alimenté par les utilisateurs. Les applis publi
 
 ## Licence et origine
 
-Appteka TV est dérivé d'**Appteka** © 2016-2026 l'équipe Appteka, publié sous licence **GNU GPL v3**. Ce dépôt est distribué sous la même licence ; les modifications sont signalées dans l'historique Git.
+Appteka TV est dérivé d'**Appteka** © 2016-2026 l'équipe Appteka, publié sous licence **GNU GPL v3**. Ce dépôt est distribué sous la même licence ; les modifications de ModProd (interface TV, lanceur TV, liaison téléphone ↔ TV) sont visibles dans l'historique Git.
 
 Voir [LICENSE.txt](LICENSE.txt) pour le texte complet.
