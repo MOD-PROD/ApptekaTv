@@ -7,7 +7,7 @@
     <string name="please_wait">لطفا منتظر بمانید…</string>
     <string name="app_extract_success">برنامه با موفقیت استخراج شد</string>
     <string name="app_extract_failed">خروجی گرفتن ناموفق بود</string>
-    <string name="tomclaw_software">ModProd Software</string>
+    <string name="tomclaw_software">Released by ModProd</string>
     <string name="app_version">نسخه %1$s (%2$d)</string>
     <string name="info">اطلاعات</string>
     <string name="pref_summary_show_system">نمایش برنامه‌ های سیستمی در لیست</string>

@@ -7,7 +7,7 @@
     <string name="please_wait">Even geduld…</string>
     <string name="app_extract_success">De app is succesvol geëxporteerd</string>
     <string name="app_extract_failed">Exporteren mislukt :(</string>
-    <string name="tomclaw_software">ModProd Software</string>
+    <string name="tomclaw_software">Released by ModProd</string>
     <string name="app_version">Versie %1$s (%2$d)</string>
     <string name="info">Info</string>
     <string name="pref_summary_show_system">Toon systeemapps in de lijst</string>

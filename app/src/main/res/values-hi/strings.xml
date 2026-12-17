@@ -7,7 +7,7 @@
     <string name="please_wait">कृपया प्रतीक्षा करें ।</string>
     <string name="app_extract_success">एप्लिकेशन सफलतापूर्वक निर्यात कर दिया गया है.</string>
     <string name="app_extract_failed">एप्लिकेशन निकालने में विफल :(</string>
-    <string name="tomclaw_software">ModProd Software</string>
+    <string name="tomclaw_software">Released by ModProd</string>
     <string name="app_version">संस्करण %1$s (%2$d)</string>
     <string name="info">जानकारी</string>
     <string name="pref_summary_show_system">सामान्य सूची में सिस्टम एप्लिकेशन दिखाएँ</string>

@@ -7,7 +7,7 @@
     <string name="please_wait">Por favor, espere…</string>
     <string name="app_extract_success">O aplicativo foi exportado com sucesso.</string>
     <string name="app_extract_failed">Falha na exportação :(</string>
-    <string name="tomclaw_software">ModProd Software</string>
+    <string name="tomclaw_software">Released by ModProd</string>
     <string name="app_version">Versão %1$s (%2$d)</string>
     <string name="info">Informações</string>
     <string name="pref_summary_show_system">Mostrar aplicativos do sistema na lista</string>

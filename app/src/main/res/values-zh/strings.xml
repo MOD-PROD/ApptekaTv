@@ -7,7 +7,7 @@
     <string name="please_wait">加载中请稍候…</string>
     <string name="app_extract_success">应用程序已成功导出。</string>
     <string name="app_extract_failed">无法提取应用程序 :(</string>
-    <string name="tomclaw_software">ModProd Software</string>
+    <string name="tomclaw_software">Released by ModProd</string>
     <string name="app_version">版本 %1$s (%2$d)</string>
     <string name="info">信息</string>
     <string name="pref_summary_show_system">在列表中显示系统应用程序 </string>
