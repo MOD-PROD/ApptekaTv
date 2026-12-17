@@ -7,7 +7,7 @@
     <string name="please_wait">Iltimos, kuting…</string>
     <string name="app_extract_success">Ilova muvaffaqiyatli eksport qilindi</string>
     <string name="app_extract_failed">Eksport qilishda xatolik yuz berdi :(</string>
-    <string name="tomclaw_software">ModProd Software</string>
+    <string name="tomclaw_software">Released by ModProd</string>
     <string name="app_version">%1$s versiyasi (%2$d)</string>
     <string name="info">Ma\'lumot</string>
     <string name="pref_summary_show_system">Tizim ilovalarini ro\'yxatda ko\'rsatish</string>
