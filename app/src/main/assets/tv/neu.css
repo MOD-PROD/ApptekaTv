@@ -129,6 +129,20 @@ html.neu-skin.neu-dark {
     color: var(--text) !important;
 }
 .neu-skin .chip-toggle.on, .neu-skin .mini-btn.on { color: var(--accent) !important; }
+
+/* Gonzo 17/12 : le halo de sélection disparaissait sur les cases cochées (Filtres de contenu,
+   Catégories) et sur les gélules/mini-boutons, car leur ombre « enfoncée » ou « relief »
+   passait par-dessus celle du focus. On garde l'état (creusé ou en relief) ET l'anneau d'accent. */
+.neu-skin .chip-toggle:focus,
+.neu-skin .mini-btn:focus {
+    box-shadow: var(--focus-glow) !important;
+}
+.neu-skin .cell.checked:focus,
+.neu-skin .chip-toggle.on:focus,
+.neu-skin .mini-btn.on:focus,
+.neu-skin .version.current:focus {
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.85), var(--recessed) !important;
+}
 .neu-skin .cell-name { color: var(--muted); }
 .neu-skin .cell.checked .cell-name { color: var(--text); }
 
