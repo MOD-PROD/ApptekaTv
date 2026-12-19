@@ -241,10 +241,13 @@ jobs:
             gh release create "v$VERSION_CODE" release/apptekatv-release.apk release/update.json --target "$GITHUB_SHA" --title "Appteka TV $VERSION_CODE" --generate-notes --latest
           else
             gh release create "v$VERSION_CODE-$CHANNEL" release/apptekatv-release.apk release/update.json --target "$GITHUB_SHA" --title "Appteka TV $CHANNEL $VERSION_CODE" --generate-notes --prerelease --latest=false
+            # Gonzo 19/12 : lien direct permanent vers l'APK du canal (README) :
+            # releases/download/$CHANNEL-latest/apptekatv-$CHANNEL.apk
+            cp release/apptekatv-release.apk "release/apptekatv-$CHANNEL.apk"
             if gh release view "$CHANNEL-latest" >/dev/null 2>&1; then
-              gh release upload "$CHANNEL-latest" release/update.json --clobber
+              gh release upload "$CHANNEL-latest" release/update.json "release/apptekatv-$CHANNEL.apk" --clobber
             else
-              gh release create "$CHANNEL-latest" release/update.json --target "$GITHUB_SHA" --title "Appteka TV $CHANNEL channel" --prerelease --latest=false
+              gh release create "$CHANNEL-latest" release/update.json "release/apptekatv-$CHANNEL.apk" --target "$GITHUB_SHA" --title "Appteka TV $CHANNEL channel" --prerelease --latest=false
             fi
           fi
 
@@ -356,10 +359,12 @@ jobs:
               test "$VERSION_CODE" -gt "$OLD"
             fi
             gh release create "$DEST" release/apptekatv-release.apk release/update.json --target "$SOURCE_SHA" --title "Appteka TV Beta $VERSION_CODE" --notes "Recompilé au commit de la Test $VERSION_CODE avec la bannière Bêta (verte). Autorisations explorateur et copier/couper/coller restent à valider." --prerelease --latest=false
+            # Lien direct permanent vers l'APK Beta (README) : releases/download/beta-latest/apptekatv-beta.apk
+            cp release/apptekatv-release.apk release/apptekatv-beta.apk
             if gh release view beta-latest >/dev/null 2>&1; then
-              gh release upload beta-latest release/update.json --clobber
+              gh release upload beta-latest release/update.json release/apptekatv-beta.apk --clobber
             else
-              gh release create beta-latest release/update.json --target "$SOURCE_SHA" --title "Appteka TV beta channel" --prerelease --latest=false
+              gh release create beta-latest release/update.json release/apptekatv-beta.apk --target "$SOURCE_SHA" --title "Appteka TV beta channel" --prerelease --latest=false
             fi
           else
             # First Stable: no "latest" (non-prerelease) release exists yet.
