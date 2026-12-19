@@ -205,6 +205,16 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
     }
 
     override fun launchApp(packageName: String) {
+        if (packageName == this.packageName) {
+            // Appteka TV itself: its launcher task is already in front, so the
+            // launch intent would do nothing. Go back to the Store home instead.
+            val home = com.tomclaw.appsend.screen.home.createHomeActivityIntent(context = this)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            startActivity(home)
+            finish()
+            analytics.trackEvent("installed-launch-app")
+            return
+        }
         val intent = packageManager.getLaunchIntentForPackage(packageName)
         val launched = intent != null && try {
             startActivity(intent)

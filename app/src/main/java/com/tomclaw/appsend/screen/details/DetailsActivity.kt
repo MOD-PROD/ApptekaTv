@@ -292,6 +292,16 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
     }
 
     override fun launchApp(packageName: String) {
+        if (packageName == this.packageName) {
+            // Appteka TV's own page: its launcher task is already in front, so the
+            // launch intent would do nothing. Go back to the Store home instead.
+            val home = createHomeActivityIntent(context = this)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            startActivity(home)
+            finish()
+            analytics.trackEvent("details-launch-app")
+            return
+        }
         val intent = packageManager.getLaunchIntentForPackage(packageName)
         val launched = intent != null && try {
             startActivity(intent)
