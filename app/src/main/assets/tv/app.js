@@ -1267,19 +1267,6 @@ function renderSettings(focusKey) {
                 d'une fiche. Cette TV : ${escapeHtml(deviceAbis.join(', '))}.</div>
         `)}
         ${IS_MOBILE ? '' : settingsSection('tvlink', 'Connexion smartphone', tvLinkHtml())}
-        ${settingsSection('update', 'Mise à jour', `
-            <div class="set-label">Mise à jour Appteka TV</div>
-            <div class="set-sub">Version installée : ${escapeHtml(String(call('installedUpdateVersion') || 'indisponible'))}</div>
-            <div class="set-row" role="group" aria-label="Canal de mise à jour">
-                ${[['stable', 'Stable'], ['beta', 'Bêta'], ['test', 'Test']].filter(([id]) => allowedChannels().includes(id)).map(([id, label]) => {
-                    const cur = updateChannel();
-                    return `<button type="button" class="chip-toggle focusable ${cur === id ? 'on' : ''}"
-                            data-k="self-update-${id}" data-act="self-update" data-channel="${id}" aria-pressed="${cur === id}">
-                        <span class="dot" aria-hidden="true"></span>${label}
-                    </button>`;
-                }).join('')}
-            </div>
-            <div class="set-sub">Au démarrage, Appteka TV se met à jour sur le canal de la version installée. Pour changer de canal : clic sur le logo de l'accueil.</div>`)}
         ${call('isTvDisplayForced') ? settingsSection('forcetv', 'Affichage TV forcé', `
             <div class="set-sub">Ce téléphone affiche l'interface TV. Réglage du téléphone : Forcer l'affichage TV.</div>
             <div class="set-row">
@@ -1514,15 +1501,6 @@ function onSettingsAction(b) {
     }
     if (b.dataset.act === 'exit-tv-display') {
         call('exitTvDisplay');
-        return;
-    }
-    if (b.dataset.act === 'self-update') {
-        // Gonzo 26/11 : les 3 boutons choisissent le canal (mémorisé) ; la vérification
-        // se fait dans la tuile du logo et au démarrage.
-        const channel = allowedChannels().includes(b.dataset.channel) ? b.dataset.channel : 'stable';
-        call('setUpdateChannel', channel);
-        applySkin(); // l'accent « Selon le canal » change de couleur avec le canal
-        renderSettings('self-update-' + channel);
         return;
     }
     const { section, skin, accent } = b.dataset;
