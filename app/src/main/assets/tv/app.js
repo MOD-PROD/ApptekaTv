@@ -1064,6 +1064,9 @@ let auth = { step: 'email' };          // email | code | sending
 let settingsMsg = { text: '', err: false };
 
 let expandedSettings = null;
+// Filtre de contenu (Paramètres TV) : rubrique déverrouillée par le code parental, état du filtre du compte.
+let parentalUnlocked = false;
+const cf = { state: 'idle', flags: [], hidden: [], registered: false };
 const ACCENTS = {
     default: { label: 'Couleur du skin' },
     channel: { label: 'Selon le canal' },
@@ -1169,6 +1172,7 @@ function openSettings() {
 
 function closeSettings() {
     expandedSettings = null;
+    parentalUnlocked = false;
     SETTINGS.classList.add('hidden');
     BTN_SETTINGS.focus();
 }
@@ -1182,6 +1186,7 @@ function backFromSettings() {
 }
 
 function renderSettings(focusKey) {
+    if (expandedSettings !== 'parental') parentalUnlocked = false;
     const a = document.activeElement;
     const keep = focusKey || (a && SETTINGS_PANEL.contains(a) ? a.dataset.k : null);
     const values = {};
@@ -1266,12 +1271,7 @@ function renderSettings(focusKey) {
             <div class="set-sub">Les apps sans architecture compatible sont masquées dans les rangées et dans les versions
                 d'une fiche. Cette TV : ${escapeHtml(deviceAbis.join(', '))}.</div>
         `)}
-        ${settingsSection('parental', 'Contrôle parental', `
-            <div class="set-sub">Le filtre de contenu masque les applis pour adultes, les jeux d'argent, la violence, les drogues et les rencontres. Un code parental à 4 chiffres peut le verrouiller pour que les enfants ne le changent pas.</div>
-            <div class="set-row set-spacing">
-                <button class="btn focusable" type="button" data-k="classic-contentfilter" data-classic="contentfilter">Ouvrir le filtre de contenu</button>
-            </div>
-            <div class="set-sub">Le code se crée, se change ou se désactive en bas du filtre de contenu (rubrique « Code parental »). Le filtre suit le compte Appteka : connecte-toi d'abord.</div>`)}
+        ${settingsSection('parental', 'Filtre de contenu', contentFilterHtml())}
         ${IS_MOBILE ? '' : settingsSection('tvlink', 'Connexion smartphone', tvLinkHtml())}
         ${call('isTvDisplayForced') ? settingsSection('forcetv', 'Affichage TV forcé', `
             <div class="set-sub">Ce téléphone affiche l'interface TV. Réglage du téléphone : Forcer l'affichage TV.</div>
@@ -1463,6 +1463,223 @@ const CLASSIC = [
     ['settings', 'Réglages avancés', false],
     ['about', 'À propos', false],
 ];
+// ------------------------------------------------------------ filtre de contenu + code parental
+// ATV (Gonzo 21/12) : le filtre de contenu du compte Appteka (Adult, Gambling, Violence…) s'affiche
+// dans les Paramètres TV HTML. Un code parental à 4 chiffres (le même que sur l'écran du téléphone,
+// gardé côté Android) est demandé avant d'ouvrir la rubrique ; il se reverrouille dès qu'on la quitte.
+
+function pinIsSet() { const v = call('parentalPinIsSet'); return v === true || v === 'true'; }
+
+function contentFilterHtml() {
+    const pinSet = pinIsSet();
+    let body;
+    if (cf.state === 'loading' || cf.state === 'idle') body = '<div class="set-sub">Chargement du filtre de contenu…</div>';
+    else if (cf.state !== 'ok') body = `
+        <div class="set-sub">Connecte-toi au compte Appteka pour choisir ce que tu vois. Le filtre est enregistré dans le compte.</div>
+        <div class="set-row set-spacing">
+            <button class="btn focusable" type="button" data-k="cf-login" data-act="cf-login">Se connecter</button>
+            <button class="btn focusable" type="button" data-k="cf-retry" data-act="cf-retry">Réessayer</button>
+        </div>`;
+    else {
+        const all = cf.flags.length > 0 && cf.flags.every(f => cf.hidden.includes(f.code));
+        body = `
+        <div class="set-label">Ce que tu vois</div>
+        <div class="set-row set-spacing">
+            <button type="button" class="chip-toggle focusable ${all ? 'on' : ''}" data-k="cf-family" data-act="cf-family" role="switch" aria-checked="${all}">
+                <span class="dot" aria-hidden="true"></span>Adapté aux familles : tout masquer</button>
+        </div>
+        ${cf.flags.map(f => {
+            const hidden = cf.hidden.includes(f.code);
+            return `<div class="set-row cf-row">
+                <button type="button" class="chip-toggle focusable ${hidden ? 'on' : ''}" data-k="cf-${escapeHtml(f.code)}" data-act="cf-flag" data-code="${escapeHtml(f.code)}" role="switch" aria-checked="${hidden}">
+                    <span class="dot" aria-hidden="true"></span><span data-no-i18n>${escapeHtml(f.name)}</span><span class="cf-state">${hidden ? 'Masqué' : 'Affiché'}</span></button>
+                ${f.description ? `<span class="set-sub cf-desc" data-no-i18n>${escapeHtml(f.description)}</span>` : ''}
+            </div>`;
+        }).join('')}`;
+    }
+    return body + `
+        <div class="set-label set-spacing">Code parental</div>
+        <div class="set-sub">${pinSet ? 'Activé : le code est demandé pour ouvrir ce filtre.' : 'Désactivé : tout le monde peut changer ce filtre.'}</div>
+        <div class="set-row set-spacing">${pinSet ? `
+            <button class="btn focusable" type="button" data-k="pin-change" data-act="pin-change">Modifier le code</button>
+            <button class="btn focusable" type="button" data-k="pin-disable" data-act="pin-disable">Désactiver le code</button>` : `
+            <button class="btn focusable" type="button" data-k="pin-create" data-act="pin-create">Créer un code parental</button>`}
+        </div>`;
+}
+
+function openContentFilterSection() {
+    expandedSettings = 'parental';
+    cf.state = 'loading';
+    renderSettings();
+    call('loadContentFilter');
+}
+
+window.onContentFilter = function (json) {
+    let d;
+    try { d = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
+    const first = cf.state !== 'ok';
+    cf.state = d && d.ok && d.registered ? 'ok' : 'unavailable';
+    cf.flags = (d && d.flags) || [];
+    cf.hidden = (d && d.hidden) || [];
+    // Premier affichage : le focus va sur la première ligne du filtre, pas sur le code parental.
+    if (!SETTINGS.classList.contains('hidden') && expandedSettings === 'parental')
+        renderSettings(first ? (cf.state === 'ok' ? 'cf-family' : 'cf-login') : undefined);
+};
+
+let cfPrevious = null;
+function saveContentFilter(list, focusKey) {
+    if (cfPrevious === null) cfPrevious = cf.hidden.slice();
+    cf.hidden = list;
+    renderSettings(focusKey);
+    call('saveContentFilter', JSON.stringify(list));
+}
+window.onContentFilterSaved = function (json) {
+    let d;
+    try { d = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
+    if (d && d.ok) cf.hidden = d.hidden || [];
+    else {
+        if (cfPrevious) cf.hidden = cfPrevious;
+        if (window.TvToast) window.TvToast("Impossible d'enregistrer le filtre de contenu", false);
+    }
+    cfPrevious = null;
+    if (!SETTINGS.classList.contains('hidden') && expandedSettings === 'parental') renderSettings();
+};
+
+/** Actions de la rubrique ; true si l'action a été traitée. */
+function onContentFilterAction(b) {
+    const act = b.dataset.act;
+    if (act === 'cf-login') { expandedSettings = 'account'; renderSettings(); return true; }
+    if (act === 'cf-retry') { openContentFilterSection(); return true; }
+    if (act === 'cf-family') {
+        const all = cf.flags.every(f => cf.hidden.includes(f.code));
+        saveContentFilter(all ? [] : cf.flags.map(f => f.code), 'cf-family');
+        return true;
+    }
+    if (act === 'cf-flag') {
+        const code = b.dataset.code;
+        const list = cf.hidden.includes(code) ? cf.hidden.filter(c => c !== code) : cf.hidden.concat([code]);
+        saveContentFilter(list, 'cf-' + code);
+        return true;
+    }
+    if (act === 'pin-create') { pinCreate(); return true; }
+    if (act === 'pin-change') {
+        PinPad.open('Entre le code parental actuel', (pin, pad) => {
+            const r = String(call('parentalPinCheck', pin));
+            if (r === 'ok') { pad.close(); pinCreate(); }
+            else pad.reset(pinError(r));
+        }, () => renderSettings('pin-change'));
+        return true;
+    }
+    if (act === 'pin-disable') {
+        PinPad.open('Entre le code parental actuel', (pin, pad) => {
+            const ok = call('parentalPinClear', pin);
+            if (ok === true || ok === 'true') {
+                pad.close();
+                if (window.TvToast) window.TvToast('Code parental désactivé', false);
+                renderSettings('pin-create');
+            } else pad.reset(pinError(String(call('parentalPinCheck', '----'))));
+        }, () => renderSettings('pin-disable'));
+        return true;
+    }
+    return false;
+}
+
+function pinError(r) {
+    if (r.indexOf('locked:') === 0) return `Trop d'essais. Attends ${r.slice(7)} s`;
+    return 'Code incorrect';
+}
+
+function pinCreate() {
+    let first = null;
+    PinPad.open('Choisis un code à 4 chiffres', (pin, pad) => {
+        if (first === null) { first = pin; pad.reset('', 'Retape le code'); }
+        else if (first === pin) {
+            call('parentalPinSet', pin);
+            pad.close();
+            if (window.TvToast) window.TvToast('Code parental activé', false);
+            renderSettings('pin-change');
+        } else { first = null; pad.reset('Les deux codes ne sont pas identiques', 'Choisis un code à 4 chiffres'); }
+    }, () => renderSettings('pin-create'));
+}
+
+/** Pavé numérique à la télécommande : flèches + OK, ou touches chiffres. Validé au 4e chiffre. */
+const PinPad = (function () {
+    const modal = document.getElementById('pin-modal');
+    const title = document.getElementById('pin-title');
+    const dots = document.getElementById('pin-dots');
+    const msg = document.getElementById('pin-msg');
+    const grid = document.getElementById('pin-grid');
+    const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✕'];
+    let digits = '', onPin = null, onCancel = null, returnFocus = null;
+    const buttons = KEYS.map((k, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn pin-key';
+        b.textContent = k;
+        b.dataset.index = i;
+        b.setAttribute('data-no-i18n', '');
+        if (k === '⌫') b.setAttribute('aria-label', 'Effacer');
+        if (k === '✕') b.setAttribute('aria-label', 'Annuler');
+        b.addEventListener('click', () => press(k));
+        grid.appendChild(b);
+        return b;
+    });
+    function paint() { dots.textContent = [0, 1, 2, 3].map(i => i < digits.length ? '●' : '○').join(' '); }
+    const pad = {
+        reset(text, newTitle) { digits = ''; msg.textContent = text || ''; if (newTitle) title.textContent = newTitle; paint(); },
+        close() { modal.classList.add('hidden'); onPin = null; onCancel = null; },
+    };
+    function press(k) {
+        if (k === '✕') { cancel(); return; }
+        if (k === '⌫') { digits = digits.slice(0, -1); paint(); return; }
+        if (digits.length >= 4) return;
+        digits += k; msg.textContent = ''; paint();
+        if (digits.length === 4 && onPin) onPin(digits, pad);
+    }
+    function cancel() {
+        const cb = onCancel;
+        pad.close();
+        if (cb) cb();
+    }
+    function open(text, pinCb, cancelCb) {
+        onPin = pinCb; onCancel = cancelCb || null;
+        returnFocus = document.activeElement;
+        pad.reset('', text);
+        modal.classList.remove('hidden');
+        buttons[0].focus({ preventScroll: true });
+    }
+    function isOpen() { return !modal.classList.contains('hidden'); }
+    function handleKey(e) {
+        if (!isOpen()) return false;
+        e.preventDefault();
+        const cur = buttons.indexOf(document.activeElement);
+        const i = cur < 0 ? 0 : cur;
+        let j = i;
+        if (e.key === 'ArrowRight') j = i % 3 < 2 ? i + 1 : i;
+        else if (e.key === 'ArrowLeft') j = i % 3 > 0 ? i - 1 : i;
+        else if (e.key === 'ArrowDown') j = i + 3 < 12 ? i + 3 : i;
+        else if (e.key === 'ArrowUp') j = i - 3 >= 0 ? i - 3 : i;
+        else if (e.key === 'Enter') { if (!e.repeat) press(KEYS[i]); return true; }
+        else if (e.key === 'Escape') { cancel(); return true; }
+        else if (e.key === 'Backspace') { press('⌫'); return true; }
+        else if (/^[0-9]$/.test(e.key)) { press(e.key); return true; }
+        buttons[j].focus({ preventScroll: true });
+        return true;
+    }
+    return { open, isOpen, handleKey };
+})();
+
+// Appli mise de côté : la rubrique se reverrouille.
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && parentalUnlocked) {
+        parentalUnlocked = false;
+        if (expandedSettings === 'parental' && !SETTINGS.classList.contains('hidden')) {
+            expandedSettings = null;
+            renderSettings('section-parental');
+        }
+    }
+});
+
 function classicHtml() {
     const uid = account.profile && account.profile.userId;
     return `
@@ -1489,6 +1706,7 @@ function detailSectionsHtml() {
 }
 
 function onSettingsAction(b) {
+    if (onContentFilterAction(b)) return;
     if (b.dataset.act === 'detail-section') {
         const id = b.dataset.dsec;
         const hidden = Array.isArray(settings.hiddenSections) ? settings.hiddenSections.slice() : [];
@@ -1517,6 +1735,20 @@ function onSettingsAction(b) {
     }
     if (b.dataset.lang) {
         if (window.TvI18n && b.dataset.lang !== window.TvI18n.choice) window.TvI18n.setLang(b.dataset.lang);
+        return;
+    }
+    if (section === 'parental' && expandedSettings !== 'parental') {
+        // Code parental demandé avant d'afficher le filtre de contenu.
+        if (pinIsSet() && !parentalUnlocked) {
+            PinPad.open('Entre le code parental', (pin, pad) => {
+                const r = String(call('parentalPinCheck', pin));
+                if (r === 'ok') { pad.close(); parentalUnlocked = true; openContentFilterSection(); }
+                else pad.reset(pinError(r));
+            }, () => renderSettings('section-parental'));
+            return;
+        }
+        parentalUnlocked = true;
+        openContentFilterSection();
         return;
     }
     if (section) {
@@ -1786,6 +2018,8 @@ function setupFocusManagement() {
     });
 
     document.addEventListener('keydown', (e) => {
+        // Pavé du code parental (au-dessus des Paramètres)
+        if (PinPad.handleKey(e)) return;
         // Fiche app, store d'un auteur, visionneuse
         if (window.TvDetails && window.TvDetails.handleKey(e)) return;
         if (window.TvDetails && window.TvDetails.isOpen()) return;
