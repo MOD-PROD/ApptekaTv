@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/latest"><img src="https://img.shields.io/badge/Stable-2499-blue.svg" alt="Stable 2499"></a>
+  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/latest"><img src="https://img.shields.io/badge/Stable-2507-blue.svg" alt="Stable 2507"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License: GPL v3"></a>
   <img src="https://img.shields.io/badge/API-23%2B-brightgreen.svg" alt="API 23+">
   <img src="https://img.shields.io/badge/Android%20TV-Leanback-orange.svg" alt="Android TV">
@@ -43,9 +43,9 @@
 |---|---|---|
 | **Stable** | Everyone | [Universal APK (latest Stable)](https://github.com/MOD-PROD/ApptekaTv/releases/latest/download/apptekatv-stable-universal.apk) · [arm64-v8a](https://github.com/MOD-PROD/ApptekaTv/releases/latest/download/apptekatv-stable-arm64-v8a.apk) · [armeabi-v7a](https://github.com/MOD-PROD/ApptekaTv/releases/latest/download/apptekatv-stable-armeabi-v7a.apk) · [x86_64](https://github.com/MOD-PROD/ApptekaTv/releases/latest/download/apptekatv-stable-x86_64.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/latest) |
 | **Beta** | Try before Stable | [Beta APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/beta-latest/apptekatv-beta.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/beta-latest) |
-| **Test** | Development (`develop` branch, may contain bugs) | [Test APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/test-latest/apptekatv-test.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
+| **Test** | Development (`develop` branch, may contain bugs). Separate app `app.modprod.apptekatv.test`, installs **next to** Stable/Beta with its own data | [Test APK](https://github.com/MOD-PROD/ApptekaTv/releases/download/test-latest/apptekatv-test.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
 
-If unsure, take the **universal APK**. Recent TV boxes are usually arm64-v8a, older ones armeabi-v7a. A newer Test build cannot always be replaced by an older release without uninstalling.
+If unsure, take the **universal APK**. Recent TV boxes are usually arm64-v8a, older ones armeabi-v7a. Beta and Stable share the package `app.modprod.apptekatv` (a newer Beta cannot always be replaced by an older Stable without uninstalling). Since 21/12/2026 the Test build is a separate app (`app.modprod.apptekatv.test`, yellow icon and banner): an older Test installed under the old package does not update to it, install the Test APK once by hand.
 
 ## How it works
 
