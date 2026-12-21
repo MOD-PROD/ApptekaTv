@@ -610,22 +610,4 @@
     <string name="installed_display_compact">Thu gọn</string>
     <string name="installed_display_list">Danh sách</string>
     <string name="installed_display_details">Chi tiết</string>
-
-    <!-- ATV : code parental du filtre de contenu -->
-    <string name="parental_pin_category">Kiểm soát của phụ huynh</string>
-    <string name="parental_pin_title">Mã PIN phụ huynh</string>
-    <string name="parental_pin_summary_off">Tắt: ai cũng có thể đổi bộ lọc này</string>
-    <string name="parental_pin_summary_on">Bật: cần mã PIN để mở bộ lọc này</string>
-    <string name="parental_pin_enter">Nhập mã PIN phụ huynh</string>
-    <string name="parental_pin_new">Chọn mã PIN 4 chữ số</string>
-    <string name="parental_pin_confirm">Nhập lại mã PIN</string>
-    <string name="parental_pin_wrong">Mã PIN sai</string>
-    <string name="parental_pin_mismatch">Hai mã PIN không khớp</string>
-    <string name="parental_pin_locked">Thử quá nhiều lần. Chờ %1$d giây</string>
-    <string name="parental_pin_set_done">Đã bật mã PIN phụ huynh</string>
-    <string name="parental_pin_removed">Đã tắt mã PIN phụ huynh</string>
-    <string name="parental_pin_change">Đổi mã PIN</string>
-    <string name="parental_pin_disable">Tắt mã PIN</string>
-    <string name="parental_pin_erase">Xóa</string>
-
 </resources>

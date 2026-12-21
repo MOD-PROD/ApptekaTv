@@ -473,8 +473,6 @@ class TvWebActivity : AppCompatActivity() {
             "profile" -> com.tomclaw.appsend.screen.profile.createProfileActivityIntent(this, userId)
             "moderation" -> com.tomclaw.appsend.screen.moderation.createModerationActivityIntent(this)
             "settings" -> com.tomclaw.appsend.screen.settings.createSettingsActivityIntent(this)
-            // ATV (Gonzo 20/12) : Paramètres TV › Contrôle parental (code parental demandé à l'ouverture).
-            "contentfilter" -> com.tomclaw.appsend.screen.settings.createContentFilterIntent(this)
             "about" -> com.tomclaw.appsend.screen.about.createAboutActivityIntent(this)
             "details" -> createDetailsActivityIntent(
                 context = this, appId = param, label = "", moderation = false, finishOnly = false

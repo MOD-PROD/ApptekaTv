@@ -104,20 +104,6 @@
 
             </PreferenceCategory>
 
-            <!-- ATV (Gonzo 20/12) : code parental qui verrouille ce filtre. -->
-            <PreferenceCategory
-                android:title="@string/parental_pin_category"
-                app:useMaterialThemeColors="true">
-
-                <Preference
-                    android:key="atv_parental_pin"
-                    android:persistent="false"
-                    android:title="@string/parental_pin_title"
-                    android:summary="@string/parental_pin_summary_off"
-                    app:useMaterialThemeColors="true" />
-
-            </PreferenceCategory>
-
         </PreferenceScreen>
 
     </PreferenceCategory>

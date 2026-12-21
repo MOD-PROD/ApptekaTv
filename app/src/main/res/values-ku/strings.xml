@@ -637,22 +637,4 @@
     <string name="installed_display_compact">چڕ</string>
     <string name="installed_display_list">لیست</string>
     <string name="installed_display_details">وردەکاری</string>
-
-    <!-- ATV : code parental du filtre de contenu -->
-    <string name="parental_pin_category">کۆنترۆڵی دایک و باوک</string>
-    <string name="parental_pin_title">کۆدی دایک و باوک</string>
-    <string name="parental_pin_summary_off">کوژاوە: هەر کەسێک دەتوانێت ئەم فلتەرە بگۆڕێت</string>
-    <string name="parental_pin_summary_on">هەڵکراوە: بۆ کردنەوەی ئەم فلتەرە کۆد دەپرسرێت</string>
-    <string name="parental_pin_enter">کۆدی دایک و باوک بنووسە</string>
-    <string name="parental_pin_new">کۆدێکی ٤ ژمارەیی هەڵبژێرە</string>
-    <string name="parental_pin_confirm">کۆدەکە دووبارە بنووسە</string>
-    <string name="parental_pin_wrong">کۆدی هەڵە</string>
-    <string name="parental_pin_mismatch">دوو کۆدەکە وەک یەک نین</string>
-    <string name="parental_pin_locked">هەوڵی زۆر. %1$d چرکە چاوەڕێ بکە</string>
-    <string name="parental_pin_set_done">کۆدی دایک و باوک هەڵکرا</string>
-    <string name="parental_pin_removed">کۆدی دایک و باوک کوژایەوە</string>
-    <string name="parental_pin_change">گۆڕینی کۆد</string>
-    <string name="parental_pin_disable">کوژاندنەوەی کۆد</string>
-    <string name="parental_pin_erase">سڕینەوە</string>
-
 </resources>

@@ -147,58 +147,11 @@ class SettingsFragment : PreferenceFragmentCompat(),
         setupInstallMethodPreference()
         setupClearCachePreference()
         setupForceTvPreference()
-        setupParentalPinPreference()
         findPreference<Preference>("atv_about")?.setOnPreferenceClickListener {
             startActivity(com.tomclaw.appsend.screen.about.createAboutActivityIntent(requireContext()))
             true
         }
         setupProxyPreferences()
-    }
-
-    /**
-     * ATV (Gonzo 20/12) : code parental du filtre de contenu. Créer ; une fois créé,
-     * le modifier ou le désactiver redemande l'ancien code.
-     */
-    private fun setupParentalPinPreference() {
-        val pref = findPreference<Preference>("atv_parental_pin") ?: return
-        val ctx = requireContext()
-        fun refresh() {
-            pref.setSummary(
-                if (ParentalPin.isSet(ctx)) R.string.parental_pin_summary_on
-                else R.string.parental_pin_summary_off
-            )
-        }
-        fun toast(res: Int) {
-            view?.let { Snackbar.make(it, res, Snackbar.LENGTH_SHORT).show() }
-        }
-        refresh()
-        pref.setOnPreferenceClickListener {
-            if (!ParentalPin.isSet(ctx)) {
-                ParentalPin.create(ctx, onDone = { refresh(); toast(R.string.parental_pin_set_done) })
-            } else {
-                MaterialAlertDialogBuilder(ctx)
-                    .setTitle(R.string.parental_pin_title)
-                    .setItems(
-                        arrayOf(
-                            getString(R.string.parental_pin_change),
-                            getString(R.string.parental_pin_disable)
-                        )
-                    ) { _, which ->
-                        ParentalPin.verify(ctx, onOk = {
-                            if (which == 0) {
-                                ParentalPin.create(ctx, onDone = { refresh(); toast(R.string.parental_pin_set_done) })
-                            } else {
-                                ParentalPin.clear(ctx)
-                                refresh()
-                                toast(R.string.parental_pin_removed)
-                            }
-                        })
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
-            }
-            true
-        }
     }
 
     /** ATV : « Forcer l'affichage TV » ; caché sur une vraie TV, relance l'appli en interface TV. */

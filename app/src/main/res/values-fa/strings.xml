@@ -632,22 +632,4 @@
     <string name="installed_display_compact">فشرده</string>
     <string name="installed_display_list">فهرست</string>
     <string name="installed_display_details">جزئیات</string>
-
-    <!-- ATV : code parental du filtre de contenu -->
-    <string name="parental_pin_category">کنترل والدین</string>
-    <string name="parental_pin_title">رمز والدین</string>
-    <string name="parental_pin_summary_off">خاموش: هر کسی می‌تواند این فیلتر را تغییر دهد</string>
-    <string name="parental_pin_summary_on">روشن: برای باز کردن این فیلتر رمز خواسته می‌شود</string>
-    <string name="parental_pin_enter">رمز والدین را وارد کنید</string>
-    <string name="parental_pin_new">یک رمز ۴ رقمی انتخاب کنید</string>
-    <string name="parental_pin_confirm">رمز را دوباره وارد کنید</string>
-    <string name="parental_pin_wrong">رمز نادرست است</string>
-    <string name="parental_pin_mismatch">دو رمز یکسان نیستند</string>
-    <string name="parental_pin_locked">تلاش‌های زیاد. %1$d ثانیه صبر کنید</string>
-    <string name="parental_pin_set_done">رمز والدین روشن شد</string>
-    <string name="parental_pin_removed">رمز والدین خاموش شد</string>
-    <string name="parental_pin_change">تغییر رمز</string>
-    <string name="parental_pin_disable">خاموش کردن رمز</string>
-    <string name="parental_pin_erase">پاک کردن</string>
-
 </resources>
