@@ -1266,6 +1266,12 @@ function renderSettings(focusKey) {
             <div class="set-sub">Les apps sans architecture compatible sont masquées dans les rangées et dans les versions
                 d'une fiche. Cette TV : ${escapeHtml(deviceAbis.join(', '))}.</div>
         `)}
+        ${settingsSection('parental', 'Contrôle parental', `
+            <div class="set-sub">Le filtre de contenu masque les applis pour adultes, les jeux d'argent, la violence, les drogues et les rencontres. Un code parental à 4 chiffres peut le verrouiller pour que les enfants ne le changent pas.</div>
+            <div class="set-row set-spacing">
+                <button class="btn focusable" type="button" data-k="classic-contentfilter" data-classic="contentfilter">Ouvrir le filtre de contenu</button>
+            </div>
+            <div class="set-sub">Le code se crée, se change ou se désactive en bas du filtre de contenu (rubrique « Code parental »). Le filtre suit le compte Appteka : connecte-toi d'abord.</div>`)}
         ${IS_MOBILE ? '' : settingsSection('tvlink', 'Connexion smartphone', tvLinkHtml())}
         ${call('isTvDisplayForced') ? settingsSection('forcetv', 'Affichage TV forcé', `
             <div class="set-sub">Ce téléphone affiche l'interface TV. Réglage du téléphone : Forcer l'affichage TV.</div>

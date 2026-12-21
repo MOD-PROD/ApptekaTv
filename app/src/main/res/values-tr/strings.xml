@@ -656,4 +656,22 @@
     <string name="installed_display_compact">Sıkı</string>
     <string name="installed_display_list">Liste</string>
     <string name="installed_display_details">Ayrıntılar</string>
+
+    <!-- ATV : code parental du filtre de contenu -->
+    <string name="parental_pin_category">Ebeveyn denetimi</string>
+    <string name="parental_pin_title">Ebeveyn PIN kodu</string>
+    <string name="parental_pin_summary_off">Kapalı: bu filtreyi herkes değiştirebilir</string>
+    <string name="parental_pin_summary_on">Açık: bu filtreyi açmak için PIN istenir</string>
+    <string name="parental_pin_enter">Ebeveyn PIN kodunu gir</string>
+    <string name="parental_pin_new">4 haneli bir PIN seç</string>
+    <string name="parental_pin_confirm">PIN kodunu tekrar gir</string>
+    <string name="parental_pin_wrong">Yanlış PIN</string>
+    <string name="parental_pin_mismatch">İki PIN aynı değil</string>
+    <string name="parental_pin_locked">Çok fazla deneme. %1$d sn bekle</string>
+    <string name="parental_pin_set_done">Ebeveyn PIN kodu açıldı</string>
+    <string name="parental_pin_removed">Ebeveyn PIN kodu kapatıldı</string>
+    <string name="parental_pin_change">PIN kodunu değiştir</string>
+    <string name="parental_pin_disable">PIN kodunu kapat</string>
+    <string name="parental_pin_erase">Sil</string>
+
 </resources>

@@ -610,4 +610,22 @@
     <string name="installed_display_compact">紧凑</string>
     <string name="installed_display_list">列表</string>
     <string name="installed_display_details">详细信息</string>
+
+    <!-- ATV : code parental du filtre de contenu -->
+    <string name="parental_pin_category">家长控制</string>
+    <string name="parental_pin_title">家长密码</string>
+    <string name="parental_pin_summary_off">已关闭：任何人都可以更改此筛选</string>
+    <string name="parental_pin_summary_on">已开启：打开此筛选前需要输入密码</string>
+    <string name="parental_pin_enter">输入家长密码</string>
+    <string name="parental_pin_new">设置 4 位数字密码</string>
+    <string name="parental_pin_confirm">再次输入密码</string>
+    <string name="parental_pin_wrong">密码错误</string>
+    <string name="parental_pin_mismatch">两次输入的密码不一致</string>
+    <string name="parental_pin_locked">尝试次数过多，请等待 %1$d 秒</string>
+    <string name="parental_pin_set_done">家长密码已开启</string>
+    <string name="parental_pin_removed">家长密码已关闭</string>
+    <string name="parental_pin_change">更改密码</string>
+    <string name="parental_pin_disable">关闭密码</string>
+    <string name="parental_pin_erase">删除</string>
+
 </resources>

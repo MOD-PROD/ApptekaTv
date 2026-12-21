@@ -656,4 +656,22 @@
     <string name="installed_display_compact">Kompakt</string>
     <string name="installed_display_list">Liste</string>
     <string name="installed_display_details">Details</string>
+
+    <!-- ATV : code parental du filtre de contenu -->
+    <string name="parental_pin_category">Kindersicherung</string>
+    <string name="parental_pin_title">Eltern-PIN</string>
+    <string name="parental_pin_summary_off">Aus: jeder kann diesen Filter ändern</string>
+    <string name="parental_pin_summary_on">An: vor dem Öffnen dieses Filters wird die PIN abgefragt</string>
+    <string name="parental_pin_enter">Eltern-PIN eingeben</string>
+    <string name="parental_pin_new">Wähle eine 4-stellige PIN</string>
+    <string name="parental_pin_confirm">PIN erneut eingeben</string>
+    <string name="parental_pin_wrong">Falsche PIN</string>
+    <string name="parental_pin_mismatch">Die beiden PINs stimmen nicht überein</string>
+    <string name="parental_pin_locked">Zu viele Versuche. Warte %1$d s</string>
+    <string name="parental_pin_set_done">Eltern-PIN aktiviert</string>
+    <string name="parental_pin_removed">Eltern-PIN deaktiviert</string>
+    <string name="parental_pin_change">PIN ändern</string>
+    <string name="parental_pin_disable">PIN deaktivieren</string>
+    <string name="parental_pin_erase">Löschen</string>
+
 </resources>

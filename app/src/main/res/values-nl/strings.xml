@@ -633,4 +633,22 @@
     <string name="installed_display_compact">Compact</string>
     <string name="installed_display_list">Lijst</string>
     <string name="installed_display_details">Details</string>
+
+    <!-- ATV : code parental du filtre de contenu -->
+    <string name="parental_pin_category">Ouderlijk toezicht</string>
+    <string name="parental_pin_title">Ouder-pincode</string>
+    <string name="parental_pin_summary_off">Uit: iedereen kan dit filter wijzigen</string>
+    <string name="parental_pin_summary_on">Aan: de pincode wordt gevraagd om dit filter te openen</string>
+    <string name="parental_pin_enter">Voer de ouder-pincode in</string>
+    <string name="parental_pin_new">Kies een pincode van 4 cijfers</string>
+    <string name="parental_pin_confirm">Voer de pincode opnieuw in</string>
+    <string name="parental_pin_wrong">Onjuiste pincode</string>
+    <string name="parental_pin_mismatch">De twee pincodes komen niet overeen</string>
+    <string name="parental_pin_locked">Te veel pogingen. Wacht %1$d s</string>
+    <string name="parental_pin_set_done">Ouder-pincode aan</string>
+    <string name="parental_pin_removed">Ouder-pincode uit</string>
+    <string name="parental_pin_change">Pincode wijzigen</string>
+    <string name="parental_pin_disable">Pincode uitzetten</string>
+    <string name="parental_pin_erase">Wissen</string>
+
 </resources>
