@@ -165,7 +165,8 @@ jobs:
             test -s "$APK"
           done
           STD_INFO=$("$BT/aapt" dump badging app/build/outputs/apk/standard/release/*.apk)
-          grep -q "package: name='app.modprod.apptekatv'" <<< "$STD_INFO"
+          # Gonzo 21/12 : la Test (atvChannel par défaut) a son propre identifiant.
+          grep -q "package: name='app.modprod.apptekatv.test'" <<< "$STD_INFO"
 
       # Gonzo 02/12 : la Stable publie aussi un APK par architecture. Vérifié à chaque build
       # avec le même script que la promotion Stable (job promote), pour ne pas le découvrir le jour J.
@@ -229,12 +230,13 @@ jobs:
           p=pathlib.Path("release/apptekatv-release.apk")
           code=int(os.environ["VERSION_CODE"])
           info=os.environ["APK_INFO"]
-          assert "name='app.modprod.apptekatv'" in info
+          pkg="app.modprod.apptekatv.test" if os.environ["CHANNEL"]=="test" else "app.modprod.apptekatv"
+          assert f"name='{pkg}'" in info
           assert f"versionCode='{code}'" in info
           name=re.search("versionName='([^']+)'",info).group(1)
           channel=os.environ["CHANNEL"]
           tag=f"v{code}" if channel=="stable" else f"v{code}-{channel}"
-          data=dict(packageName="app.modprod.apptekatv",channel=channel,versionCode=code,versionName=name,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),url=f"https://github.com/MOD-PROD/ApptekaTv/releases/download/{tag}/apptekatv-release.apk")
+          data=dict(packageName=pkg,channel=channel,versionCode=code,versionName=name,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),url=f"https://github.com/MOD-PROD/ApptekaTv/releases/download/{tag}/apptekatv-release.apk")
           pathlib.Path("release/update.json").write_text(json.dumps(data))
           PY
           if [ "$CHANNEL" = stable ]; then
@@ -342,7 +344,9 @@ jobs:
           p=pathlib.Path("release/apptekatv-release.apk")
           m=pathlib.Path("release/update.json")
           d=json.loads(m.read_text())
-          assert d["packageName"]=="app.modprod.apptekatv"
+          # La Test source est app.modprod.apptekatv.test (Gonzo 21/12) ; Beta et Stable sont app.modprod.apptekatv.
+          assert d["packageName"]==("app.modprod.apptekatv.test" if os.environ["CHANNEL"]=="beta" else "app.modprod.apptekatv")
+          d["packageName"]="app.modprod.apptekatv"
           assert d["versionCode"]==int(os.environ["VERSION_CODE"])
           assert d["channel"]==("test" if os.environ["CHANNEL"]=="beta" else "beta")
           d["channel"]=os.environ["CHANNEL"]

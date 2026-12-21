@@ -12,7 +12,7 @@ class ReleaseUpdateTest {
     private val validUrl = "https://github.com/MOD-PROD/ApptekaTv/releases/download/v1200/apptekatv-release.apk"
 
     private fun json(
-        packageName: String = "app.modprod.apptekatv",
+        packageName: String = ReleaseUpdate.PACKAGE,
         channel: String = "stable",
         versionCode: Long = 1200,
         versionName: String = "24.1",

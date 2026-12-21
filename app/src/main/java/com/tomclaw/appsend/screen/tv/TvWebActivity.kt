@@ -1537,6 +1537,10 @@ class TvWebActivity : AppCompatActivity() {
         @JavascriptInterface
         fun installedChannel(): String = com.tomclaw.appsend.update.UpdateChannel.installed(this@TvWebActivity) ?: ""
 
+        /** Identifiant de l'appli elle-même (app.modprod.apptekatv, ou .test pour la Test). */
+        @JavascriptInterface
+        fun selfPackage(): String = packageName
+
         /** Canaux proposés (Test seulement sur une version Test), séparés par des virgules. */
         @JavascriptInterface
         fun allowedChannels(): String = com.tomclaw.appsend.update.UpdateChannel.allowed(this@TvWebActivity).joinToString(",")

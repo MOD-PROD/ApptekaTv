@@ -116,6 +116,11 @@ function allowedChannels() {
     return list.length ? list : ['stable', 'beta', 'test'];
 }
 
+// Identifiant de l'appli elle-même (Gonzo 21/12 : app.modprod.apptekatv.test pour la Test).
+function selfPackage() {
+    return String(call('selfPackage') || 'app.modprod.apptekatv');
+}
+
 function call(fn, ...args) {
     if (window.Android && typeof window.Android[fn] === 'function') return window.Android[fn](...args.map(String));
     return undefined;
@@ -2799,10 +2804,10 @@ function openInstalledApps() {
             btn(list, 'Partager', () => request('share', item.id));
             btn(list, 'Extraire l’APK', () => request('extract', item.id));
             // Gonzo 30/11 : choisir l'appareil (associés + recherche sur le Wi-Fi) au lieu du dernier associé.
-            if (item.id !== 'app.modprod.apptekatv') btn(list, 'Envoyer vers…', () => { const id = item.id; hideMenu(); openDevicePicker('', d => { target = d.name; request('send', id, d.id); }, () => focusById(id)); });
+            if (item.id !== selfPackage()) btn(list, 'Envoyer vers…', () => { const id = item.id; hideMenu(); openDevicePicker('', d => { target = d.name; request('send', id, d.id); }, () => focusById(id)); });
             btn(list, 'Informations', () => request('details', item.id));
             btn(list, 'Permissions', () => request('permissions', item.id));
-            if (!item.system && item.id !== 'app.modprod.apptekatv') btn(list, 'Désinstaller', () => { const id = item.id; hideMenu(); request('uninstall', id); });
+            if (!item.system && item.id !== selfPackage()) btn(list, 'Désinstaller', () => { const id = item.id; hideMenu(); request('uninstall', id); });
             menuButtons()[0]?.focus();
         }
     }
