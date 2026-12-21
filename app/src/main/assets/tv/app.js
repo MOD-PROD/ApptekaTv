@@ -1483,13 +1483,8 @@ function contentFilterHtml() {
             <button class="btn focusable" type="button" data-k="cf-retry" data-act="cf-retry">Réessayer</button>
         </div>`;
     else {
-        const all = cf.flags.length > 0 && cf.flags.every(f => cf.hidden.includes(f.code));
         body = `
         <div class="set-label">Ce que tu vois</div>
-        <div class="set-row set-spacing">
-            <button type="button" class="chip-toggle focusable ${all ? 'on' : ''}" data-k="cf-family" data-act="cf-family" role="switch" aria-checked="${all}">
-                <span class="dot" aria-hidden="true"></span>Adapté aux familles : tout masquer</button>
-        </div>
         ${cf.flags.map(f => {
             const hidden = cf.hidden.includes(f.code);
             return `<div class="set-row cf-row">
@@ -1502,6 +1497,7 @@ function contentFilterHtml() {
     // Gonzo 21/12 : le bouton du code parental remplace le titre de la rubrique, puis le verrou
     // de toute l'appli, au-dessus de « Adapté aux familles ».
     const locked = appLockOn();
+    const all = cf.state === 'ok' && cf.flags.length > 0 && cf.flags.every(f => cf.hidden.includes(f.code));
     return `
         <div class="set-row">${pinSet ? `
             <button class="btn focusable" type="button" data-k="pin-change" data-act="pin-change">Modifier le code</button>
@@ -1511,9 +1507,10 @@ function contentFilterHtml() {
         <div class="set-sub">${pinSet ? 'Activé : le code est demandé pour ouvrir ce réglage.' : 'Désactivé : tout le monde peut changer ces réglages.'}</div>
         <div class="set-row set-spacing">
             <button type="button" class="chip-toggle focusable ${locked ? 'on' : ''}" data-k="app-lock" data-act="app-lock" role="switch" aria-checked="${locked}">
-                <span class="dot" aria-hidden="true"></span>Verrouiller toute l'appli</button>
+                <span class="dot" aria-hidden="true"></span>Verrouiller toute l'appli</button>${cf.state === 'ok' ? `
+            <button type="button" class="chip-toggle focusable ${all ? 'on' : ''}" data-k="cf-family" data-act="cf-family" role="switch" aria-checked="${all}">
+                <span class="dot" aria-hidden="true"></span>Adapté aux familles : tout masquer</button>` : ''}
         </div>
-        <div class="set-sub">Le code parental est demandé à chaque ouverture d'Appteka TV.</div>
         <div class="set-spacing"></div>` + body;
 }
 
@@ -1525,7 +1522,13 @@ function showAppLock() {
     if (!appLockOn() || PinPad.isOpen()) return;
     PinPad.open('Appteka TV est verrouillé. Entre le code parental', (pin, pad) => {
         const r = String(call('parentalPinCheck', pin));
-        if (r === 'ok') pad.close();
+        if (r === 'ok') {
+            pad.close();
+            // Déverrouillé : retour à l'accueil du Store (1re carte), jamais sur une fiche.
+            if (window.TvDetails && window.TvDetails.closeAll) window.TvDetails.closeAll();
+            const c = firstCard();
+            c ? focusCard(c) : focusSearchBox();
+        }
         else pad.reset(pinError(r));
     }, () => { call('exit'); setTimeout(showAppLock, 300); }, { lock: true });
 }
@@ -1645,7 +1648,8 @@ const PinPad = (function () {
     const msg = document.getElementById('pin-msg');
     const grid = document.getElementById('pin-grid');
     const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✕'];
-    let digits = '', onPin = null, onCancel = null, returnFocus = null;
+    let closedAt = 0;
+    let digits = '', onPin = null, onCancel = null, returnFocus = null, idx = 0;
     const buttons = KEYS.map((k, i) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -1656,13 +1660,14 @@ const PinPad = (function () {
         if (k === '⌫') b.setAttribute('aria-label', 'Effacer');
         if (k === '✕') b.setAttribute('aria-label', 'Annuler');
         b.addEventListener('click', () => press(k));
+        b.addEventListener('focus', () => { idx = i; });
         grid.appendChild(b);
         return b;
     });
     function paint() { dots.textContent = [0, 1, 2, 3].map(i => i < digits.length ? '●' : '○').join(' '); }
     const pad = {
         reset(text, newTitle) { digits = ''; msg.textContent = text || ''; if (newTitle) title.textContent = newTitle; paint(); },
-        close() { modal.classList.add('hidden'); modal.classList.remove('pin-lock'); onPin = null; onCancel = null; },
+        close() { closedAt = Date.now(); modal.classList.add('hidden'); modal.classList.remove('pin-lock'); onPin = null; onCancel = null; },
     };
     function press(k) {
         if (k === '✕') { cancel(); return; }
@@ -1682,6 +1687,7 @@ const PinPad = (function () {
         returnFocus = document.activeElement;
         pad.reset('', text);
         modal.classList.remove('hidden');
+        idx = 0;
         buttons[0].focus({ preventScroll: true });
     }
     function isOpen() { return !modal.classList.contains('hidden'); }
@@ -1689,7 +1695,7 @@ const PinPad = (function () {
         if (!isOpen()) return false;
         e.preventDefault();
         const cur = buttons.indexOf(document.activeElement);
-        const i = cur < 0 ? 0 : cur;
+        const i = cur < 0 ? idx : cur;
         let j = i;
         if (e.key === 'ArrowRight') j = i % 3 < 2 ? i + 1 : i;
         else if (e.key === 'ArrowLeft') j = i % 3 > 0 ? i - 1 : i;
@@ -1702,7 +1708,15 @@ const PinPad = (function () {
         buttons[j].focus({ preventScroll: true });
         return true;
     }
-    return { open, isOpen, handleKey };
+    // Gonzo 21/12 : au démarrage, l'accueil se charge derrière le pavé et donnait le focus à la
+    // 1re carte : OK ouvrait alors la fiche de la dernière appli publiée. Le pavé lit donc les
+    // touches avant tout le monde (phase de capture) et garde le focus tant qu'il est ouvert.
+    window.addEventListener('keydown', (e) => { if (handleKey(e)) e.stopImmediatePropagation(); }, true);
+    window.addEventListener('keyup', (e) => { if (isOpen() || Date.now() - closedAt < 400) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    document.addEventListener('focusin', (e) => {
+        if (isOpen() && !modal.contains(e.target)) buttons[idx].focus({ preventScroll: true });
+    }, true);
+    return { open, isOpen, handleKey, cancel };
 })();
 
 // Appli mise de côté : la rubrique se reverrouille.
@@ -2054,8 +2068,6 @@ function setupFocusManagement() {
     });
 
     document.addEventListener('keydown', (e) => {
-        // Pavé du code parental (au-dessus des Paramètres)
-        if (PinPad.handleKey(e)) return;
         // Fiche app, store d'un auteur, visionneuse
         if (window.TvDetails && window.TvDetails.handleKey(e)) return;
         if (window.TvDetails && window.TvDetails.isOpen()) return;
@@ -2241,6 +2253,7 @@ window.onChannelOpen = function (json) {
 // Retour (Gonzo 24/11) : depuis n'importe quel écran, retour direct à l'accueil.
 // Déjà sur l'accueil : renvoie false et Android gère le double appui pour quitter.
 window.onTvBack = function () {
+    if (PinPad.isOpen()) { PinPad.cancel(); return true; }
     if (window.TvAbout && window.TvAbout.close()) return true;
     let moved = false;
     if (!PAIR_MODAL.classList.contains('hidden')) { PAIR_MODAL.classList.add('hidden'); moved = true; }
