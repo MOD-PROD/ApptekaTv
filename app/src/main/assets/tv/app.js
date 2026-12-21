@@ -1271,7 +1271,7 @@ function renderSettings(focusKey) {
             <div class="set-sub">Les apps sans architecture compatible sont masquées dans les rangées et dans les versions
                 d'une fiche. Cette TV : ${escapeHtml(deviceAbis.join(', '))}.</div>
         `)}
-        ${settingsSection('parental', 'Filtre de contenu', contentFilterHtml())}
+        ${settingsSection('parental', 'Code parental', contentFilterHtml())}
         ${IS_MOBILE ? '' : settingsSection('tvlink', 'Connexion smartphone', tvLinkHtml())}
         ${call('isTvDisplayForced') ? settingsSection('forcetv', 'Affichage TV forcé', `
             <div class="set-sub">Ce téléphone affiche l'interface TV. Réglage du téléphone : Forcer l'affichage TV.</div>
@@ -1335,6 +1335,8 @@ function renderSettings(focusKey) {
             if (selected) {
                 const heading = selected.querySelector(':scope > [data-section]');
                 if (heading) { heading.classList.add('set-detail-title'); heading.disabled = true; }
+                // Gonzo 21/12 : « Code parental » : pas de titre, le bouton du code est en haut.
+                if (heading && expandedSettings === 'parental') heading.style.display = 'none';
             }
         }
     }
@@ -1497,15 +1499,41 @@ function contentFilterHtml() {
             </div>`;
         }).join('')}`;
     }
-    return body + `
-        <div class="set-label set-spacing">Code parental</div>
-        <div class="set-sub">${pinSet ? 'Activé : le code est demandé pour ouvrir ce filtre.' : 'Désactivé : tout le monde peut changer ce filtre.'}</div>
-        <div class="set-row set-spacing">${pinSet ? `
+    // Gonzo 21/12 : le bouton du code parental remplace le titre de la rubrique, puis le verrou
+    // de toute l'appli, au-dessus de « Adapté aux familles ».
+    const locked = appLockOn();
+    return `
+        <div class="set-row">${pinSet ? `
             <button class="btn focusable" type="button" data-k="pin-change" data-act="pin-change">Modifier le code</button>
             <button class="btn focusable" type="button" data-k="pin-disable" data-act="pin-disable">Désactiver le code</button>` : `
             <button class="btn focusable" type="button" data-k="pin-create" data-act="pin-create">Créer un code parental</button>`}
-        </div>`;
+        </div>
+        <div class="set-sub">${pinSet ? 'Activé : le code est demandé pour ouvrir ce réglage.' : 'Désactivé : tout le monde peut changer ces réglages.'}</div>
+        <div class="set-row set-spacing">
+            <button type="button" class="chip-toggle focusable ${locked ? 'on' : ''}" data-k="app-lock" data-act="app-lock" role="switch" aria-checked="${locked}">
+                <span class="dot" aria-hidden="true"></span>Verrouiller toute l'appli</button>
+        </div>
+        <div class="set-sub">Le code parental est demandé à chaque ouverture d'Appteka TV.</div>
+        <div class="set-spacing"></div>` + body;
 }
+
+function appLockOn() { const v = call('parentalAppLocked'); return v === true || v === 'true'; }
+
+/** Gonzo 21/12 : « Verrouiller toute l'appli » : écran de code à l'ouverture d'Appteka TV. */
+let appLockHiddenAt = 0;
+function showAppLock() {
+    if (!appLockOn() || PinPad.isOpen()) return;
+    PinPad.open('Appteka TV est verrouillé. Entre le code parental', (pin, pad) => {
+        const r = String(call('parentalPinCheck', pin));
+        if (r === 'ok') pad.close();
+        else pad.reset(pinError(r));
+    }, () => { call('exit'); setTimeout(showAppLock, 300); }, { lock: true });
+}
+// Revenue au premier plan après plus d'une minute : le code est redemandé.
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) appLockHiddenAt = Date.now();
+    else if (appLockHiddenAt && Date.now() - appLockHiddenAt > 60000) showAppLock();
+});
 
 function openContentFilterSection() {
     expandedSettings = 'parental';
@@ -1523,7 +1551,7 @@ window.onContentFilter = function (json) {
     cf.hidden = (d && d.hidden) || [];
     // Premier affichage : le focus va sur la première ligne du filtre, pas sur le code parental.
     if (!SETTINGS.classList.contains('hidden') && expandedSettings === 'parental')
-        renderSettings(first ? (cf.state === 'ok' ? 'cf-family' : 'cf-login') : undefined);
+        renderSettings(first ? (pinIsSet() ? 'pin-change' : 'pin-create') : undefined);
 };
 
 let cfPrevious = null;
@@ -1562,6 +1590,13 @@ function onContentFilterAction(b) {
         return true;
     }
     if (act === 'pin-create') { pinCreate(); return true; }
+    if (act === 'app-lock') {
+        if (appLockOn()) { call('setParentalAppLocked', 'false'); renderSettings('app-lock'); }
+        else if (pinIsSet()) { call('setParentalAppLocked', 'true'); renderSettings('app-lock'); }
+        // Pas encore de code : on le crée d'abord, puis le verrou s'active.
+        else pinCreate(() => { call('setParentalAppLocked', 'true'); renderSettings('app-lock'); });
+        return true;
+    }
     if (act === 'pin-change') {
         PinPad.open('Entre le code parental actuel', (pin, pad) => {
             const r = String(call('parentalPinCheck', pin));
@@ -1589,7 +1624,7 @@ function pinError(r) {
     return 'Code incorrect';
 }
 
-function pinCreate() {
+function pinCreate(after) {
     let first = null;
     PinPad.open('Choisis un code à 4 chiffres', (pin, pad) => {
         if (first === null) { first = pin; pad.reset('', 'Retape le code'); }
@@ -1597,7 +1632,7 @@ function pinCreate() {
             call('parentalPinSet', pin);
             pad.close();
             if (window.TvToast) window.TvToast('Code parental activé', false);
-            renderSettings('pin-change');
+            if (after) after(); else renderSettings('pin-change');
         } else { first = null; pad.reset('Les deux codes ne sont pas identiques', 'Choisis un code à 4 chiffres'); }
     }, () => renderSettings('pin-create'));
 }
@@ -1627,7 +1662,7 @@ const PinPad = (function () {
     function paint() { dots.textContent = [0, 1, 2, 3].map(i => i < digits.length ? '●' : '○').join(' '); }
     const pad = {
         reset(text, newTitle) { digits = ''; msg.textContent = text || ''; if (newTitle) title.textContent = newTitle; paint(); },
-        close() { modal.classList.add('hidden'); onPin = null; onCancel = null; },
+        close() { modal.classList.add('hidden'); modal.classList.remove('pin-lock'); onPin = null; onCancel = null; },
     };
     function press(k) {
         if (k === '✕') { cancel(); return; }
@@ -1641,8 +1676,9 @@ const PinPad = (function () {
         pad.close();
         if (cb) cb();
     }
-    function open(text, pinCb, cancelCb) {
+    function open(text, pinCb, cancelCb, opts) {
         onPin = pinCb; onCancel = cancelCb || null;
+        modal.classList.toggle('pin-lock', !!(opts && opts.lock));
         returnFocus = document.activeElement;
         pad.reset('', text);
         modal.classList.remove('hidden');
@@ -2324,6 +2360,7 @@ function start() {
     setupFocusManagement();
     buildRows();
     call('loadCategories');
+    showAppLock();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
 else start();
