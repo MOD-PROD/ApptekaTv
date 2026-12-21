@@ -98,7 +98,6 @@ class InstalledModule(
         apkStorage: ApkStorage,
         streamsProvider: StreamsProvider,
         infoProvider: InstalledInfoProvider,
-        device: DeviceInfo,
         schedulers: SchedulersFactory,
         tvBridge: InstalledTvBridge,
     ): InstalledInteractor = InstalledInteractorImpl(
@@ -107,7 +106,6 @@ class InstalledModule(
         apkStorage,
         streamsProvider,
         infoProvider,
-        device,
         schedulers,
         tvBridge,
     )
@@ -120,8 +118,8 @@ class InstalledModule(
 
     @Provides
     @PerActivity
-    internal fun provideAbiResourceProvider(): AbiResourceProvider {
-        return AbiResourceProviderImpl(context.resources)
+    internal fun provideAbiResourceProvider(device: DeviceInfo): AbiResourceProvider {
+        return AbiResourceProviderImpl(context.resources, device)
     }
 
     @Provides

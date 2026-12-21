@@ -2,6 +2,7 @@ package com.tomclaw.appsend.screen.upload.adapter.origin
 
 import android.view.View
 import android.widget.TextView
+import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.color.MaterialColors
@@ -12,13 +13,11 @@ import com.tomclaw.appsend.core.Origin
 
 interface OriginItemView : ItemView {
 
+    fun setOwnVisible(visible: Boolean)
+
     fun setOrigin(value: String?)
 
-    fun setOwnEnabled(enabled: Boolean)
-
     fun showDescription(origin: String?)
-
-    fun showOwnDenied(text: String)
 
     fun showRequiredFieldError()
 
@@ -29,8 +28,9 @@ interface OriginItemView : ItemView {
 class OriginItemViewHolder(view: View) : BaseItemViewHolder(view), OriginItemView {
 
     private val group: MaterialButtonToggleGroup = view.findViewById(R.id.origin_group)
+    private val ownButton: MaterialButton = view.findViewById(R.id.origin_own)
     private val buttons: Map<String, MaterialButton> = mapOf(
-        Origin.OWN to view.findViewById(R.id.origin_own),
+        Origin.OWN to ownButton,
         Origin.MIRROR to view.findViewById(R.id.origin_mirror),
         Origin.MOD to view.findViewById(R.id.origin_mod),
     )
@@ -46,13 +46,13 @@ class OriginItemViewHolder(view: View) : BaseItemViewHolder(view), OriginItemVie
         }
     }
 
-    override fun setOrigin(value: String?) {
-        val button = buttons[value]
-        if (button != null) group.check(button.id) else group.clearChecked()
+    override fun setOwnVisible(visible: Boolean) {
+        ownButton.isVisible = visible
     }
 
-    override fun setOwnEnabled(enabled: Boolean) {
-        buttons[Origin.OWN]?.isEnabled = enabled
+    override fun setOrigin(value: String?) {
+        val button = buttons[value]
+        if (button != null && button.isVisible) group.check(button.id) else group.clearChecked()
     }
 
     override fun showDescription(origin: String?) {
@@ -63,10 +63,6 @@ class OriginItemViewHolder(view: View) : BaseItemViewHolder(view), OriginItemVie
             else -> R.string.origin_hint
         }
         showHint(hint.context.getString(text), isError = false)
-    }
-
-    override fun showOwnDenied(text: String) {
-        showHint(text, isError = false)
     }
 
     override fun showRequiredFieldError() {

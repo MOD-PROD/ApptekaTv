@@ -17,6 +17,8 @@ import com.tomclaw.appsend.core.BANANALYTICS_API_KEY
 import com.tomclaw.appsend.core.BANANALYTICS_URL
 import com.tomclaw.appsend.core.DeviceIdProvider
 import com.tomclaw.appsend.core.DeviceIdProviderImpl
+import com.tomclaw.appsend.core.HostProvider
+import com.tomclaw.appsend.core.HostProviderImpl
 import com.tomclaw.appsend.core.HttpClientHolder
 import com.tomclaw.appsend.core.HttpClientHolderImpl
 import com.tomclaw.appsend.core.MigrationManager
@@ -122,7 +124,8 @@ class AppModule(private val app: Application) {
     @Provides
     @Singleton
     internal fun provideDevice(): DeviceInfo = DeviceInfo(
-        abis = Build.SUPPORTED_ABIS.toList(),
+        // A firmware list with an empty entry would make every request invalid.
+        abis = Build.SUPPORTED_ABIS.filter { it.isNotBlank() },
         sdk = Build.VERSION.SDK_INT,
     )
 
@@ -278,7 +281,8 @@ class AppModule(private val app: Application) {
         cookieJar: CookieJar,
         proxyConfigProvider: ProxyConfigProvider,
         userAgentProvider: UserAgentProvider,
-    ): DownloadManager = DownloadManagerImpl(apkStorage, cookieJar, proxyConfigProvider, userAgentProvider)
+        hostProvider: HostProvider,
+    ): DownloadManager = DownloadManagerImpl(apkStorage, cookieJar, proxyConfigProvider, userAgentProvider, hostProvider)
 
     @Provides
     @Singleton
@@ -313,15 +317,21 @@ class AppModule(private val app: Application) {
         context: Context,
         cookieJar: CookieJar,
         proxyConfigProvider: ProxyConfigProvider,
+        hostProvider: HostProvider,
         api: StoreApi,
         gson: Gson
-    ): UploadManager = UploadManagerImpl(context, cookieJar, proxyConfigProvider, api, gson)
+    ): UploadManager = UploadManagerImpl(context, cookieJar, proxyConfigProvider, hostProvider, api, gson)
+
+    @Provides
+    @Singleton
+    internal fun provideHostProvider(): HostProvider = HostProviderImpl(app)
 
     @Provides
     @Singleton
     internal fun provideCookieJar(
         @Named(USER_DIR) filesDir: File,
-    ): CookieJar = PersistentCookieJar(filesDir)
+        hostProvider: HostProvider,
+    ): CookieJar = PersistentCookieJar(filesDir, isStoreHost = hostProvider::isStoreHost)
 
     @Provides
     @Singleton
@@ -330,7 +340,8 @@ class AppModule(private val app: Application) {
 
     @Provides
     @Singleton
-    internal fun provideProxyChecker(): ProxyChecker = ProxyCheckerImpl()
+    internal fun provideProxyChecker(hostProvider: HostProvider): ProxyChecker =
+        ProxyCheckerImpl(hostProvider)
 
     @Provides
     @Singleton
@@ -339,14 +350,18 @@ class AppModule(private val app: Application) {
         userAgentProvider: UserAgentProvider,
         deviceIdProvider: DeviceIdProvider,
         appInfoProvider: AppInfoProvider,
+        device: DeviceInfo,
         proxyConfigProvider: ProxyConfigProvider,
+        hostProvider: HostProvider,
     ): HttpClientHolderImpl = HttpClientHolderImpl(
         app = app,
         cookieJar = cookieJar,
         userAgentProvider = userAgentProvider,
         deviceIdProvider = deviceIdProvider,
         appInfoProvider = appInfoProvider,
-        proxyConfigProvider = proxyConfigProvider
+        device = device,
+        proxyConfigProvider = proxyConfigProvider,
+        hostProvider = hostProvider,
     )
 
     @Provides
@@ -386,11 +401,13 @@ class AppModule(private val app: Application) {
 
     @Provides
     @Singleton
-    internal fun provideDetailsDeepLinkParser(): DetailsDeepLinkParser = DetailsDeepLinkParserImpl()
+    internal fun provideDetailsDeepLinkParser(hostProvider: HostProvider): DetailsDeepLinkParser =
+        DetailsDeepLinkParserImpl(hostProvider)
 
     @Provides
     @Singleton
-    internal fun provideProfileDeepLinkParser(): ProfileDeepLinkParser = ProfileDeepLinkParserImpl()
+    internal fun provideProfileDeepLinkParser(hostProvider: HostProvider): ProfileDeepLinkParser =
+        ProfileDeepLinkParserImpl(hostProvider)
 
 }
 
