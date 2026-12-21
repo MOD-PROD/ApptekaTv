@@ -7,6 +7,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AppInfoInterceptorTest {
@@ -35,6 +36,41 @@ class AppInfoInterceptorTest {
 
         assertEquals("arm64-v8a,armeabi-v7a,armeabi", sent?.header("X-Device-ABIs"))
         assertEquals("34", sent?.header("X-Android-Version"))
+    }
+
+    // ATV : en mode 📺, la vérification des MAJ porte sur les applis de la TV pilotée.
+    @Test
+    fun `a request may carry its own ABIs (controlled TV)`() {
+        val sent = send(Request.Builder().url("https://appteka.store/api/1/app/updates")
+            .header("X-Device-ABIs", "armeabi-v7a").build())
+        assertEquals("armeabi-v7a", sent?.header("X-Device-ABIs"))
+    }
+
+    @Test
+    fun `an empty ABIs header is dropped instead of sending the phone ABIs`() {
+        val sent = send(Request.Builder().url("https://appteka.store/api/1/app/updates")
+            .header("X-Device-ABIs", "").build())
+        assertNull(sent?.header("X-Device-ABIs"))
+    }
+
+    private fun send(request: Request): Request? {
+        val device = DeviceInfo(abis = listOf("arm64-v8a"), sdk = 34)
+        var sent: Request? = null
+        val client = OkHttpClient.Builder()
+            .addInterceptor(AppInfoInterceptor(FakeAppInfoProvider(), device))
+            .addInterceptor { chain ->
+                sent = chain.request()
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body("".toResponseBody())
+                    .build()
+            }
+            .build()
+        client.newCall(request).execute().close()
+        return sent
     }
 
     private class FakeAppInfoProvider : AppInfoProvider {
