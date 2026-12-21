@@ -424,7 +424,7 @@ html { -webkit-tap-highlight-color: transparent; }
 @keyframes about-search { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-18deg); } 75% { transform: rotate(18deg); } }
 
 /* ATV (Gonzo 21/12) : filtre de contenu + pavé du code parental */
-.cf-row { align-items: center; gap: 14px; flex-wrap: nowrap; }
+.cf-row { align-items: center; gap: 14px; flex-wrap: nowrap; margin-top: 12px; }
 .cf-row .cf-desc { margin: 0; flex: 1; }
 .cf-state { margin-left: 8px; opacity: .8; }
 .cf-state::before { content: '· '; }
