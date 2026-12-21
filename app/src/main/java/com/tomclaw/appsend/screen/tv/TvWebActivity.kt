@@ -1765,6 +1765,14 @@ class TvWebActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun parentalAppLocked(): Boolean =
+            com.tomclaw.appsend.screen.settings.ParentalPin.isAppLocked(this@TvWebActivity)
+
+        @JavascriptInterface
+        fun setParentalAppLocked(on: String) =
+            com.tomclaw.appsend.screen.settings.ParentalPin.setAppLocked(this@TvWebActivity, on == "true")
+
+        @JavascriptInterface
         fun parentalPinSet(pin: String) {
             if (pin.length == 4 && pin.all { it.isDigit() }) {
                 com.tomclaw.appsend.screen.settings.ParentalPin.set(this@TvWebActivity, pin)

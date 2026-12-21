@@ -435,3 +435,5 @@ html { -webkit-tap-highlight-color: transparent; }
 .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .pin-key { font-size: 24px; min-height: 58px; padding: 0; justify-content: center; }
 .pin-key:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Verrou de toute l'appli : l'accueil reste caché derrière le pavé */
+#pin-modal.pin-lock { background: #0b0d10 !important; backdrop-filter: none; }

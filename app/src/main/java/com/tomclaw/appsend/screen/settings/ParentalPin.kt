@@ -22,6 +22,7 @@ object ParentalPin {
     private const val KEY_HASH = "hash"
     private const val KEY_FAILS = "fails"
     private const val KEY_LOCK_UNTIL = "lock_until"
+    private const val KEY_APP_LOCKED = "app_locked"
     private const val MAX_FAILS = 5
     private const val LOCK_MS = 30_000L
 
@@ -41,6 +42,14 @@ object ParentalPin {
             .apply()
     }
 
+    /** Gonzo 21/12 : « Verrouiller toute l'appli » (code demandé à l'ouverture d'Appteka TV). */
+    fun isAppLocked(context: Context): Boolean = isSet(context) && prefs(context).getBoolean(KEY_APP_LOCKED, false)
+
+    fun setAppLocked(context: Context, locked: Boolean) {
+        prefs(context).edit().putBoolean(KEY_APP_LOCKED, locked && isSet(context)).apply()
+    }
+
+    /** Retire le code (et donc le verrou de l'appli). */
     fun clear(context: Context) {
         prefs(context).edit().clear().apply()
     }
