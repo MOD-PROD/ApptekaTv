@@ -9,7 +9,9 @@ data class ReleaseUpdate(
     val versionName: String,
     val url: String,
     val sha256: String,
-    val size: Long
+    val size: Long,
+    /** Paquet visé : celui de l'appli, ou l'autre appli (Test ↔ Beta/Stable). */
+    val packageName: String = PACKAGE,
 ) {
     companion object {
         const val MANIFEST_URL = "https://github.com/MOD-PROD/ApptekaTv/releases/latest/download/update.json"
@@ -17,6 +19,12 @@ data class ReleaseUpdate(
 
         // Gonzo 21/12 : app.modprod.apptekatv.test pour la Test, app.modprod.apptekatv pour Beta/Stable.
         val PACKAGE: String = com.tomclaw.appsend.BuildConfig.APPLICATION_ID
+        private const val TEST_SUFFIX = ".test"
+
+        /** Paquet publié par un canal : la Test est une appli à part, Beta et Stable partagent le même. */
+        fun packageFor(channel: String): String = PACKAGE.removeSuffix(TEST_SUFFIX).let {
+            if (channel == "test") it + TEST_SUFFIX else it
+        }
         const val APK_NAME = "apptekatv-release.apk"
 
         fun manifestUrl(channel: String): String = when (channel) {
@@ -26,7 +34,7 @@ data class ReleaseUpdate(
         }
 
         fun parse(json: String, installedVersion: Long, channel: String = "stable"): ReleaseUpdate? =
-            parse(json, installedVersion, channel, PACKAGE, APK_NAME)
+            parse(json, installedVersion, channel, packageFor(channel), APK_NAME)
 
         fun parse(
             json: String,
@@ -52,7 +60,7 @@ data class ReleaseUpdate(
             val size = obj.getLong("size")
             require(size in 1L..536870912L)
             require(name.isNotBlank())
-            return ReleaseUpdate(code, name, url, hash.lowercase(), size)
+            return ReleaseUpdate(code, name, url, hash.lowercase(), size, packageName)
         }
     }
 }

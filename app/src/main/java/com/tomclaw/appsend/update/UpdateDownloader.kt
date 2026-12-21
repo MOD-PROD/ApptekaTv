@@ -18,6 +18,10 @@ class UpdateDownloader(private val context: Context) {
         .build()
 
     fun check(installedVersion: Long, channel: String = "stable"): ReleaseUpdate? {
+        // Gonzo 21/12 : depuis la Test, Stable et Beta sont une autre appli (app.modprod.apptekatv) :
+        // on compare à SA version installée, ou on la propose si elle est absente.
+        val target = ReleaseUpdate.packageFor(channel)
+        val current = if (target == context.packageName) installedVersion else installedCodeOf(target) ?: 0L
         client.newCall(Request.Builder().url(ReleaseUpdate.manifestUrl(channel)).build()).execute().use { response ->
             if (response.code == 404) return null
             check(response.isSuccessful)
@@ -31,7 +35,7 @@ class UpdateDownloader(private val context: Context) {
                 require(bytes.size() + n <= 65536)
                 bytes.write(buffer, 0, n)
             }
-            return ReleaseUpdate.parse(bytes.toString("UTF-8"), installedVersion, channel)
+            return ReleaseUpdate.parse(bytes.toString("UTF-8"), current, channel)
         }
     }
 
@@ -73,6 +77,12 @@ class UpdateDownloader(private val context: Context) {
     }
 
     @Suppress("DEPRECATION")
+    private fun installedCodeOf(packageName: String): Long? = runCatching {
+        val info = context.packageManager.getPackageInfo(packageName, 0)
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+    }.getOrNull()
+
+    @Suppress("DEPRECATION")
     private fun verifyPackage(file: File, update: ReleaseUpdate) {
         val pm = context.packageManager
         val flags = if (Build.VERSION.SDK_INT >= 28) {
@@ -81,8 +91,12 @@ class UpdateDownloader(private val context: Context) {
         val installed = pm.getPackageInfo(context.packageName, flags)
         val candidate = pm.getPackageArchiveInfo(file.absolutePath, flags)
             ?: throw UpdateFailure("apk_illisible")
-        if (candidate.packageName != context.packageName) throw UpdateFailure("paquet")
-        val oldCode = if (Build.VERSION.SDK_INT >= 28) installed.longVersionCode else installed.versionCode.toLong()
+        if (candidate.packageName != update.packageName) throw UpdateFailure("paquet")
+        // Autre appli (Test → Stable/Beta) : sa version installée, 0 si absente. La clé doit être
+        // la même que celle de cette appli (toutes signées avec la clé ModProd).
+        val oldCode = if (update.packageName == context.packageName) {
+            if (Build.VERSION.SDK_INT >= 28) installed.longVersionCode else installed.versionCode.toLong()
+        } else installedCodeOf(update.packageName) ?: 0L
         val newCode = if (Build.VERSION.SDK_INT >= 28) candidate.longVersionCode else candidate.versionCode.toLong()
         if (newCode != update.versionCode || newCode <= oldCode) throw UpdateFailure("version")
         val oldSignatures = signers(installed)

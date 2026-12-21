@@ -30,11 +30,12 @@ object UpdateChannel {
     fun resolveInstalled(context: Context): String? = installed(context)
 
     /**
-     * Canaux proposés. Gonzo 21/12 : la Test est une appli à part (app.modprod.apptekatv.test),
-     * elle ne se met à jour qu'en Test ; Bêta et Stable (app.modprod.apptekatv) n'offrent que Bêta et Stable.
+     * Canaux proposés. Gonzo 21/12 : la Test (app.modprod.apptekatv.test) propose les 3 canaux ;
+     * Stable ou Bêta s'installent alors À CÔTÉ (app.modprod.apptekatv). Bêta et Stable n'offrent
+     * que Bêta et Stable (règle du 02/12).
      */
     fun allowed(context: Context): List<String> =
-        if (installed(context) == "test") listOf("test") else listOf("stable", "beta")
+        if (installed(context) == "test") CHANNELS else listOf("stable", "beta")
 
     /** Canal choisi pour la recherche manuelle, ramené à un canal autorisé. */
     fun chosen(context: Context): String = get(context).let { c ->
