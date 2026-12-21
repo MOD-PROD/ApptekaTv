@@ -624,22 +624,4 @@
     <string name="installed_display_compact">Ixcham</string>
     <string name="installed_display_list">Ro‘yxat</string>
     <string name="installed_display_details">Tafsilotlar</string>
-
-    <!-- ATV : code parental du filtre de contenu -->
-    <string name="parental_pin_category">Ota-ona nazorati</string>
-    <string name="parental_pin_title">Ota-ona PIN kodi</string>
-    <string name="parental_pin_summary_off">O‘chiq: bu filtrni hamma o‘zgartira oladi</string>
-    <string name="parental_pin_summary_on">Yoqilgan: bu filtrni ochish uchun PIN so‘raladi</string>
-    <string name="parental_pin_enter">Ota-ona PIN kodini kiriting</string>
-    <string name="parental_pin_new">4 xonali PIN tanlang</string>
-    <string name="parental_pin_confirm">PIN kodni qayta kiriting</string>
-    <string name="parental_pin_wrong">PIN noto‘g‘ri</string>
-    <string name="parental_pin_mismatch">Ikki PIN bir xil emas</string>
-    <string name="parental_pin_locked">Juda ko‘p urinish. %1$d s kuting</string>
-    <string name="parental_pin_set_done">Ota-ona PIN kodi yoqildi</string>
-    <string name="parental_pin_removed">Ota-ona PIN kodi o‘chirildi</string>
-    <string name="parental_pin_change">PIN kodni o‘zgartirish</string>
-    <string name="parental_pin_disable">PIN kodni o‘chirish</string>
-    <string name="parental_pin_erase">O‘chirish</string>
-
 </resources>

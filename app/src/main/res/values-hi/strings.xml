@@ -623,22 +623,4 @@
     <string name="installed_display_compact">कॉम्पैक्ट</string>
     <string name="installed_display_list">सूची</string>
     <string name="installed_display_details">विवरण</string>
-
-    <!-- ATV : code parental du filtre de contenu -->
-    <string name="parental_pin_category">पैरेंटल कंट्रोल</string>
-    <string name="parental_pin_title">पैरेंटल पिन</string>
-    <string name="parental_pin_summary_off">बंद: कोई भी यह फ़िल्टर बदल सकता है</string>
-    <string name="parental_pin_summary_on">चालू: यह फ़िल्टर खोलने के लिए पिन माँगा जाता है</string>
-    <string name="parental_pin_enter">पैरेंटल पिन डालें</string>
-    <string name="parental_pin_new">4 अंकों का पिन चुनें</string>
-    <string name="parental_pin_confirm">पिन फिर से डालें</string>
-    <string name="parental_pin_wrong">गलत पिन</string>
-    <string name="parental_pin_mismatch">दोनों पिन एक जैसे नहीं हैं</string>
-    <string name="parental_pin_locked">बहुत ज़्यादा कोशिशें। %1$d सेकंड रुकें</string>
-    <string name="parental_pin_set_done">पैरेंटल पिन चालू</string>
-    <string name="parental_pin_removed">पैरेंटल पिन बंद</string>
-    <string name="parental_pin_change">पिन बदलें</string>
-    <string name="parental_pin_disable">पिन बंद करें</string>
-    <string name="parental_pin_erase">मिटाएँ</string>
-
 </resources>

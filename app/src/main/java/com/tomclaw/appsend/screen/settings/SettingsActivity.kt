@@ -29,8 +29,6 @@ class SettingsActivity : AppCompatActivity(),
 
         setupToolbar()
 
-        contentUnlocked = savedInstanceState?.getBoolean(KEY_CONTENT_UNLOCKED) == true
-
         if (savedInstanceState == null) {
             analytics.trackEvent("open-settings-screen")
             supportFragmentManager.beginTransaction()
@@ -38,69 +36,8 @@ class SettingsActivity : AppCompatActivity(),
                 .commit()
             // Opened at a sub-screen: the root goes on first anyway, so
             // back from there lands in settings rather than out of them.
-            intent.getStringExtra(EXTRA_SCREEN_KEY)?.let { key ->
-                // Ouvert droit sur le filtre (puce « Masqué », Paramètres TV) : sans le
-                // code parental, on ne reste pas dans les réglages, on revient d'où on vient.
-                requestScreen(key, onCancel = { finish() })
-            }
+            intent.getStringExtra(EXTRA_SCREEN_KEY)?.let { openScreen(it) }
         }
-    }
-
-    /**
-     * ATV (Gonzo 20/12) : le filtre de contenu n'est ouvert qu'une fois le code parental
-     * donné, et redemandé chaque fois que l'appli revient au premier plan sur ce filtre.
-     */
-    private var contentUnlocked = false
-    private var pinDialogShown = false
-
-    private fun isContentKey(key: String?) = key == getString(R.string.pref_content_filter_key)
-
-    private fun showingContentFilter(): Boolean = isContentKey(
-        supportFragmentManager.findFragmentById(R.id.content)
-            ?.arguments?.getString(PreferenceFragmentCompat.ARG_PREFERENCE_ROOT)
-    )
-
-    private fun requestScreen(key: String, onCancel: () -> Unit = {}) {
-        if (!isContentKey(key)) {
-            openScreen(key)
-            return
-        }
-        pinDialogShown = true
-        ParentalPin.verify(this, onOk = {
-            pinDialogShown = false
-            contentUnlocked = true
-            openScreen(key)
-        }, onCancel = {
-            pinDialogShown = false
-            onCancel()
-        })
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (showingContentFilter() && !contentUnlocked && !pinDialogShown && ParentalPin.isSet(this)) {
-            pinDialogShown = true
-            ParentalPin.verify(this, onOk = {
-                pinDialogShown = false
-                contentUnlocked = true
-            }, onCancel = {
-                pinDialogShown = false
-                if (supportFragmentManager.backStackEntryCount > 0) supportFragmentManager.popBackStack()
-                else finish()
-            })
-        }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        // Gardé seulement pour une rotation, jamais pour une reprise après fermeture.
-        outState.putBoolean(KEY_CONTENT_UNLOCKED, contentUnlocked && isChangingConfigurations)
-    }
-
-    override fun onStop() {
-        super.onStop()
-        // Appli quittée ou mise en veille : le filtre se reverrouille.
-        if (!isChangingConfigurations) contentUnlocked = false
     }
 
     /**
@@ -112,7 +49,7 @@ class SettingsActivity : AppCompatActivity(),
         caller: PreferenceFragmentCompat,
         pref: PreferenceScreen
     ): Boolean {
-        requestScreen(pref.key)
+        openScreen(pref.key)
         return true
     }
 
@@ -160,5 +97,4 @@ fun createContentFilterIntent(context: Context): Intent =
         .putExtra(EXTRA_SCREEN_KEY, context.getString(R.string.pref_content_filter_key))
 
 private const val EXTRA_SCREEN_KEY = "screen_key"
-private const val KEY_CONTENT_UNLOCKED = "content_unlocked"
 

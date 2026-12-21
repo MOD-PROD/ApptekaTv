@@ -648,22 +648,4 @@
     <string name="installed_display_compact">Компактно</string>
     <string name="installed_display_list">Список</string>
     <string name="installed_display_details">Подробно</string>
-
-    <!-- ATV : code parental du filtre de contenu -->
-    <string name="parental_pin_category">Родительский контроль</string>
-    <string name="parental_pin_title">Родительский PIN-код</string>
-    <string name="parental_pin_summary_off">Выключено: любой может изменить этот фильтр</string>
-    <string name="parental_pin_summary_on">Включено: PIN-код запрашивается для открытия фильтра</string>
-    <string name="parental_pin_enter">Введите родительский PIN-код</string>
-    <string name="parental_pin_new">Придумайте PIN-код из 4 цифр</string>
-    <string name="parental_pin_confirm">Введите PIN-код ещё раз</string>
-    <string name="parental_pin_wrong">Неверный PIN-код</string>
-    <string name="parental_pin_mismatch">PIN-коды не совпадают</string>
-    <string name="parental_pin_locked">Слишком много попыток. Подождите %1$d с</string>
-    <string name="parental_pin_set_done">Родительский PIN-код включён</string>
-    <string name="parental_pin_removed">Родительский PIN-код выключен</string>
-    <string name="parental_pin_change">Изменить PIN-код</string>
-    <string name="parental_pin_disable">Выключить PIN-код</string>
-    <string name="parental_pin_erase">Стереть</string>
-
 </resources>
