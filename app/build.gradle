@@ -4,6 +4,10 @@ plugins {
     id 'com.google.devtools.ksp'
 }
 
+// Gonzo 02/12 : canal fixé à la compilation (-PatvChannel=test|beta|stable, test par défaut).
+def atvChannel = (project.findProperty("atvChannel") ?: "test").toString()
+if (!(atvChannel in ["test", "beta", "stable"])) throw new GradleException("atvChannel invalide : " + atvChannel)
+
 android {
     namespace = 'com.tomclaw.appsend'
     compileSdk = 37
@@ -23,10 +27,10 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1206
         versionName = "24.0"
-        // Gonzo 02/12 : canal fixé à la compilation (-PatvChannel=test|beta|stable, test par défaut).
-        // Il choisit la bannière Android TV (jaune Test, vert Beta, bleu Stable) et BuildConfig.ATV_CHANNEL.
-        def atvChannel = (project.findProperty("atvChannel") ?: "test").toString()
-        if (!(atvChannel in ["test", "beta", "stable"])) throw new GradleException("atvChannel invalide : " + atvChannel)
+        // Le canal choisit la bannière Android TV (jaune Test, vert Beta, bleu Stable) et BuildConfig.ATV_CHANNEL.
+        // Gonzo 21/12 : la Test a son propre identifiant (app.modprod.apptekatv.test), installable
+        // à côté de Beta/Stable (app.modprod.apptekatv) ; ses données (préférences, compte) sont séparées.
+        if (atvChannel == "test") applicationIdSuffix ".test"
         buildConfigField "String", "ATV_CHANNEL", "\"" + atvChannel + "\""
         manifestPlaceholders = [tvOrientation: "unspecified", launcherLabel: "@string/app_name", phoneLabel: "@string/app_name_phone",
                                 tvBanner: atvChannel == "stable" ? "@drawable/tv_banner" : "@drawable/tv_banner_" + atvChannel,
@@ -37,6 +41,13 @@ android {
     // ATV: "standard" = Appteka TV (app.modprod.apptekatv, phone + real TV).
     // (Le simulateur ATKsimulTv a été retiré de main le 25/11 : voir la branche archive/atksimultv.)
     flavorDimensions = ["target"]
+    // Raccourcis du lanceur : android:targetPackage ne peut pas être une variable, d'où un
+    // fichier par identifiant (res-shortcuts/test pour app.modprod.apptekatv.test).
+    sourceSets {
+        main {
+            res.srcDirs += ["src/main/res-shortcuts/" + (atvChannel == "test" ? "test" : "release")]
+        }
+    }
     productFlavors {
         standard {
             dimension "target"

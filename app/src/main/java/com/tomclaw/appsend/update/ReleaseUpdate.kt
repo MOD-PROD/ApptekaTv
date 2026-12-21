@@ -15,7 +15,8 @@ data class ReleaseUpdate(
         const val MANIFEST_URL = "https://github.com/MOD-PROD/ApptekaTv/releases/latest/download/update.json"
         private const val BASE = "https://github.com/MOD-PROD/ApptekaTv/releases"
 
-        const val PACKAGE = "app.modprod.apptekatv"
+        // Gonzo 21/12 : app.modprod.apptekatv.test pour la Test, app.modprod.apptekatv pour Beta/Stable.
+        val PACKAGE: String = com.tomclaw.appsend.BuildConfig.APPLICATION_ID
         const val APK_NAME = "apptekatv-release.apk"
 
         fun manifestUrl(channel: String): String = when (channel) {
