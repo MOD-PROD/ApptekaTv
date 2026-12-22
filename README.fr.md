@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/latest"><img src="https://img.shields.io/badge/Stable-2507-blue.svg" alt="Stable 2507"></a>
+  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/latest"><img src="https://img.shields.io/badge/Stable-2530-blue.svg" alt="Stable 2530"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/Licence-GPL%20v3-blue.svg" alt="Licence : GPL v3"></a>
   <img src="https://img.shields.io/badge/API-23%2B-brightgreen.svg" alt="API 23+">
   <img src="https://img.shields.io/badge/Android%20TV-Leanback-orange.svg" alt="Android TV">
