@@ -41,14 +41,10 @@ if (IS_MOBILE) {
     }, 0), true);
 }
 const PAIR_MODAL = document.getElementById('pair-modal');
-// Gonzo 02/12 : seule une vraie TV ou box Android TV affiche la rubrique TV seule par défaut.
-// Téléphone ou tablette (interface ouverte par un appareil associé, ou affichage TV forcé) :
-// toutes les catégories par défaut.
-const IS_REAL_TV = (function () {
-    if (IS_MOBILE) return false;
-    try { return !(window.Android && typeof window.Android.isTvDisplayForced === 'function' && window.Android.isTvDisplayForced()); }
-    catch (e) { return true; }
-})();
+// Gonzo 02/12 puis 22/12 : affichage TV (vraie TV/box, ou téléphone/tablette en « Affichage TV forcé »)
+// = rubrique TV seule par défaut. Interface portable (téléphone ou tablette, ouverte par un appareil
+// associé) : toutes les catégories par défaut.
+const IS_REAL_TV = !IS_MOBILE;
 const DEFAULT_SOURCES = IS_REAL_TV ? ['cat:37'] : ['all']; // TV : une seule rubrique = affichage mosaïque
 const LONG_PRESS_MS = 600;
 const ALL_ABIS = [
@@ -149,6 +145,13 @@ if (settings.homeV < 2) {
         if (onlyTv(settings.sources)) settings.sources = ['all'];
     }
     settings.homeV = 2; saveSettings();
+}
+// Gonzo 22/12 : l'affichage TV forcé suit la TV ; il avait été passé sur toutes les catégories
+// par la migration précédente : retour une fois à la rubrique TV seule (choix personnalisé intact).
+if (settings.homeV < 3) {
+    const forced = (function () { try { return !!call('isTvDisplayForced'); } catch (e) { return false; } })();
+    if (IS_REAL_TV && forced && Array.isArray(settings.sources) && settings.sources.length === 1 && settings.sources[0] === 'all') settings.sources = ['cat:37'];
+    settings.homeV = 3; saveSettings();
 }
 // Gonzo 02/12 : le splash de démarrage est désactivé par défaut. Une seule fois, l'ancien
 // « activé » enregistré par défaut repasse à désactivé ; ensuite le choix fait dans
