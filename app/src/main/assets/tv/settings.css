@@ -439,10 +439,11 @@ html { -webkit-tap-highlight-color: transparent; }
 }
 #settings-panel > .set-donate span { color: #ff5a7a; }
 .mobile #settings-panel > .set-donate { top: max(12px, env(safe-area-inset-top)); right: 64px; padding: 8px 12px; }
-.donate-box { text-align: center; justify-items: center; width: 460px; max-width: 90vw; }
+/* Doit tenir sans défilement sur une TV 1080p (page de 960 × 540). */
+.donate-box { text-align: center; justify-items: center; width: 460px; max-width: 90vw; max-height: 94vh !important; }
 .donate-box p { color: var(--muted); }
-.donate-qr { background: #fff; padding: 12px; border-radius: 12px; margin: 6px auto; line-height: 0; }
-.donate-qr svg { display: block; width: 260px; height: 260px; }
+.donate-qr { background: #fff; padding: 8px; border-radius: 12px; margin: 6px auto; line-height: 0; }
+.donate-qr svg { display: block; width: 180px; height: 180px; }
 .donate-qr-none { line-height: 1.4; color: #333; padding: 24px; max-width: 260px; }
 .donate-url { font-family: monospace; font-size: 15px; font-weight: 700; color: var(--text); word-break: break-all; margin-bottom: 8px; }
 .donate-box .btn { min-width: 160px; justify-self: center; }
