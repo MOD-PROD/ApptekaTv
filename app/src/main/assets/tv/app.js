@@ -1208,6 +1208,7 @@ function renderSettings(focusKey) {
         <div class="set-title">Paramètres</div>
         <div class="set-hint">${IS_MOBILE ? '' : 'Retour pour fermer'}</div>
         <button class="close-btn mobile-only" type="button" data-act="close-settings" aria-label="Fermer">✕</button>
+        <button class="btn focusable set-donate" type="button" data-k="donate" data-act="donate" title="Faire un don"><span aria-hidden="true">❤</span> Soutenir</button>
 
         ${settingsSection('account', accountRegistered() ? 'Profil' : 'Connexion au compte Appteka', `
             ${accountHtml()}`)}
@@ -1352,6 +1353,7 @@ function renderSettings(focusKey) {
 
     const previousTarget = keep && SETTINGS_PANEL.querySelector(`[data-k="${keep}"]`);
     const target = (previousTarget && !previousTarget.disabled ? previousTarget : null)
+        || SETTINGS_PANEL.querySelector('.focusable:not(:disabled):not(.set-donate)')
         || SETTINGS_PANEL.querySelector('.focusable:not(:disabled)');
     if (target) target.focus({ preventScroll: true });
 }
@@ -1841,6 +1843,9 @@ function onSettingsAction(b) {
     switch (act) {
         case 'close-settings':
             closeSettings();
+            return;
+        case 'donate':
+            openDonation();
             return;
         case 'tvlink-pair':
             call('tvLinkShowQr');
@@ -2462,6 +2467,32 @@ function tvDeviceList() {
     const local = Object.assign({ id: '', name: 'TV', kind: 'tv' }, d.local || {}, { id: '' });
     return [local].concat(Array.isArray(d.devices) ? d.devices.filter(x => x && x.id) : []);
 }
+// Don via Stripe : lien de paiement Stripe (Payment Link). Gonzo fournira l'adresse définitive.
+const DONATE_URL = 'https://donate.stripe.com/6oUdR98vv7wy35egKNao800';
+
+// Fenêtre « Soutenir » : QR code à scanner avec le téléphone (page Stripe) + adresse en clair.
+// Le QR est dessiné par ZXing côté Android (déjà embarqué, aucun appel réseau).
+function openDonation() {
+    const ov = tvOverlay('Soutenir Appteka TV');
+    ov.box.classList.add('donate-box');
+    ov.note('Scanne ce QR code avec ton téléphone pour faire un don sécurisé par Stripe.');
+    const svg = call('qrSvg', DONATE_URL);
+    const qr = document.createElement('div');
+    qr.className = 'donate-qr';
+    if (svg && svg.indexOf('<svg') === 0) qr.innerHTML = svg;   // SVG produit par notre code natif
+    else { qr.classList.add('donate-qr-none'); qr.textContent = window.TvI18n ? window.TvI18n.t('QR code indisponible sur cet appareil.') : 'QR code indisponible sur cet appareil.'; }
+    ov.box.appendChild(qr);
+    ov.note('Ou tape cette adresse :');
+    const url = document.createElement('div');
+    url.className = 'donate-url';
+    url.setAttribute('data-no-i18n', '');
+    url.textContent = DONATE_URL;
+    ov.box.appendChild(url);
+    const close = ov.button('Fermer', () => ov.close());
+    close.style.textAlign = 'center';
+    ov.focus(close);
+}
+
 const tvOverlays = [];
 // Fenêtre modale à la télécommande, au-dessus de tout panneau (touches captées sur window).
 function tvOverlay(title, onclose) {
@@ -2476,6 +2507,7 @@ function tvOverlay(title, onclose) {
     const before = document.activeElement, oldBack = window.onTvBack, oldLong = window.onTvLongPress;
     const api = {
         closed: false,
+        box,
         clear() { box.textContent = ''; const h = document.createElement('h3'); h.textContent = tr(title); h.style.margin = '0 0 8px'; box.appendChild(h); },
         note(text) { const p = document.createElement('p'); p.textContent = tr(text); p.style.margin = '4px 0'; box.appendChild(p); return p; },
         button(label, fn, disabled = false) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn focusable'; b.textContent = label; b.disabled = disabled; b.style.textAlign = 'left'; b.onclick = fn; box.appendChild(b); return b; },

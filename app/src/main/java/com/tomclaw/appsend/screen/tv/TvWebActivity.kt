@@ -1574,6 +1574,18 @@ class TvWebActivity : AppCompatActivity() {
             runCatching { com.tomclaw.appsend.screen.tv.channels.TvHomeChannels.status(this@TvWebActivity) }
                 .getOrElse { "erreur : " + it.javaClass.simpleName }
 
+        /** QR code (SVG) d'un texte court, dessiné par ZXing : don Stripe des Paramètres TV. */
+        @JavascriptInterface
+        fun qrSvg(text: String): String = runCatching {
+            if (text.isEmpty() || text.length > 1024) return@runCatching ""
+            val hints = mapOf(com.google.zxing.EncodeHintType.MARGIN to 1)
+            val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, hints)
+            val path = StringBuilder()
+            for (y in 0 until m.height) for (x in 0 until m.width) if (m[x, y]) path.append("M$x ${y}h1v1h-1z")
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ${m.width} ${m.height}\" shape-rendering=\"crispEdges\">" +
+                "<path fill=\"#000\" d=\"$path\"/></svg>"
+        }.getOrDefault("")
+
         @JavascriptInterface
         fun installedUpdateVersion(): String = com.tomclaw.appsend.BuildConfig.VERSION_NAME + " (" + com.tomclaw.appsend.BuildConfig.VERSION_CODE + ")"
 
