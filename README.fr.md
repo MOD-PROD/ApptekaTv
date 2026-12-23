@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2485"><img src="https://img.shields.io/badge/Stable-2485-blue.svg" alt="Stable 2485"></a>
+  <a href="https://github.com/MOD-PROD/ApptekaTv/releases/latest"><img src="https://img.shields.io/badge/Stable-2530-blue.svg" alt="Stable 2530"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/Licence-GPL%20v3-blue.svg" alt="Licence : GPL v3"></a>
   <img src="https://img.shields.io/badge/API-23%2B-brightgreen.svg" alt="API 23+">
   <img src="https://img.shields.io/badge/Android%20TV-Leanback-orange.svg" alt="Android TV">
@@ -41,11 +41,11 @@
 
 | Canal | Pour qui | Téléchargement |
 |---|---|---|
-| **Stable** | Tout le monde | [Stable 2485 — APK universel](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-universal.apk) · [arm64-v8a](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-arm64-v8a.apk) · [armeabi-v7a](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-armeabi-v7a.apk) · [x86_64](https://github.com/MOD-PROD/ApptekaTv/releases/download/v2485/apptekatv-stable-x86_64.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/v2485) |
-| **Beta** | Essayer avant la Stable | [Canal Beta](https://github.com/MOD-PROD/ApptekaTv/releases/tag/beta-latest) |
-| **Test** | Développement (branche `develop`, peut contenir des bugs) | [Canal Test](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
+| **Stable** | Tout le monde | [APK universel (dernière Stable)](https://github.com/MOD-PROD/ApptekaTv/releases/latest/download/apptekatv-stable-universal.apk) · [arm64-v8a](https://github.com/MOD-PROD/ApptekaTv/releases/latest/download/apptekatv-stable-arm64-v8a.apk) · [armeabi-v7a](https://github.com/MOD-PROD/ApptekaTv/releases/latest/download/apptekatv-stable-armeabi-v7a.apk) · [x86_64](https://github.com/MOD-PROD/ApptekaTv/releases/latest/download/apptekatv-stable-x86_64.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/latest) |
+| **Beta** | Essayer avant la Stable | [APK Beta](https://github.com/MOD-PROD/ApptekaTv/releases/download/beta-latest/apptekatv-beta.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/beta-latest) |
+| **Test** | Développement (branche `develop`, peut contenir des bugs). Appli séparée `app.modprod.apptekatv.test`, s'installe **à côté** de Stable/Beta avec ses propres données | [APK Test](https://github.com/MOD-PROD/ApptekaTv/releases/download/test-latest/apptekatv-test.apk) · [Notes](https://github.com/MOD-PROD/ApptekaTv/releases/tag/test-latest) |
 
-En cas de doute, prenez l'**APK universel**. Les box TV récentes sont en général en arm64-v8a, les plus anciennes en armeabi-v7a. Une version Test plus récente ne peut pas toujours être remplacée par une version plus ancienne sans désinstaller.
+En cas de doute, prenez l'**APK universel**. Les box TV récentes sont en général en arm64-v8a, les plus anciennes en armeabi-v7a. Beta et Stable partagent l'identifiant `app.modprod.apptekatv` (une Beta plus récente ne peut pas toujours être remplacée par une Stable plus ancienne sans désinstaller). Depuis le 21/12/2026, la Test est une appli à part (`app.modprod.apptekatv.test`, icône et bannière jaunes) : une ancienne Test installée avec l'ancien identifiant ne se met pas à jour vers elle, installez l'APK Test une fois à la main.
 
 ## Comment ça marche
 
@@ -156,7 +156,7 @@ Les fonctions sont compilées et publiées ; certaines n'ont pas encore été v�
 
 ## Organisation du dépôt
 
-- **`main`** : la version Stable (actuellement 2485). Toute publication stable part de `main`.
+- **`main`** : la version Stable (actuellement 2499). Toute publication stable part de `main`.
 - **`develop`** : le développement se fait ici ; chaque push publie automatiquement une version Test.
 - Les anciennes branches sont archivées sous des tags `archive-branche/<nom>`.
 

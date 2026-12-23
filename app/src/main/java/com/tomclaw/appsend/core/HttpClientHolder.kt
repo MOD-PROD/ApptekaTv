@@ -2,6 +2,7 @@ package com.tomclaw.appsend.core
 
 import android.app.Application
 import com.chuckerteam.chucker.api.ChuckerInterceptor
+import com.tomclaw.appsend.dto.DeviceInfo
 import io.reactivex.rxjava3.disposables.Disposable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import okhttp3.ConnectionPool
@@ -21,7 +22,9 @@ class HttpClientHolderImpl(
     userAgentProvider: UserAgentProvider,
     deviceIdProvider: DeviceIdProvider,
     appInfoProvider: AppInfoProvider,
-    proxyConfigProvider: ProxyConfigProvider
+    device: DeviceInfo,
+    proxyConfigProvider: ProxyConfigProvider,
+    hostProvider: HostProvider,
 ) : HttpClientHolder {
 
     private val connectionPool = ConnectionPool()
@@ -31,9 +34,10 @@ class HttpClientHolderImpl(
         .readTimeout(2, TimeUnit.MINUTES)
         .connectTimeout(20, TimeUnit.SECONDS)
         .proxySelector(DynamicProxySelector(proxyConfigProvider))
+        .addInterceptor(HostFailoverInterceptor(hostProvider, connectionPool, proxyConfigProvider))
         .addInterceptor(UserAgentInterceptor(userAgentProvider.getUserAgent()))
         .addInterceptor(DeviceIdInterceptor(deviceIdProvider.getDeviceId()))
-        .addInterceptor(AppInfoInterceptor(appInfoProvider))
+        .addInterceptor(AppInfoInterceptor(appInfoProvider, device))
         .addInterceptor(ChuckerInterceptor.Builder(app).build())
         .cookieJar(cookieJar)
         .build()

@@ -12,8 +12,8 @@ class ReleaseUpdateTest {
     private val validUrl = "https://github.com/MOD-PROD/ApptekaTv/releases/download/v1200/apptekatv-release.apk"
 
     private fun json(
-        packageName: String = "app.modprod.apptekatv",
         channel: String = "stable",
+        packageName: String = ReleaseUpdate.packageFor(channel),
         versionCode: Long = 1200,
         versionName: String = "24.1",
         url: String = validUrl,
@@ -108,5 +108,13 @@ class ReleaseUpdateTest {
         } catch (_: org.json.JSONException) {
             // expected for malformed
         }
+    }
+
+    @Test
+    fun `test and stable channels publish different packages`() {
+        assertEquals("app.modprod.apptekatv.test", ReleaseUpdate.packageFor("test"))
+        assertEquals("app.modprod.apptekatv", ReleaseUpdate.packageFor("stable"))
+        assertEquals("app.modprod.apptekatv", ReleaseUpdate.packageFor("beta"))
+        assertEquals("app.modprod.apptekatv", ReleaseUpdate.parse(json(), 1195)!!.packageName)
     }
 }

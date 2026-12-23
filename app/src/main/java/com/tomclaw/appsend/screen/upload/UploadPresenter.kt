@@ -159,12 +159,6 @@ class UploadPresenterImpl(
         subscriptions += view.categorySelectedClicks().subscribe { categoryItem ->
             onCategorySelected(categoryItem)
         }
-        subscriptions += view.ownConfirmedClicks().subscribe {
-            origin = Origin.OWN
-            bindForm()
-        }
-        // Back out: the toggle has already moved under the dialog.
-        subscriptions += view.ownConfirmationDismissed().subscribe { bindForm() }
         subscriptions += view.categoryClearedClicks().subscribe {
             onCategorySelected()
         }
@@ -336,13 +330,7 @@ class UploadPresenterImpl(
             this.openSource = meta.openSource ?: !meta.sourceUrl.isNullOrEmpty()
             this.sourceUrl = meta.sourceUrl.orEmpty()
         }
-        this.origin = when {
-            response.originFixed == Origin.OWN -> Origin.OWN
-            // Not open to this user any more: make them choose again rather
-            // than send a claim the server will refuse.
-            origin == Origin.OWN && !response.ownDenied.isNullOrBlank() -> null
-            else -> origin
-        }
+        this.origin = response.resolveOrigin(origin)
         view?.showContent()
         bindForm()
         bindUploadAppIcon()
@@ -494,12 +482,6 @@ class UploadPresenterImpl(
 
     override fun onOriginChanged(value: String) {
         if (value == origin) return
-        if (value == Origin.OWN) {
-            // Claiming the app is applying for developer status: say so and
-            // let them back out before it is picked.
-            view?.showOwnConfirmation()
-            return
-        }
         origin = value
         bindForm()
     }

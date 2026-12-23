@@ -446,3 +446,18 @@ html { -webkit-tap-highlight-color: transparent; }
 .donate-qr-none { line-height: 1.4; color: #333; padding: 24px; max-width: 260px; }
 .donate-url { font-family: monospace; font-size: 15px; font-weight: 700; color: var(--text); word-break: break-all; margin-bottom: 8px; }
 .donate-box .btn { min-width: 160px; justify-self: center; }
+
+/* ATV (Gonzo 21/12) : filtre de contenu + pavé du code parental */
+.cf-row { align-items: center; gap: 14px; flex-wrap: nowrap; margin-top: 12px; }
+.cf-row .cf-desc { margin: 0; flex: 1; }
+.cf-state { margin-left: 8px; opacity: .8; }
+.cf-state::before { content: '· '; }
+#pin-modal { z-index: 400; }
+.pin-box { width: 340px; text-align: center; }
+.pin-dots { font-size: 30px; letter-spacing: 8px; margin: 8px 0 4px; color: var(--accent); }
+.pin-msg { min-height: 20px; font-size: 14px; color: #e57373; margin-bottom: 10px; }
+.pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.pin-key { font-size: 24px; min-height: 58px; padding: 0; justify-content: center; }
+.pin-key:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Verrou de toute l'appli : l'accueil reste caché derrière le pavé */
+#pin-modal.pin-lock { background: #0b0d10 !important; backdrop-filter: none; }

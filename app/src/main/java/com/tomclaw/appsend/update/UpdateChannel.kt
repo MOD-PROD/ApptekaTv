@@ -29,12 +29,18 @@ object UpdateChannel {
     /** Gardé pour les appelants existants : le canal est connu sans réseau. */
     fun resolveInstalled(context: Context): String? = installed(context)
 
-    /** Canaux proposés : Test est réservé aux versions Test (develop) ; Bêta et Stable n'offrent que Bêta et Stable. */
+    /**
+     * Canaux proposés. Gonzo 21/12 : la Test (app.modprod.apptekatv.test) propose les 3 canaux ;
+     * Stable ou Bêta s'installent alors À CÔTÉ (app.modprod.apptekatv). Bêta et Stable n'offrent
+     * que Bêta et Stable (règle du 02/12).
+     */
     fun allowed(context: Context): List<String> =
-        if (installed(context).let { it == "beta" || it == "stable" }) listOf("stable", "beta") else CHANNELS
+        if (installed(context) == "test") CHANNELS else listOf("stable", "beta")
 
-    /** Canal choisi pour la recherche manuelle, ramené à un canal autorisé (Test → Bêta hors version Test). */
-    fun chosen(context: Context): String = get(context).let { if (it in allowed(context)) it else "beta" }
+    /** Canal choisi pour la recherche manuelle, ramené à un canal autorisé. */
+    fun chosen(context: Context): String = get(context).let { c ->
+        allowed(context).let { if (c in it) c else if ("beta" in it) "beta" else it.first() }
+    }
 
     fun label(context: Context, channel: String): String =
         CHANNELS.indexOf(channel).takeIf { it >= 0 }?.let { context.getString(LABELS[it]) } ?: channel

@@ -41,7 +41,10 @@ class UpdateController(
         if (!busy.compareAndSet(false, true)) return
         Thread {
             val installedChannel = UpdateChannel.resolveInstalled(activity.applicationContext)
-            val ch = channel ?: installedChannel ?: UpdateChannel.installed(activity) ?: UpdateChannel.chosen(activity)
+            // Gonzo 21/12 : un canal d'une autre appli (Test ↔ Beta/Stable) est ramené au canal permis.
+            val ch = channel?.takeIf { it in UpdateChannel.allowed(activity) }
+                ?: channel?.let { UpdateChannel.chosen(activity) }
+                ?: installedChannel ?: UpdateChannel.installed(activity) ?: UpdateChannel.chosen(activity)
             val result = runCatching { downloader.check(installedCode(), ch) }
             activity.runOnUiThread {
                 if (!active()) { busy.set(false); return@runOnUiThread }
@@ -123,7 +126,7 @@ class UpdateController(
     }
 
     fun checkForTile(channel: String, listener: Listener) {
-        val ch = channel.takeIf { it in UpdateChannel.CHANNELS } ?: "stable"
+        val ch = channel.takeIf { it in UpdateChannel.allowed(activity) } ?: UpdateChannel.chosen(activity)
         if (!busy.compareAndSet(false, true)) { listener.onUpdateState(mapOf("state" to "busy", "channel" to ch)); return }
         pending = null
         listener.onUpdateState(mapOf("state" to "checking", "channel" to ch))

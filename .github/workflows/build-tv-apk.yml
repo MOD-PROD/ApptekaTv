@@ -165,7 +165,8 @@ jobs:
             test -s "$APK"
           done
           STD_INFO=$("$BT/aapt" dump badging app/build/outputs/apk/standard/release/*.apk)
-          grep -q "package: name='app.modprod.apptekatv'" <<< "$STD_INFO"
+          # Gonzo 21/12 : la Test (atvChannel par défaut) a son propre identifiant.
+          grep -q "package: name='app.modprod.apptekatv.test'" <<< "$STD_INFO"
 
       # Gonzo 02/12 : la Stable publie aussi un APK par architecture. Vérifié à chaque build
       # avec le même script que la promotion Stable (job promote), pour ne pas le découvrir le jour J.
@@ -229,22 +230,26 @@ jobs:
           p=pathlib.Path("release/apptekatv-release.apk")
           code=int(os.environ["VERSION_CODE"])
           info=os.environ["APK_INFO"]
-          assert "name='app.modprod.apptekatv'" in info
+          pkg="app.modprod.apptekatv.test" if os.environ["CHANNEL"]=="test" else "app.modprod.apptekatv"
+          assert f"name='{pkg}'" in info
           assert f"versionCode='{code}'" in info
           name=re.search("versionName='([^']+)'",info).group(1)
           channel=os.environ["CHANNEL"]
           tag=f"v{code}" if channel=="stable" else f"v{code}-{channel}"
-          data=dict(packageName="app.modprod.apptekatv",channel=channel,versionCode=code,versionName=name,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),url=f"https://github.com/MOD-PROD/ApptekaTv/releases/download/{tag}/apptekatv-release.apk")
+          data=dict(packageName=pkg,channel=channel,versionCode=code,versionName=name,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),url=f"https://github.com/MOD-PROD/ApptekaTv/releases/download/{tag}/apptekatv-release.apk")
           pathlib.Path("release/update.json").write_text(json.dumps(data))
           PY
           if [ "$CHANNEL" = stable ]; then
             gh release create "v$VERSION_CODE" release/apptekatv-release.apk release/update.json --target "$GITHUB_SHA" --title "Appteka TV $VERSION_CODE" --generate-notes --latest
           else
             gh release create "v$VERSION_CODE-$CHANNEL" release/apptekatv-release.apk release/update.json --target "$GITHUB_SHA" --title "Appteka TV $CHANNEL $VERSION_CODE" --generate-notes --prerelease --latest=false
+            # Gonzo 19/12 : lien direct permanent vers l'APK du canal (README) :
+            # releases/download/$CHANNEL-latest/apptekatv-$CHANNEL.apk
+            cp release/apptekatv-release.apk "release/apptekatv-$CHANNEL.apk"
             if gh release view "$CHANNEL-latest" >/dev/null 2>&1; then
-              gh release upload "$CHANNEL-latest" release/update.json --clobber
+              gh release upload "$CHANNEL-latest" release/update.json "release/apptekatv-$CHANNEL.apk" --clobber
             else
-              gh release create "$CHANNEL-latest" release/update.json --target "$GITHUB_SHA" --title "Appteka TV $CHANNEL channel" --prerelease --latest=false
+              gh release create "$CHANNEL-latest" release/update.json "release/apptekatv-$CHANNEL.apk" --target "$GITHUB_SHA" --title "Appteka TV $CHANNEL channel" --prerelease --latest=false
             fi
           fi
 
@@ -339,7 +344,9 @@ jobs:
           p=pathlib.Path("release/apptekatv-release.apk")
           m=pathlib.Path("release/update.json")
           d=json.loads(m.read_text())
-          assert d["packageName"]=="app.modprod.apptekatv"
+          # La Test source est app.modprod.apptekatv.test (Gonzo 21/12) ; Beta et Stable sont app.modprod.apptekatv.
+          assert d["packageName"]==("app.modprod.apptekatv.test" if os.environ["CHANNEL"]=="beta" else "app.modprod.apptekatv")
+          d["packageName"]="app.modprod.apptekatv"
           assert d["versionCode"]==int(os.environ["VERSION_CODE"])
           assert d["channel"]==("test" if os.environ["CHANNEL"]=="beta" else "beta")
           d["channel"]=os.environ["CHANNEL"]
@@ -356,10 +363,12 @@ jobs:
               test "$VERSION_CODE" -gt "$OLD"
             fi
             gh release create "$DEST" release/apptekatv-release.apk release/update.json --target "$SOURCE_SHA" --title "Appteka TV Beta $VERSION_CODE" --notes "Recompilé au commit de la Test $VERSION_CODE avec la bannière Bêta (verte). Autorisations explorateur et copier/couper/coller restent à valider." --prerelease --latest=false
+            # Lien direct permanent vers l'APK Beta (README) : releases/download/beta-latest/apptekatv-beta.apk
+            cp release/apptekatv-release.apk release/apptekatv-beta.apk
             if gh release view beta-latest >/dev/null 2>&1; then
-              gh release upload beta-latest release/update.json --clobber
+              gh release upload beta-latest release/update.json release/apptekatv-beta.apk --clobber
             else
-              gh release create beta-latest release/update.json --target "$SOURCE_SHA" --title "Appteka TV beta channel" --prerelease --latest=false
+              gh release create beta-latest release/update.json release/apptekatv-beta.apk --target "$SOURCE_SHA" --title "Appteka TV beta channel" --prerelease --latest=false
             fi
           else
             # First Stable: no "latest" (non-prerelease) release exists yet.

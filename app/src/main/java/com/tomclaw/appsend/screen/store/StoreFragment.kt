@@ -103,11 +103,13 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
     }
 
     private fun renderTarget() {
-        presenter.setTvMode(connection != null) // ATV: TV category by default in 📺 mode
         val context = context ?: return
         val shown = connection
         // ATV : une seule icône, celle du type de l'appareil piloté (cet appareil ou la TV).
         val kind = DeviceKinds.current(context, shown)
+        // Gonzo 02/12 et 22/12 : rubrique TV par défaut seulement si l'appareil piloté est une TV
+        // ou une box. Téléphone ou tablette piloté : toutes les catégories, comme sur le téléphone.
+        presenter.setTvMode(shown != null && (kind == DeviceKind.TV || kind == DeviceKind.BOX))
         targetButton?.apply {
             setImageResource(kind.icon)
             // Gonzo 25/11 : un appareil connecté actif s'affiche en vert.

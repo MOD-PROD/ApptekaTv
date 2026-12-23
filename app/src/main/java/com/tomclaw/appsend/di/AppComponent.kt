@@ -1,5 +1,6 @@
 package com.tomclaw.appsend.di
 
+import com.tomclaw.appsend.core.HostProvider
 import com.tomclaw.appsend.core.MigrationManager
 import com.tomclaw.appsend.screen.details.DetailsDeepLinkParser
 import com.tomclaw.appsend.screen.profile.ProfileDeepLinkParser
@@ -189,6 +190,8 @@ interface AppComponent {
     fun bananalytics(): Bananalytics
 
     fun migrationManager(): MigrationManager
+
+    fun hostProvider(): HostProvider
 
     fun detailsDeepLinkParser(): DetailsDeepLinkParser
 

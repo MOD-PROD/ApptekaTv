@@ -116,6 +116,11 @@ function allowedChannels() {
     return list.length ? list : ['stable', 'beta', 'test'];
 }
 
+// Identifiant de l'appli elle-même (Gonzo 21/12 : app.modprod.apptekatv.test pour la Test).
+function selfPackage() {
+    return String(call('selfPackage') || 'app.modprod.apptekatv');
+}
+
 function call(fn, ...args) {
     if (window.Android && typeof window.Android[fn] === 'function') return window.Android[fn](...args.map(String));
     return undefined;
@@ -1064,6 +1069,9 @@ let auth = { step: 'email' };          // email | code | sending
 let settingsMsg = { text: '', err: false };
 
 let expandedSettings = null;
+// Filtre de contenu (Paramètres TV) : rubrique déverrouillée par le code parental, état du filtre du compte.
+let parentalUnlocked = false;
+const cf = { state: 'idle', flags: [], hidden: [], registered: false };
 const ACCENTS = {
     default: { label: 'Couleur du skin' },
     channel: { label: 'Selon le canal' },
@@ -1169,6 +1177,7 @@ function openSettings() {
 
 function closeSettings() {
     expandedSettings = null;
+    parentalUnlocked = false;
     SETTINGS.classList.add('hidden');
     BTN_SETTINGS.focus();
 }
@@ -1182,6 +1191,7 @@ function backFromSettings() {
 }
 
 function renderSettings(focusKey) {
+    if (expandedSettings !== 'parental') parentalUnlocked = false;
     const a = document.activeElement;
     const keep = focusKey || (a && SETTINGS_PANEL.contains(a) ? a.dataset.k : null);
     const values = {};
@@ -1267,20 +1277,8 @@ function renderSettings(focusKey) {
             <div class="set-sub">Les apps sans architecture compatible sont masquées dans les rangées et dans les versions
                 d'une fiche. Cette TV : ${escapeHtml(deviceAbis.join(', '))}.</div>
         `)}
+        ${settingsSection('parental', 'Code parental', contentFilterHtml())}
         ${IS_MOBILE ? '' : settingsSection('tvlink', 'Connexion smartphone', tvLinkHtml())}
-        ${settingsSection('update', 'Mise à jour', `
-            <div class="set-label">Mise à jour Appteka TV</div>
-            <div class="set-sub">Version installée : ${escapeHtml(String(call('installedUpdateVersion') || 'indisponible'))}</div>
-            <div class="set-row" role="group" aria-label="Canal de mise à jour">
-                ${[['stable', 'Stable'], ['beta', 'Bêta'], ['test', 'Test']].filter(([id]) => allowedChannels().includes(id)).map(([id, label]) => {
-                    const cur = updateChannel();
-                    return `<button type="button" class="chip-toggle focusable ${cur === id ? 'on' : ''}"
-                            data-k="self-update-${id}" data-act="self-update" data-channel="${id}" aria-pressed="${cur === id}">
-                        <span class="dot" aria-hidden="true"></span>${label}
-                    </button>`;
-                }).join('')}
-            </div>
-            <div class="set-sub">Au démarrage, Appteka TV se met à jour sur le canal de la version installée. Pour changer de canal : clic sur le logo de l'accueil.</div>`)}
         ${call('isTvDisplayForced') ? settingsSection('forcetv', 'Affichage TV forcé', `
             <div class="set-sub">Ce téléphone affiche l'interface TV. Réglage du téléphone : Forcer l'affichage TV.</div>
             <div class="set-row">
@@ -1343,6 +1341,8 @@ function renderSettings(focusKey) {
             if (selected) {
                 const heading = selected.querySelector(':scope > [data-section]');
                 if (heading) { heading.classList.add('set-detail-title'); heading.disabled = true; }
+                // Gonzo 21/12 : « Code parental » : pas de titre, le bouton du code est en haut.
+                if (heading && expandedSettings === 'parental') heading.style.display = 'none';
             }
         }
     }
@@ -1472,6 +1472,271 @@ const CLASSIC = [
     ['settings', 'Réglages avancés', false],
     ['about', 'À propos', false],
 ];
+// ------------------------------------------------------------ filtre de contenu + code parental
+// ATV (Gonzo 21/12) : le filtre de contenu du compte Appteka (Adult, Gambling, Violence…) s'affiche
+// dans les Paramètres TV HTML. Un code parental à 4 chiffres (le même que sur l'écran du téléphone,
+// gardé côté Android) est demandé avant d'ouvrir la rubrique ; il se reverrouille dès qu'on la quitte.
+
+function pinIsSet() { const v = call('parentalPinIsSet'); return v === true || v === 'true'; }
+
+function contentFilterHtml() {
+    const pinSet = pinIsSet();
+    let body;
+    if (cf.state === 'loading' || cf.state === 'idle') body = '<div class="set-sub">Chargement du filtre de contenu…</div>';
+    else if (cf.state !== 'ok') body = `
+        <div class="set-sub">Connecte-toi au compte Appteka pour choisir ce que tu vois. Le filtre est enregistré dans le compte.</div>
+        <div class="set-row set-spacing">
+            <button class="btn focusable" type="button" data-k="cf-login" data-act="cf-login">Se connecter</button>
+            <button class="btn focusable" type="button" data-k="cf-retry" data-act="cf-retry">Réessayer</button>
+        </div>`;
+    else {
+        body = `
+        <div class="set-label">Ce que tu vois</div>
+        ${cf.flags.map(f => {
+            const hidden = cf.hidden.includes(f.code);
+            return `<div class="set-row cf-row">
+                <button type="button" class="chip-toggle focusable ${hidden ? 'on' : ''}" data-k="cf-${escapeHtml(f.code)}" data-act="cf-flag" data-code="${escapeHtml(f.code)}" role="switch" aria-checked="${hidden}">
+                    <span class="dot" aria-hidden="true"></span><span data-no-i18n>${escapeHtml(f.name)}</span><span class="cf-state">${hidden ? 'Masqué' : 'Affiché'}</span></button>
+                ${f.description ? `<span class="set-sub cf-desc" data-no-i18n>${escapeHtml(f.description)}</span>` : ''}
+            </div>`;
+        }).join('')}`;
+    }
+    // Gonzo 21/12 : le bouton du code parental remplace le titre de la rubrique, puis le verrou
+    // de toute l'appli, au-dessus de « Adapté aux familles ».
+    const locked = appLockOn();
+    const all = cf.state === 'ok' && cf.flags.length > 0 && cf.flags.every(f => cf.hidden.includes(f.code));
+    return `
+        <div class="set-row">${pinSet ? `
+            <button class="btn focusable" type="button" data-k="pin-change" data-act="pin-change">Modifier le code</button>
+            <button class="btn focusable" type="button" data-k="pin-disable" data-act="pin-disable">Désactiver le code</button>` : `
+            <button class="btn focusable" type="button" data-k="pin-create" data-act="pin-create">Créer un code parental</button>`}
+        </div>
+        <div class="set-sub">${pinSet ? 'Activé : le code est demandé pour ouvrir ce réglage.' : 'Désactivé : tout le monde peut changer ces réglages.'}</div>
+        <div class="set-row set-spacing">
+            <button type="button" class="chip-toggle focusable ${locked ? 'on' : ''}" data-k="app-lock" data-act="app-lock" role="switch" aria-checked="${locked}">
+                <span class="dot" aria-hidden="true"></span>Verrouiller toute l'appli</button>${cf.state === 'ok' ? `
+            <button type="button" class="chip-toggle focusable ${all ? 'on' : ''}" data-k="cf-family" data-act="cf-family" role="switch" aria-checked="${all}">
+                <span class="dot" aria-hidden="true"></span>Adapté aux familles : tout masquer</button>` : ''}
+        </div>
+        <div class="set-spacing"></div>` + body;
+}
+
+function appLockOn() { const v = call('parentalAppLocked'); return v === true || v === 'true'; }
+
+/** Gonzo 21/12 : « Verrouiller toute l'appli » : écran de code à l'ouverture d'Appteka TV. */
+let appLockHiddenAt = 0;
+function showAppLock() {
+    if (!appLockOn() || PinPad.isOpen()) return;
+    PinPad.open('Appteka TV est verrouillé. Entre le code parental', (pin, pad) => {
+        const r = String(call('parentalPinCheck', pin));
+        if (r === 'ok') {
+            pad.close();
+            // Déverrouillé : retour à l'accueil du Store (1re carte), jamais sur une fiche.
+            if (window.TvDetails && window.TvDetails.closeAll) window.TvDetails.closeAll();
+            const c = firstCard();
+            c ? focusCard(c) : focusSearchBox();
+        }
+        else pad.reset(pinError(r));
+    }, () => { call('exit'); setTimeout(showAppLock, 300); }, { lock: true });
+}
+// Revenue au premier plan après plus d'une minute : le code est redemandé.
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) appLockHiddenAt = Date.now();
+    else if (appLockHiddenAt && Date.now() - appLockHiddenAt > 60000) showAppLock();
+});
+
+function openContentFilterSection() {
+    expandedSettings = 'parental';
+    cf.state = 'loading';
+    renderSettings();
+    call('loadContentFilter');
+}
+
+window.onContentFilter = function (json) {
+    let d;
+    try { d = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
+    const first = cf.state !== 'ok';
+    cf.state = d && d.ok && d.registered ? 'ok' : 'unavailable';
+    cf.flags = (d && d.flags) || [];
+    cf.hidden = (d && d.hidden) || [];
+    // Premier affichage : le focus va sur la première ligne du filtre, pas sur le code parental.
+    if (!SETTINGS.classList.contains('hidden') && expandedSettings === 'parental')
+        renderSettings(first ? (pinIsSet() ? 'pin-change' : 'pin-create') : undefined);
+};
+
+let cfPrevious = null;
+function saveContentFilter(list, focusKey) {
+    if (cfPrevious === null) cfPrevious = cf.hidden.slice();
+    cf.hidden = list;
+    renderSettings(focusKey);
+    call('saveContentFilter', JSON.stringify(list));
+}
+window.onContentFilterSaved = function (json) {
+    let d;
+    try { d = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
+    if (d && d.ok) cf.hidden = d.hidden || [];
+    else {
+        if (cfPrevious) cf.hidden = cfPrevious;
+        if (window.TvToast) window.TvToast("Impossible d'enregistrer le filtre de contenu", false);
+    }
+    cfPrevious = null;
+    if (!SETTINGS.classList.contains('hidden') && expandedSettings === 'parental') renderSettings();
+};
+
+/** Actions de la rubrique ; true si l'action a été traitée. */
+function onContentFilterAction(b) {
+    const act = b.dataset.act;
+    if (act === 'cf-login') { expandedSettings = 'account'; renderSettings(); return true; }
+    if (act === 'cf-retry') { openContentFilterSection(); return true; }
+    if (act === 'cf-family') {
+        const all = cf.flags.every(f => cf.hidden.includes(f.code));
+        saveContentFilter(all ? [] : cf.flags.map(f => f.code), 'cf-family');
+        return true;
+    }
+    if (act === 'cf-flag') {
+        const code = b.dataset.code;
+        const list = cf.hidden.includes(code) ? cf.hidden.filter(c => c !== code) : cf.hidden.concat([code]);
+        saveContentFilter(list, 'cf-' + code);
+        return true;
+    }
+    if (act === 'pin-create') { pinCreate(); return true; }
+    if (act === 'app-lock') {
+        if (appLockOn()) { call('setParentalAppLocked', 'false'); renderSettings('app-lock'); }
+        else if (pinIsSet()) { call('setParentalAppLocked', 'true'); renderSettings('app-lock'); }
+        // Pas encore de code : on le crée d'abord, puis le verrou s'active.
+        else pinCreate(() => { call('setParentalAppLocked', 'true'); renderSettings('app-lock'); });
+        return true;
+    }
+    if (act === 'pin-change') {
+        PinPad.open('Entre le code parental actuel', (pin, pad) => {
+            const r = String(call('parentalPinCheck', pin));
+            if (r === 'ok') { pad.close(); pinCreate(); }
+            else pad.reset(pinError(r));
+        }, () => renderSettings('pin-change'));
+        return true;
+    }
+    if (act === 'pin-disable') {
+        PinPad.open('Entre le code parental actuel', (pin, pad) => {
+            const ok = call('parentalPinClear', pin);
+            if (ok === true || ok === 'true') {
+                pad.close();
+                if (window.TvToast) window.TvToast('Code parental désactivé', false);
+                renderSettings('pin-create');
+            } else pad.reset(pinError(String(call('parentalPinCheck', '----'))));
+        }, () => renderSettings('pin-disable'));
+        return true;
+    }
+    return false;
+}
+
+function pinError(r) {
+    if (r.indexOf('locked:') === 0) return `Trop d'essais. Attends ${r.slice(7)} s`;
+    return 'Code incorrect';
+}
+
+function pinCreate(after) {
+    let first = null;
+    PinPad.open('Choisis un code à 4 chiffres', (pin, pad) => {
+        if (first === null) { first = pin; pad.reset('', 'Retape le code'); }
+        else if (first === pin) {
+            call('parentalPinSet', pin);
+            pad.close();
+            if (window.TvToast) window.TvToast('Code parental activé', false);
+            if (after) after(); else renderSettings('pin-change');
+        } else { first = null; pad.reset('Les deux codes ne sont pas identiques', 'Choisis un code à 4 chiffres'); }
+    }, () => renderSettings('pin-create'));
+}
+
+/** Pavé numérique à la télécommande : flèches + OK, ou touches chiffres. Validé au 4e chiffre. */
+const PinPad = (function () {
+    const modal = document.getElementById('pin-modal');
+    const title = document.getElementById('pin-title');
+    const dots = document.getElementById('pin-dots');
+    const msg = document.getElementById('pin-msg');
+    const grid = document.getElementById('pin-grid');
+    const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✕'];
+    let closedAt = 0;
+    let digits = '', onPin = null, onCancel = null, returnFocus = null, idx = 0;
+    const buttons = KEYS.map((k, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn pin-key';
+        b.textContent = k;
+        b.dataset.index = i;
+        b.setAttribute('data-no-i18n', '');
+        if (k === '⌫') b.setAttribute('aria-label', 'Effacer');
+        if (k === '✕') b.setAttribute('aria-label', 'Annuler');
+        b.addEventListener('click', () => press(k));
+        b.addEventListener('focus', () => { idx = i; });
+        grid.appendChild(b);
+        return b;
+    });
+    function paint() { dots.textContent = [0, 1, 2, 3].map(i => i < digits.length ? '●' : '○').join(' '); }
+    const pad = {
+        reset(text, newTitle) { digits = ''; msg.textContent = text || ''; if (newTitle) title.textContent = newTitle; paint(); },
+        close() { closedAt = Date.now(); modal.classList.add('hidden'); modal.classList.remove('pin-lock'); onPin = null; onCancel = null; },
+    };
+    function press(k) {
+        if (k === '✕') { cancel(); return; }
+        if (k === '⌫') { digits = digits.slice(0, -1); paint(); return; }
+        if (digits.length >= 4) return;
+        digits += k; msg.textContent = ''; paint();
+        if (digits.length === 4 && onPin) onPin(digits, pad);
+    }
+    function cancel() {
+        const cb = onCancel;
+        pad.close();
+        if (cb) cb();
+    }
+    function open(text, pinCb, cancelCb, opts) {
+        onPin = pinCb; onCancel = cancelCb || null;
+        modal.classList.toggle('pin-lock', !!(opts && opts.lock));
+        returnFocus = document.activeElement;
+        pad.reset('', text);
+        modal.classList.remove('hidden');
+        idx = 0;
+        buttons[0].focus({ preventScroll: true });
+    }
+    function isOpen() { return !modal.classList.contains('hidden'); }
+    function handleKey(e) {
+        if (!isOpen()) return false;
+        e.preventDefault();
+        const cur = buttons.indexOf(document.activeElement);
+        const i = cur < 0 ? idx : cur;
+        let j = i;
+        if (e.key === 'ArrowRight') j = i % 3 < 2 ? i + 1 : i;
+        else if (e.key === 'ArrowLeft') j = i % 3 > 0 ? i - 1 : i;
+        else if (e.key === 'ArrowDown') j = i + 3 < 12 ? i + 3 : i;
+        else if (e.key === 'ArrowUp') j = i - 3 >= 0 ? i - 3 : i;
+        else if (e.key === 'Enter') { if (!e.repeat) press(KEYS[i]); return true; }
+        else if (e.key === 'Escape') { cancel(); return true; }
+        else if (e.key === 'Backspace') { press('⌫'); return true; }
+        else if (/^[0-9]$/.test(e.key)) { press(e.key); return true; }
+        buttons[j].focus({ preventScroll: true });
+        return true;
+    }
+    // Gonzo 21/12 : au démarrage, l'accueil se charge derrière le pavé et donnait le focus à la
+    // 1re carte : OK ouvrait alors la fiche de la dernière appli publiée. Le pavé lit donc les
+    // touches avant tout le monde (phase de capture) et garde le focus tant qu'il est ouvert.
+    window.addEventListener('keydown', (e) => { if (handleKey(e)) e.stopImmediatePropagation(); }, true);
+    window.addEventListener('keyup', (e) => { if (isOpen() || Date.now() - closedAt < 400) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    document.addEventListener('focusin', (e) => {
+        if (isOpen() && !modal.contains(e.target)) buttons[idx].focus({ preventScroll: true });
+    }, true);
+    return { open, isOpen, handleKey, cancel };
+})();
+
+// Appli mise de côté : la rubrique se reverrouille.
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && parentalUnlocked) {
+        parentalUnlocked = false;
+        if (expandedSettings === 'parental' && !SETTINGS.classList.contains('hidden')) {
+            expandedSettings = null;
+            renderSettings('section-parental');
+        }
+    }
+});
+
 function classicHtml() {
     const uid = account.profile && account.profile.userId;
     return `
@@ -1498,6 +1763,7 @@ function detailSectionsHtml() {
 }
 
 function onSettingsAction(b) {
+    if (onContentFilterAction(b)) return;
     if (b.dataset.act === 'detail-section') {
         const id = b.dataset.dsec;
         const hidden = Array.isArray(settings.hiddenSections) ? settings.hiddenSections.slice() : [];
@@ -1518,15 +1784,6 @@ function onSettingsAction(b) {
         call('exitTvDisplay');
         return;
     }
-    if (b.dataset.act === 'self-update') {
-        // Gonzo 26/11 : les 3 boutons choisissent le canal (mémorisé) ; la vérification
-        // se fait dans la tuile du logo et au démarrage.
-        const channel = allowedChannels().includes(b.dataset.channel) ? b.dataset.channel : 'stable';
-        call('setUpdateChannel', channel);
-        applySkin(); // l'accent « Selon le canal » change de couleur avec le canal
-        renderSettings('self-update-' + channel);
-        return;
-    }
     const { section, skin, accent } = b.dataset;
     if (b.dataset.classic) {
         const uid = account.profile && account.profile.userId;
@@ -1535,6 +1792,20 @@ function onSettingsAction(b) {
     }
     if (b.dataset.lang) {
         if (window.TvI18n && b.dataset.lang !== window.TvI18n.choice) window.TvI18n.setLang(b.dataset.lang);
+        return;
+    }
+    if (section === 'parental' && expandedSettings !== 'parental') {
+        // Code parental demandé avant d'afficher le filtre de contenu.
+        if (pinIsSet() && !parentalUnlocked) {
+            PinPad.open('Entre le code parental', (pin, pad) => {
+                const r = String(call('parentalPinCheck', pin));
+                if (r === 'ok') { pad.close(); parentalUnlocked = true; openContentFilterSection(); }
+                else pad.reset(pinError(r));
+            }, () => renderSettings('section-parental'));
+            return;
+        }
+        parentalUnlocked = true;
+        openContentFilterSection();
         return;
     }
     if (section) {
@@ -1992,6 +2263,7 @@ window.onChannelOpen = function (json) {
 // Retour (Gonzo 24/11) : depuis n'importe quel écran, retour direct à l'accueil.
 // Déjà sur l'accueil : renvoie false et Android gère le double appui pour quitter.
 window.onTvBack = function () {
+    if (PinPad.isOpen()) { PinPad.cancel(); return true; }
     if (window.TvAbout && window.TvAbout.close()) return true;
     let moved = false;
     if (!PAIR_MODAL.classList.contains('hidden')) { PAIR_MODAL.classList.add('hidden'); moved = true; }
@@ -2111,6 +2383,7 @@ function start() {
     setupFocusManagement();
     buildRows();
     call('loadCategories');
+    showAppLock();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
 else start();
@@ -2195,7 +2468,7 @@ function tvDeviceList() {
     return [local].concat(Array.isArray(d.devices) ? d.devices.filter(x => x && x.id) : []);
 }
 // Don via Stripe : lien de paiement Stripe (Payment Link). Gonzo fournira l'adresse définitive.
-const DONATE_URL = 'https://donate.stripe.com/TODO';
+const DONATE_URL = 'https://donate.stripe.com/6oUdR98vv7wy35egKNao800';
 
 // Fenêtre « Soutenir » : QR code à scanner avec le téléphone (page Stripe) + adresse en clair.
 // Le QR est dessiné par ZXing côté Android (déjà embarqué, aucun appel réseau).
@@ -2563,10 +2836,10 @@ function openInstalledApps() {
             btn(list, 'Partager', () => request('share', item.id));
             btn(list, 'Extraire l’APK', () => request('extract', item.id));
             // Gonzo 30/11 : choisir l'appareil (associés + recherche sur le Wi-Fi) au lieu du dernier associé.
-            if (item.id !== 'app.modprod.apptekatv') btn(list, 'Envoyer vers…', () => { const id = item.id; hideMenu(); openDevicePicker('', d => { target = d.name; request('send', id, d.id); }, () => focusById(id)); });
+            if (item.id !== selfPackage()) btn(list, 'Envoyer vers…', () => { const id = item.id; hideMenu(); openDevicePicker('', d => { target = d.name; request('send', id, d.id); }, () => focusById(id)); });
             btn(list, 'Informations', () => request('details', item.id));
             btn(list, 'Permissions', () => request('permissions', item.id));
-            if (!item.system && item.id !== 'app.modprod.apptekatv') btn(list, 'Désinstaller', () => { const id = item.id; hideMenu(); request('uninstall', id); });
+            if (!item.system && item.id !== selfPackage()) btn(list, 'Désinstaller', () => { const id = item.id; hideMenu(); request('uninstall', id); });
             menuButtons()[0]?.focus();
         }
     }

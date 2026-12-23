@@ -53,6 +53,8 @@ import com.tomclaw.appsend.install.AppInstaller
 import com.tomclaw.appsend.install.InstallRequest
 import com.tomclaw.appsend.install.InstallStatus
 import com.tomclaw.appsend.screen.details.api.Details
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import com.tomclaw.appsend.screen.details.createDetailsActivityIntent
 import com.tomclaw.appsend.util.PackageObserver
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
@@ -804,6 +806,52 @@ class TvWebActivity : AppCompatActivity() {
         )
     }
 
+    // ------------------------------------- Filtre de contenu + code parental (Paramètres TV HTML)
+    // ATV (Gonzo 21/12) : sur la TV, le filtre de contenu du compte (Adult, Gambling, Violence…)
+    // s'affiche dans les Paramètres HTML, protégé par le même code parental que l'écran du téléphone.
+
+    private fun loadContentFilter() {
+        disposables.add(
+            io.reactivex.rxjava3.core.Single.zip(
+                api.getContentFlags(locale).map { it.result.flags },
+                api.getProfile(userId = null).map { it.result.profile },
+            ) { flags, profile -> flags to profile }
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ (flags, profile) ->
+                    js("onContentFilter", mapOf(
+                        "ok" to flags.isNotEmpty(),
+                        "registered" to profile.isRegistered,
+                        "flags" to flags.map { mapOf("code" to it.code, "name" to it.name, "description" to (it.description ?: "")) },
+                        "hidden" to profile.contentFilter.orEmpty().toList(),
+                    ))
+                }, { error ->
+                    Log.e(TAG, "content filter failed", error)
+                    js("onContentFilter", mapOf("ok" to false, "registered" to false))
+                })
+        )
+    }
+
+    private fun saveContentFilter(codesJson: String) {
+        val codes = try {
+            gson.fromJson(codesJson, Array<String>::class.java).toList()
+        } catch (_: Exception) {
+            return
+        }
+        val body = codes.joinToString(",").toRequestBody("text/plain".toMediaType())
+        disposables.add(
+            api.updateProfile(null, null, null, body)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ r ->
+                    js("onContentFilterSaved", mapOf("ok" to true, "hidden" to r.result.profile.contentFilter.orEmpty().toList()))
+                }, { error ->
+                    Log.e(TAG, "content filter save failed", error)
+                    js("onContentFilterSaved", mapOf("ok" to false))
+                })
+        )
+    }
+
     private fun requestLoginCode(email: String) {
         disposables.add(
             api.requestCode(email = email)
@@ -1256,9 +1304,8 @@ class TvWebActivity : AppCompatActivity() {
                             val updates = runCatching {
                                 api.checkUpdates(com.tomclaw.appsend.screen.installed.api.CheckUpdatesRequest(
                                     locale, installed.associate { it.packageName to it.verCode }, certs,
-                                    // Ici, c'est la TV elle-même qui demande : ses propres ABIs.
-                                    com.tomclaw.appsend.dto.DeviceInfo(abis = android.os.Build.SUPPORTED_ABIS.toList(), sdk = android.os.Build.VERSION.SDK_INT)
-                                )).timeout(15, java.util.concurrent.TimeUnit.SECONDS).blockingGet()
+                                    // Ici, c'est la TV elle-même qui demande : ses propres ABIs partent dans les en-têtes.
+                                ), null).timeout(15, java.util.concurrent.TimeUnit.SECONDS).blockingGet()
                                     .result.entries.orEmpty().associateBy { it.packageName }
                             }.getOrDefault(emptyMap())
                             installed.forEach { app ->
@@ -1490,6 +1537,10 @@ class TvWebActivity : AppCompatActivity() {
         @JavascriptInterface
         fun installedChannel(): String = com.tomclaw.appsend.update.UpdateChannel.installed(this@TvWebActivity) ?: ""
 
+        /** Identifiant de l'appli elle-même (app.modprod.apptekatv, ou .test pour la Test). */
+        @JavascriptInterface
+        fun selfPackage(): String = packageName
+
         /** Canaux proposés (Test seulement sur une version Test), séparés par des virgules. */
         @JavascriptInterface
         fun allowedChannels(): String = com.tomclaw.appsend.update.UpdateChannel.allowed(this@TvWebActivity).joinToString(",")
@@ -1706,6 +1757,49 @@ class TvWebActivity : AppCompatActivity() {
                 emptyList()
             }
             this@TvWebActivity.loadVersionsInfo(ids)
+        }
+
+        @JavascriptInterface
+        fun loadContentFilter(): Unit = runOnUiThread { this@TvWebActivity.loadContentFilter() }
+
+        @JavascriptInterface
+        fun saveContentFilter(codesJson: String): Unit = runOnUiThread { this@TvWebActivity.saveContentFilter(codesJson) }
+
+        @JavascriptInterface
+        fun parentalPinIsSet(): Boolean =
+            com.tomclaw.appsend.screen.settings.ParentalPin.isSet(this@TvWebActivity)
+
+        /** « ok », « wrong », ou « locked:N » (N secondes d'attente après trop d'erreurs). */
+        @JavascriptInterface
+        fun parentalPinCheck(pin: String): String {
+            val pp = com.tomclaw.appsend.screen.settings.ParentalPin
+            val ctx = this@TvWebActivity
+            pp.lockedSeconds(ctx).takeIf { it > 0 }?.let { return "locked:$it" }
+            if (pp.check(ctx, pin)) return "ok"
+            return pp.lockedSeconds(ctx).takeIf { it > 0 }?.let { "locked:$it" } ?: "wrong"
+        }
+
+        @JavascriptInterface
+        fun parentalAppLocked(): Boolean =
+            com.tomclaw.appsend.screen.settings.ParentalPin.isAppLocked(this@TvWebActivity)
+
+        @JavascriptInterface
+        fun setParentalAppLocked(on: String) =
+            com.tomclaw.appsend.screen.settings.ParentalPin.setAppLocked(this@TvWebActivity, on == "true")
+
+        @JavascriptInterface
+        fun parentalPinSet(pin: String) {
+            if (pin.length == 4 && pin.all { it.isDigit() }) {
+                com.tomclaw.appsend.screen.settings.ParentalPin.set(this@TvWebActivity, pin)
+            }
+        }
+
+        @JavascriptInterface
+        fun parentalPinClear(pin: String): Boolean {
+            val pp = com.tomclaw.appsend.screen.settings.ParentalPin
+            if (pp.lockedSeconds(this@TvWebActivity) > 0 || !pp.check(this@TvWebActivity, pin)) return false
+            pp.clear(this@TvWebActivity)
+            return true
         }
 
         @JavascriptInterface
