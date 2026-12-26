@@ -170,4 +170,5 @@
     <string name="atv_internal_storage">Bộ nhớ trong</string>
     <string name="atv_force_tv_title">Buộc hiển thị TV</string>
     <string name="atv_force_tv_summary">Hiển thị giao diện TV trên điện thoại hoặc máy tính bảng này, ở chế độ ngang. Để quay lại: Cài đặt TV, Quay lại hiển thị điện thoại.</string>
+    <string name="atv_donate">Ủng hộ Appteka TV</string>
 </resources>

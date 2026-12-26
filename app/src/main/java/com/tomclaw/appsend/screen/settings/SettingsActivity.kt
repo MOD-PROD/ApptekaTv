@@ -1,11 +1,15 @@
 package com.tomclaw.appsend.screen.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.Menu
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
+import com.google.android.material.snackbar.Snackbar
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.settings.di.SettingsActivityModule
@@ -68,6 +72,11 @@ class SettingsActivity : AppCompatActivity(),
         }
     }
 
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.settings_menu, menu)
+        return true
+    }
+
     override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
         if (item.itemId == android.R.id.home) {
             // Up out of a sub-screen goes back to the settings list, not
@@ -79,7 +88,22 @@ class SettingsActivity : AppCompatActivity(),
             }
             return true
         }
+        if (item.itemId == R.id.menu_donate) {
+            openDonatePage()
+            return true
+        }
         return super.onOptionsItemSelected(item)
+    }
+
+    /** ATV : ❤ Soutenir ouvre directement la page de don Stripe dans le navigateur. */
+    private fun openDonatePage() {
+        analytics.trackEvent("settings-open-donate")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, DONATE_URL.toUri()))
+        } catch (_: ActivityNotFoundException) {
+            Snackbar.make(findViewById(R.id.content), R.string.no_app_for_link, Snackbar.LENGTH_LONG)
+                .show()
+        }
     }
 
 }
@@ -98,3 +122,5 @@ fun createContentFilterIntent(context: Context): Intent =
 
 private const val EXTRA_SCREEN_KEY = "screen_key"
 
+/** Même lien que DONATE_URL dans assets/tv/app.js : les changer ensemble. */
+private const val DONATE_URL = "https://donate.stripe.com/6oUdR98vv7wy35egKNao800"

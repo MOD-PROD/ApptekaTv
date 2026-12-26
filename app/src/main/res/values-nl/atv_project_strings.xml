@@ -170,4 +170,5 @@
     <string name="atv_internal_storage">Interne opslag</string>
     <string name="atv_force_tv_title">TV-weergave forceren</string>
     <string name="atv_force_tv_summary">Toont de tv-interface op deze telefoon of tablet, liggend. Terug: tv-instellingen, Terug naar telefoonweergave.</string>
+    <string name="atv_donate">Steun Appteka TV</string>
 </resources>

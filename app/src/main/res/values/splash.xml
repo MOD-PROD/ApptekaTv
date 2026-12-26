@@ -12,4 +12,5 @@
     <style name="AppTheme.TvStartup" parent="AppTheme">
         <item name="android:windowBackground">@color/splash_background</item>
     </style>
+    <color name="donate_heart">#FF5A7A</color>
 </resources>
