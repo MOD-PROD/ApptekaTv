@@ -170,4 +170,5 @@
     <string name="atv_internal_storage">Almacenamiento interno</string>
     <string name="atv_force_tv_title">Forzar vista TV</string>
     <string name="atv_force_tv_summary">Muestra la interfaz de TV en este teléfono o tableta, en horizontal. Para volver: Ajustes de la TV, Volver a la vista de teléfono.</string>
+    <string name="atv_donate">Apoya Appteka TV</string>
 </resources>

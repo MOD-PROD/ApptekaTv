@@ -25,4 +25,5 @@
     <string name="atv_internal_storage">Internal storage</string>
     <string name="atv_force_tv_title">Force TV display</string>
     <string name="atv_force_tv_summary">Show the TV interface on this phone or tablet, in landscape. To come back: TV Settings, Back to phone display.</string>
+    <string name="atv_donate">Support Appteka TV</string>
 </resources>

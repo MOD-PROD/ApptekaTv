@@ -24,4 +24,5 @@
     <string name="atv_internal_storage">Interner Speicher</string>
     <string name="atv_force_tv_title">TV-Ansicht erzwingen</string>
     <string name="atv_force_tv_summary">Zeigt die TV-Oberfläche auf diesem Telefon oder Tablet im Querformat. Zurück: TV-Einstellungen, Zurück zur Telefonansicht.</string>
+    <string name="atv_donate">Appteka TV unterstützen</string>
 </resources>

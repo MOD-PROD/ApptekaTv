@@ -24,4 +24,5 @@
     <string name="atv_internal_storage">Dahili depolama</string>
     <string name="atv_force_tv_title">TV görünümünü zorla</string>
     <string name="atv_force_tv_summary">TV arayüzünü bu telefonda veya tablette yatay olarak gösterir. Geri dönmek için: TV ayarları, Telefon görünümüne dön.</string>
+    <string name="atv_donate">Appteka TV\'yi destekle</string>
 </resources>

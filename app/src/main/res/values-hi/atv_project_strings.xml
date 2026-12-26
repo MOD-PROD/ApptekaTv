@@ -170,4 +170,5 @@
     <string name="atv_internal_storage">आंतरिक स्टोरेज</string>
     <string name="atv_force_tv_title">टीवी डिस्प्ले लागू करें</string>
     <string name="atv_force_tv_summary">इस फ़ोन या टैबलेट पर टीवी इंटरफ़ेस लैंडस्केप में दिखाता है। वापस आने के लिए: टीवी सेटिंग्स, फ़ोन डिस्प्ले पर लौटें।</string>
+    <string name="atv_donate">Appteka TV का समर्थन करें</string>
 </resources>

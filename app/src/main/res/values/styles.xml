@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <color name="donate_heart">#FF5A7A</color>
     <color name="accent_color">#DA5100</color>
     <color name="primary_color">#32A304</color>
     <color name="primary_dark_color">#2A8A03</color>
