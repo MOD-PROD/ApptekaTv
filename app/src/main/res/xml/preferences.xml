@@ -148,7 +148,7 @@
             android:title="@string/atv_force_tv_title"
             android:summary="@string/atv_force_tv_summary"
             app:useMaterialThemeColors="true"
-            android:icon="@drawable/ic_target_tv" />
+            android:icon="@drawable/ic_pref_target_tv" />
 
         <!-- ATV (Gonzo 24/11) : « Information » quitte la barre du Store pour les réglages. -->
         <Preference

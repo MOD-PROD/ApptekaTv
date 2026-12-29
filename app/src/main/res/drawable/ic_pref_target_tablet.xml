@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_target_tablet est un masque noir : teinté et ramené à 24dp comme les autres icônes des Paramètres. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="24dp"
+        android:height="24dp">
+        <bitmap
+            android:src="@drawable/ic_target_tablet"
+            android:tint="?attr/colorControlNormal" />
+    </item>
+</layer-list>
