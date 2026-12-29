@@ -79,5 +79,5 @@ private const val ARROW_HEIGHT = 13f
 private const val ARROW_HEIGHT_RATIO = 0.62f
 private const val BLINK_PERIOD_MS = 1000L
 
-// Kept under half so that the label, of the same colour, stays readable over it.
-private const val MAX_ARROW_ALPHA = 120
+// Kept low so that the label, of the same colour, stays readable over it.
+private const val MAX_ARROW_ALPHA = 90
