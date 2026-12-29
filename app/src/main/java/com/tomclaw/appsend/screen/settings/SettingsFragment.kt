@@ -98,7 +98,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
                     key = "local_target"
                     order = -90
                     title = getString(R.string.local_target_title)
-                    setIcon(R.drawable.ic_target_tablet)
+                    setIcon(R.drawable.ic_pref_target_tablet)
                     isPersistent = false
                     setOnPreferenceClickListener {
                         startActivity(com.tomclaw.appsend.screen.linktarget.createLocalTargetActivityIntent(requireContext()))
