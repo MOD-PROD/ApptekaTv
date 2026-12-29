@@ -176,7 +176,7 @@
 
     </LinearLayout>
 
-    <com.google.android.material.button.MaterialButton
+    <com.tomclaw.appsend.view.DownloadButton
         android:id="@+id/update_button"
         style="@style/MaterialButtonSecondary"
         android:layout_width="wrap_content"

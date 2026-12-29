@@ -119,4 +119,5 @@
     <string name="local_target_info">Eşleşmiş bir telefon veya tablet buraya uygulama yükleyebilir, Dosyalar, Yüklü ve İndirilenler bölümlerine göz atabilir ve uygulama gönderebilir (Gönder). İki cihaz aynı Wi‑Fi\'da olmalı ve eşleştirme sırasında Appteka burada açık olmalıdır.</string>
     <string name="local_target_address">%1$s · %2$s</string>
     <string name="local_target_no_wifi">Wi‑Fi ağı yok</string>
+    <string name="download_in_progress">İndiriliyor</string>
 </resources>

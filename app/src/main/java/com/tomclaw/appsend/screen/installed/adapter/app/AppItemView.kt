@@ -3,8 +3,8 @@ package com.tomclaw.appsend.screen.installed.adapter.app
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.core.view.isVisible
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.tomclaw.appsend.util.adapter.BaseItemViewHolder
 import com.tomclaw.appsend.util.adapter.ItemView
@@ -13,6 +13,7 @@ import com.tomclaw.appsend.util.bind
 import com.tomclaw.appsend.util.hide
 import com.tomclaw.appsend.util.scaleWithAnimation
 import com.tomclaw.appsend.util.show
+import com.tomclaw.appsend.view.DownloadButton
 import com.tomclaw.imageloader.util.fetch
 
 interface AppItemView : ItemView {
@@ -36,6 +37,9 @@ interface AppItemView : ItemView {
     fun showUpdateButton()
 
     fun showContinueButton()
+
+    /** ATV: the update is being downloaded, a tap cancels it. */
+    fun showDownloadingButton()
 
     fun showCancelButton()
 
@@ -63,7 +67,7 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
     private val size: TextView = view.findViewById(R.id.app_size)
     private val badge: View = view.findViewById(R.id.badge_new)
     private val updateTime: TextView = view.findViewById(R.id.app_update_time)
-    private val updateButton: MaterialButton = view.findViewById(R.id.update_button)
+    private val updateButton: DownloadButton = view.findViewById(R.id.update_button)
     private val updateInfo: TextView = view.findViewById(R.id.update_info)
     private val updateProgress: CircularProgressIndicator = view.findViewById(R.id.update_progress)
     private val iconBack: View = view.findViewById(R.id.icon_back)
@@ -121,21 +125,33 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
     }
 
     override fun showUpdateButton() {
-        updateButton.setText(R.string.update)
-        updateButton.isVisible = true
+        setUpdateButton(R.string.update)
     }
 
     override fun showCancelButton() {
-        updateButton.setText(R.string.cancel)
-        updateButton.isVisible = true
+        setUpdateButton(R.string.cancel)
     }
 
     override fun showContinueButton() {
-        updateButton.setText(R.string.continue_installation)
+        setUpdateButton(R.string.continue_installation)
+    }
+
+    override fun showDownloadingButton() {
+        setUpdateButton(R.string.download_in_progress, isDownloading = true)
+        updateButton.contentDescription = with(updateButton.context) {
+            "${getString(R.string.download_in_progress)}, ${getString(R.string.cancel)}"
+        }
+    }
+
+    private fun setUpdateButton(@StringRes label: Int, isDownloading: Boolean = false) {
+        updateButton.setText(label)
+        updateButton.contentDescription = null
+        updateButton.isDownloading = isDownloading
         updateButton.isVisible = true
     }
 
     override fun hideUpdateButton() {
+        updateButton.isDownloading = false
         updateButton.isVisible = false
     }
 
@@ -187,6 +203,7 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
         iconBack.scaleX = 1.0f
         iconBack.scaleY = 1.0f
         updateProgress.isVisible = false
+        updateButton.isDownloading = false
     }
 
 }

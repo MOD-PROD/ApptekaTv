@@ -1,7 +1,6 @@
 package com.tomclaw.appsend.screen.details.adapter.controls
 
 import android.view.View
-import com.google.android.material.button.MaterialButton
 import com.tomclaw.appsend.util.adapter.BaseItemViewHolder
 import com.tomclaw.appsend.util.adapter.ItemView
 import com.tomclaw.appsend.R
@@ -9,6 +8,7 @@ import com.tomclaw.appsend.util.disable
 import com.tomclaw.appsend.util.enable
 import com.tomclaw.appsend.util.hide
 import com.tomclaw.appsend.util.show
+import com.tomclaw.appsend.view.DownloadButton
 
 interface ControlsItemView : ItemView {
 
@@ -18,6 +18,9 @@ interface ControlsItemView : ItemView {
     fun showTvInstallButton(installedOnTarget: Boolean): Boolean
 
     fun showContinueButton()
+
+    /** ATV: takes the place of Install or Update while the APK is being downloaded. */
+    fun showDownloadingButton()
 
     fun disableInstallButton()
 
@@ -51,7 +54,7 @@ interface ControlsItemView : ItemView {
 
 class ControlsItemViewHolder(view: View) : BaseItemViewHolder(view), ControlsItemView {
 
-    private val installButton: MaterialButton = view.findViewById(R.id.install_button)
+    private val installButton: DownloadButton = view.findViewById(R.id.install_button)
     private val updateButton: View = view.findViewById(R.id.update_button)
     private val launchButton: View = view.findViewById(R.id.launch_button)
     private val removeButton: View = view.findViewById(R.id.remove_button)
@@ -78,6 +81,14 @@ class ControlsItemViewHolder(view: View) : BaseItemViewHolder(view), ControlsIte
 
     override fun showContinueButton() {
         installButton.setText(R.string.continue_installation)
+        installButton.show()
+    }
+
+    override fun showDownloadingButton() {
+        installButton.setText(R.string.download_in_progress)
+        installButton.isDownloading = true
+        // Not disabled: greyed out, the label and the arrow would hardly show.
+        installButton.isClickable = false
         installButton.show()
     }
 
@@ -131,6 +142,8 @@ class ControlsItemViewHolder(view: View) : BaseItemViewHolder(view), ControlsIte
     }
 
     override fun enableButtons() {
+        installButton.isDownloading = false
+        installButton.isClickable = true
         installButton.enable()
         updateButton.enable()
         launchButton.enable()

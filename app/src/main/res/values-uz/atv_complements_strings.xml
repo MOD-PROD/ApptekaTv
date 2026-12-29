@@ -99,4 +99,5 @@
     <string name="device_delete_confirm">%1$s o‘chirilsinmi? Uni qayta bog‘lashingiz kerak bo‘ladi.</string>
     <string name="store_header">App Store - %1$s</string>
     <string name="store_header_tv">TV App Store - %1$s</string>
+    <string name="download_in_progress">Yuklab olinmoqda</string>
 </resources>

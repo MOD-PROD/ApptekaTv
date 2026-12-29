@@ -99,4 +99,5 @@
     <string name="device_delete_confirm">Удалить %1$s? Его придётся связать заново.</string>
     <string name="store_header">App Store - %1$s</string>
     <string name="store_header_tv">TV App Store - %1$s</string>
+    <string name="download_in_progress">Скачивание</string>
 </resources>
