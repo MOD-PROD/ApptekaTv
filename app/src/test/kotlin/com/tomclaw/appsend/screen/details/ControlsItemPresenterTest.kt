@@ -1,6 +1,10 @@
 package com.tomclaw.appsend.screen.details
 
+import com.tomclaw.appsend.download.AWAIT
 import com.tomclaw.appsend.download.COMPLETED
+import com.tomclaw.appsend.download.ERROR
+import com.tomclaw.appsend.download.IDLE
+import com.tomclaw.appsend.download.STARTED
 import com.tomclaw.appsend.install.InstallStatus
 import com.tomclaw.appsend.screen.details.adapter.ItemListener
 import com.tomclaw.appsend.screen.details.adapter.controls.ControlsItem
@@ -33,7 +37,38 @@ class ControlsItemPresenterTest {
         assertFalse("showContinueButton" in calls)
     }
 
-    private fun item(status: InstallStatus) = ControlsItem(
+    @Test
+    fun `download replaces the install and update buttons until it completes`() {
+        val calls = mutableListOf<String>()
+        val view = recorder<ControlsItemView>(calls)
+        val presenter = ControlsItemPresenter(recorder<ItemListener>(mutableListOf()))
+
+        // Install, then update of an older version.
+        for (installed in listOf(NOT_INSTALLED, 0)) {
+            for (state in listOf(AWAIT, STARTED, 0, 42, 100)) {
+                calls.clear()
+                presenter.bindView(view, item(InstallStatus.Idle, state, installed), 0)
+                assertTrue("showDownloadingButton" in calls)
+                assertTrue("showCancelButton" in calls)
+                assertFalse("showInstallButton" in calls)
+                assertFalse("showUpdateButton" in calls)
+            }
+            for (state in listOf(IDLE, COMPLETED, ERROR)) {
+                calls.clear()
+                presenter.bindView(view, item(InstallStatus.Idle, state, installed), 0)
+                assertFalse("showDownloadingButton" in calls)
+            }
+            calls.clear()
+            presenter.bindView(view, item(InstallStatus.Writing(42), 42, installed), 0)
+            assertFalse("showDownloadingButton" in calls)
+        }
+    }
+
+    private fun item(
+        status: InstallStatus,
+        downloadState: Int = COMPLETED,
+        installedVersionCode: Int = NOT_INSTALLED,
+    ) = ControlsItem(
         id = 1,
         appId = "app",
         packageName = "app",
@@ -43,8 +78,8 @@ class ControlsItemPresenterTest {
         size = 1,
         link = "",
         expiresIn = 60,
-        installedVersionCode = NOT_INSTALLED,
-        downloadState = COMPLETED,
+        installedVersionCode = installedVersionCode,
+        downloadState = downloadState,
         installStatus = status,
     )
 

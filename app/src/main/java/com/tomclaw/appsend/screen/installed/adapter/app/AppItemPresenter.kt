@@ -44,7 +44,12 @@ class AppItemPresenter(
                 } else {
                     view.showUpdateProgressIndeterminate()
                 }
-                view.showCancelButton()
+                // A tap cancels in both cases.
+                if (item.installStatus == InstallStatus.Idle) {
+                    view.showDownloadingButton()
+                } else {
+                    view.showCancelButton()
+                }
             }
 
             else -> {

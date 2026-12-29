@@ -31,6 +31,8 @@ class ControlsItemPresenter(
             ERROR -> false
             else -> true
         }
+        // Installing reports progress the same way, but only the download is labelled as such.
+        val isDownloading = isProgress && item.installStatus == InstallStatus.Idle
         when {
             item.installStatus == InstallStatus.Confirming -> {
                 view.showContinueButton()
@@ -38,16 +40,25 @@ class ControlsItemPresenter(
             }
 
             item.installedVersionCode == NOT_INSTALLED -> {
-                view.showInstallButton()
-                if (isProgress) {
+                if (isDownloading) {
                     view.showCancelButton()
-                    view.disableInstallButton()
+                    view.showDownloadingButton()
+                } else {
+                    view.showInstallButton()
+                    if (isProgress) {
+                        view.showCancelButton()
+                        view.disableInstallButton()
+                    }
                 }
             }
 
             item.installedVersionCode < item.versionCode -> {
-                if (isProgress) {
+                if (isDownloading) {
                     view.showCancelButton()
+                    view.showDownloadingButton()
+                } else if (isProgress) {
+                    view.showCancelButton()
+                    view.showUpdateButton()
                     view.disableUpdateButton()
                 } else {
                     view.showRemoveButton()

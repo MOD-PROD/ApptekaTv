@@ -30,7 +30,7 @@
         android:text="@string/remove"
         />
 
-    <com.google.android.material.button.MaterialButton
+    <com.tomclaw.appsend.view.DownloadButton
         android:id="@+id/install_button"
         style="@style/MaterialButtonPrimary"
         android:layout_width="0dp"

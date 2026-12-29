@@ -119,4 +119,5 @@
     <string name="local_target_info">Ein gekoppeltes Telefon oder Tablet kann hier Apps installieren, Dateien, Installiert und Heruntergeladen durchsuchen und Apps senden (Senden an). Beide Geräte müssen im selben WLAN sein und Appteka muss hier während der Kopplung geöffnet sein.</string>
     <string name="local_target_address">%1$s · %2$s</string>
     <string name="local_target_no_wifi">Kein WLAN</string>
+    <string name="download_in_progress">Download</string>
 </resources>
