@@ -95,7 +95,7 @@ class SettingsActivity : AppCompatActivity(),
         return super.onOptionsItemSelected(item)
     }
 
-    /** ATV : ❤ Soutenir ouvre directement la page de don Stripe dans le navigateur. */
+    /** ATV : ❤ Soutenir ouvre directement la page Buy Me a Coffee dans le navigateur. */
     private fun openDonatePage() {
         analytics.trackEvent("settings-open-donate")
         try {
@@ -122,5 +122,5 @@ fun createContentFilterIntent(context: Context): Intent =
 
 private const val EXTRA_SCREEN_KEY = "screen_key"
 
-/** Même lien que DONATE_URL dans assets/tv/app.js : les changer ensemble. */
-private const val DONATE_URL = "https://donate.stripe.com/6oUdR98vv7wy35egKNao800"
+/** Même lien que DONATE_URL dans assets/tv/app.js (et QR don-qr.png) : les changer ensemble. */
+private const val DONATE_URL = "https://buymeacoffee.com/modprod"
