@@ -2467,20 +2467,21 @@ function tvDeviceList() {
     const local = Object.assign({ id: '', name: 'TV', kind: 'tv' }, d.local || {}, { id: '' });
     return [local].concat(Array.isArray(d.devices) ? d.devices.filter(x => x && x.id) : []);
 }
-// Don via Stripe : lien de paiement Stripe (Payment Link). Gonzo fournira l'adresse définitive.
-const DONATE_URL = 'https://donate.stripe.com/6oUdR98vv7wy35egKNao800';
+// Don via Buy Me a Coffee. don-qr.png encode cette adresse : changer les deux ensemble (et SettingsActivity.kt).
+const DONATE_URL = 'https://buymeacoffee.com/modprod';
 
-// Fenêtre « Soutenir » : QR code à scanner avec le téléphone (page Stripe) + adresse en clair.
-// Le QR est dessiné par ZXing côté Android (déjà embarqué, aucun appel réseau).
+// Fenêtre « Soutenir » : QR code à scanner avec le téléphone (page Buy Me a Coffee) + adresse en clair.
+// Le QR est l'image officielle fournie par Gonzo, embarquée dans l'appli (aucun appel réseau).
 function openDonation() {
     const ov = tvOverlay('Soutenir Appteka TV');
     ov.box.classList.add('donate-box');
-    ov.note('Scanne ce QR code avec ton téléphone pour faire un don sécurisé par Stripe.');
-    const svg = call('qrSvg', DONATE_URL);
+    ov.note('Scanne ce QR code avec ton téléphone pour faire un don sur Buy Me a Coffee.');
     const qr = document.createElement('div');
     qr.className = 'donate-qr';
-    if (svg && svg.indexOf('<svg') === 0) qr.innerHTML = svg;   // SVG produit par notre code natif
-    else { qr.classList.add('donate-qr-none'); qr.textContent = window.TvI18n ? window.TvI18n.t('QR code indisponible sur cet appareil.') : 'QR code indisponible sur cet appareil.'; }
+    const img = document.createElement('img');
+    img.src = 'don-qr.png';
+    img.alt = 'QR code Buy Me a Coffee';
+    qr.appendChild(img);
     ov.box.appendChild(qr);
     ov.note('Ou tape cette adresse :');
     const url = document.createElement('div');

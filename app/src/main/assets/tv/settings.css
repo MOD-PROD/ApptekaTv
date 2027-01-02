@@ -423,7 +423,7 @@ html { -webkit-tap-highlight-color: transparent; }
 .about-capsule img.about-searching { animation: about-search 1s ease-in-out infinite; }
 @keyframes about-search { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-18deg); } 75% { transform: rotate(18deg); } }
 
-/* Bouton « ❤ Soutenir » en haut à droite des Paramètres (don Stripe par QR code). */
+/* Bouton « ❤ Soutenir » en haut à droite des Paramètres (don Buy Me a Coffee par QR code). */
 #settings-panel { position: relative; }
 #settings-panel > .set-donate {
     position: absolute !important;   /* le focus TV impose position: relative */
@@ -442,9 +442,8 @@ html { -webkit-tap-highlight-color: transparent; }
 /* Doit tenir sans défilement sur une TV 1080p (page de 960 × 540). */
 .donate-box { text-align: center; justify-items: center; width: 460px; max-width: 90vw; max-height: 94vh !important; }
 .donate-box p { color: var(--muted); }
-.donate-qr { background: #fff; padding: 8px; border-radius: 12px; margin: 6px auto; line-height: 0; }
-.donate-qr svg { display: block; width: 180px; height: 180px; }
-.donate-qr-none { line-height: 1.4; color: #333; padding: 24px; max-width: 260px; }
+.donate-qr { background: #fff; padding: 16px; border-radius: 12px; margin: 6px auto; line-height: 0; }
+.donate-qr img { display: block; width: 180px; height: 180px; }
 .donate-url { font-family: monospace; font-size: 15px; font-weight: 700; color: var(--text); word-break: break-all; margin-bottom: 8px; }
 .donate-box .btn { min-width: 160px; justify-self: center; }
 
